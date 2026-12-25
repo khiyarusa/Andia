@@ -7,7 +7,6 @@ use andia_core::fixtures::minimal_project;
 use andia_core::template::shop_template;
 use proptest::prelude::*;
 use std::ffi::OsString;
-use std::path::PathBuf;
 
 #[test]
 fn parses_java_and_gradle_versions_from_official_style_output() {
@@ -154,6 +153,7 @@ fn invalid_ir_never_starts_build() {
 mod unix {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
     use std::process::Command;
 
     fn write_exec(dir: &std::path::Path, name: &str, body: &str) -> PathBuf {
