@@ -2,6 +2,15 @@ import { fa } from '../i18n/fa';
 import { Icon } from './Icon';
 
 export type DeviceSize = 'small' | 'medium' | 'large';
+export type PreviewScenario = 'normal' | 'empty' | 'loading' | 'error';
+
+const scenarioOrder: PreviewScenario[] = ['normal', 'empty', 'loading', 'error'];
+const scenarioLabel: Record<PreviewScenario, string> = {
+  normal: 'داده‌ی نمونه',
+  empty: 'خالی',
+  loading: 'بارگذاری',
+  error: 'خطا',
+};
 
 export function StageToolbar({
   device,
@@ -14,6 +23,8 @@ export function StageToolbar({
   onLargeFont,
   safeArea,
   onSafeArea,
+  scenario,
+  onScenario,
 }: {
   device: DeviceSize;
   onDevice: (d: DeviceSize) => void;
@@ -25,6 +36,8 @@ export function StageToolbar({
   onLargeFont: () => void;
   safeArea: boolean;
   onSafeArea: () => void;
+  scenario: PreviewScenario;
+  onScenario: (s: PreviewScenario) => void;
 }) {
   const devices: { id: DeviceSize; icon: 'small' | 'medium' | 'large'; label: string }[] = [
     { id: 'small', icon: 'small', label: fa.toolbar.small },
@@ -94,6 +107,19 @@ export function StageToolbar({
           data-testid="safe-area"
         >
           <Icon name="safeArea" size={17} />
+        </button>
+        <span className="tool-sep" aria-hidden="true" />
+        <button
+          type="button"
+          className={scenario !== 'normal' ? 'tool-btn tool-btn-wide active' : 'tool-btn tool-btn-wide'}
+          title="حالت داده‌ی نمونه"
+          aria-label={`حالت داده: ${scenarioLabel[scenario]}`}
+          onClick={() => onScenario(scenarioOrder[(scenarioOrder.indexOf(scenario) + 1) % scenarioOrder.length])}
+          data-testid="scenario-toggle"
+          data-scenario={scenario}
+        >
+          <Icon name="data" size={16} />
+          <span>{scenarioLabel[scenario]}</span>
         </button>
       </div>
     </div>

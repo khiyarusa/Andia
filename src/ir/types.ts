@@ -1,0 +1,295 @@
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+export interface ProjectIr {
+  schemaVersion: number;
+  app: AppInfo;
+  theme: Theme;
+  pages: Page[];
+  navigation: Navigation;
+  data: DataModel;
+  logic: LogicModel;
+  native: NativeModel;
+  i18n: I18nModel;
+  assets: Asset[];
+  output: OutputConfig;
+}
+
+export interface AppInfo {
+  nameFa: string;
+  nameEn: string;
+  packageId: string;
+  versionName: string;
+  versionCode: number;
+  startPageId: string;
+  icon?: string | null;
+  minSdk: number;
+  targetSdk: number;
+}
+
+export interface Theme {
+  mode: string;
+  colors: { light: Record<string, string>; dark: Record<string, string> };
+  fontFamily: string;
+  spacing: Record<string, number>;
+  radius: Record<string, number>;
+  fontSizes: Record<string, number>;
+  weights: Record<string, number>;
+  elevation: Record<string, number>;
+}
+
+export interface Page {
+  id: string;
+  route: string;
+  title: string;
+  titleKey?: string | null;
+  state: StateVar[];
+  root: Node;
+}
+
+export interface Node {
+  id: string;
+  type: string;
+  name?: string | null;
+  props: Record<string, Json>;
+  children: Node[];
+  events: Record<string, string>;
+}
+
+export interface Navigation {
+  startPageId: string;
+  tabs: NavTab[];
+  drawer: NavTab[];
+  deeplinks: { id: string; path: string; pageId: string }[];
+}
+
+export interface NavTab {
+  id: string;
+  labelKey: string;
+  pageId: string;
+  icon: string;
+}
+
+export interface DataModel {
+  tables: DataTable[];
+}
+
+export interface DataTable {
+  id: string;
+  name: string;
+  displayName: string;
+  columns: DataColumn[];
+  rows: Record<string, Json>[];
+  migration: { version: number; steps: string[] };
+}
+
+export interface DataColumn {
+  id: string;
+  name: string;
+  dataType: string;
+  displayName: string;
+  relationTableId?: string | null;
+}
+
+export interface StateVar {
+  id: string;
+  name: string;
+  kind: string;
+  initial: Json;
+}
+
+export interface LogicModel {
+  appState: StateVar[];
+  workflows: Workflow[];
+  validations: ValidationRule[];
+}
+
+export interface Workflow {
+  id: string;
+  title: string;
+  trigger: string;
+  sourceId?: string | null;
+  steps: WorkflowStep[];
+}
+
+export interface WorkflowStep {
+  op: string;
+  params: Record<string, Json>;
+}
+
+export interface ValidationRule {
+  id: string;
+  fieldId: string;
+  rule: string;
+  message: string;
+  param?: Json;
+}
+
+export interface NativeModel {
+  capabilities: NativeCapability[];
+}
+
+export interface NativeCapability {
+  id: string;
+  kind: string;
+  enabled: boolean;
+  permissions: string[];
+  reason: string;
+}
+
+export interface I18nModel {
+  defaultLocale: string;
+  locales: { code: string; name: string; dir: string }[];
+  strings: Record<string, Record<string, string>>;
+}
+
+export interface Asset {
+  id: string;
+  name: string;
+  kind: string;
+  path: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  sha256: string;
+}
+
+export interface OutputConfig {
+  outputType: string;
+  signing: string;
+  report?: {
+    artifact: string;
+    sizeBytes: number;
+    versionName: string;
+    builtAt: string;
+    tested: boolean;
+  } | null;
+}
+
+export type Actor = 'human' | 'agent' | 'template' | 'system';
+
+export type Command =
+  | { type: 'pageCreate'; page: Page }
+  | { type: 'pageDelete'; pageId: string }
+  | { type: 'pageRename'; pageId: string; title?: string | null; titleKey?: string | null }
+  | { type: 'pageReorder'; pageId: string; toIndex: number }
+  | { type: 'componentAdd'; pageId: string; parentId: string; index?: number | null; node: Node }
+  | { type: 'componentRemove'; pageId: string; nodeId: string }
+  | {
+      type: 'componentMove';
+      pageId: string;
+      nodeId: string;
+      newParentId: string;
+      index?: number | null;
+    }
+  | { type: 'componentDuplicate'; pageId: string; nodeId: string }
+  | { type: 'componentPropSet'; pageId: string; nodeId: string; key: string; value: Json }
+  | { type: 'componentPropRemove'; pageId: string; nodeId: string; key: string }
+  | { type: 'textSet'; key: string; value: string; locale?: string | null }
+  | { type: 'themeTokenSet'; token: string; value: string; mode?: string | null }
+  | { type: 'themeModeSet'; mode: string }
+  | {
+      type: 'appSettingsSet';
+      nameFa?: string | null;
+      nameEn?: string | null;
+      versionName?: string | null;
+    };
+
+export interface Transaction {
+  id?: string | null;
+  title: string;
+  actor: Actor;
+  commands: Command[];
+  note?: string | null;
+}
+
+export interface ExecuteOptions {
+  confirmed?: boolean;
+}
+
+export interface DiffEntry {
+  kind: 'added' | 'removed' | 'changed';
+  path: string;
+  title: string;
+  before?: string | null;
+  after?: string | null;
+  pageId?: string;
+  nodeId?: string;
+}
+
+export interface LogEntry {
+  id: string;
+  transactionId?: string | null;
+  actor: Actor;
+  title: string;
+  status: string;
+  message: string;
+  diff: DiffEntry[];
+  timestampMs: number;
+}
+
+export interface Checkpoint {
+  id: string;
+  name: string;
+  fingerprint: string;
+  auto: boolean;
+  createdAtMs: number;
+  ir: ProjectIr;
+}
+
+export interface TransactionResult {
+  transactionId: string;
+  diff: DiffEntry[];
+  irFingerprint: string;
+  undoDepth: number;
+  redoDepth: number;
+  logEntry: LogEntry;
+  autoCheckpoint?: Checkpoint | null;
+}
+
+export interface HistoryResult {
+  transactionId: string;
+  revertedCount: number;
+  irFingerprint: string;
+  undoDepth: number;
+  redoDepth: number;
+  logEntry: LogEntry;
+}
+
+export interface PreviewResult {
+  diff: DiffEntry[];
+  requiresConfirmation: boolean;
+  reasons: string[];
+  irFingerprint: string;
+}
+
+export type BusErrorKind =
+  | 'confirmationRequired'
+  | 'precondition'
+  | 'invalidAfterCommand'
+  | 'invalidTransaction'
+  | 'nothingToUndo'
+  | 'nothingToRedo'
+  | 'checkpointNotFound'
+  | 'transactionNotFound'
+  | 'invalidIr';
+
+export interface BusErrorData {
+  kind: BusErrorKind;
+  code?: string;
+  message?: string;
+  commandIndex?: number;
+  issues?: { code: string; message: string; path: string }[];
+  title?: string;
+  reasons?: string[];
+  diff?: DiffEntry[];
+  id?: string;
+}
+
+export class BusError extends Error {
+  data: BusErrorData;
+  constructor(data: BusErrorData) {
+    super(data.message ?? data.kind);
+    this.name = 'BusError';
+    this.data = data;
+  }
+}

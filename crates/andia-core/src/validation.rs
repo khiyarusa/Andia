@@ -829,6 +829,14 @@ impl<'a> Ctx<'a> {
                         ));
                     }
                 }
+                if let Some(width) = node.props.get("width") {
+                    if !width.as_f64().is_some_and(|n| n >= 16.0 && n <= 480.0) {
+                        issues.push(mk(
+                            "prop.type",
+                            "عرض تصویر باید عددی بین ۱۶ و ۴۸۰ باشد".into(),
+                        ));
+                    }
+                }
                 self.no_children(node, &mk, issues);
             }
             "List" | "Grid" => {

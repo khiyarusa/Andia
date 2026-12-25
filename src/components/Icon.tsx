@@ -42,7 +42,18 @@ export type IconName =
   | 'arrowBack'
   | 'home'
   | 'shop'
-  | 'cart';
+  | 'cart'
+  | 'minus'
+  | 'receipt'
+  | 'user'
+  | 'phone'
+  | 'location'
+  | 'share'
+  | 'star'
+  | 'heart'
+  | 'tag'
+  | 'gift'
+  | 'search';
 
 const paths: Record<IconName, ReactNode> = {
   pages: (
@@ -242,6 +253,53 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M3.5 5h2l1.8 9.5h10.2L19.5 8H6.2" />
       <circle cx="9" cy="18.5" r="1.3" />
       <circle cx="16.5" cy="18.5" r="1.3" />
+    </>
+  ),
+  minus: <path d="M5 12h14" />,
+  receipt: (
+    <>
+      <path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z" />
+      <path d="M9 8.5h6M9 12.5h6" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20c.8-3.5 3.5-5.2 7-5.2s6.2 1.7 7 5.2" />
+    </>
+  ),
+  location: (
+    <>
+      <path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 10-13 0c0 5.4 6.5 11 6.5 11z" />
+      <circle cx="12" cy="10" r="2.2" />
+    </>
+  ),
+  share: (
+    <>
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="17.5" cy="5.5" r="2.5" />
+      <circle cx="17.5" cy="18.5" r="2.5" />
+      <path d="M8.3 10.8l6.9-4M8.3 13.2l6.9 4" />
+    </>
+  ),
+  star: <path d="M12 3.5l2.6 5.3 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" />,
+  heart: <path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0112 7.2 4.5 4.5 0 0119.5 10c0 5.4-7.5 10-7.5 10z" />,
+  tag: (
+    <>
+      <path d="M3.5 12.2V4.5h7.7l9.3 9.3-7.7 7.7z" />
+      <circle cx="8" cy="8" r="1.3" />
+    </>
+  ),
+  gift: (
+    <>
+      <rect x="4" y="9" width="16" height="11" rx="2" />
+      <path d="M4 13h16M12 9v11M12 9C10.5 5 6.5 5 6.5 7.7 6.5 9 9 9 12 9zM12 9c1.5-4 5.5-4 5.5-1.3 0 1.3-2.5 1.3-5.5 1.3z" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6" />
+      <path d="M15 15l5 5" />
     </>
   ),
 };

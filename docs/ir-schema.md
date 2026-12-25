@@ -19,6 +19,10 @@ IR منبع حقیقت پروژه است؛ فایل JSON خوانا و قابل 
 
 `Column`، `Row`، `Box`، `Card`، `Text`، `Button`، `TextField`، `Select`، `Image`، `List`، `Grid`، `Badge`، `Divider`، `Spacer`، `TopBar`، `BottomNav`، `Form`، `Banner`، `Cart`.
 
+- `bind` روی `Text`، `Badge` و `Image`: داخل قالب فهرست/گرید از ستون همان جدول می‌خواند؛ بیرون از آن با `dataSource` + `itemState` ردیف انتخاب‌شده را می‌خواند.
+- `Image` علاوه بر `assetId` می‌تواند `bind` داشته باشد؛ `width` اختیاری بین ۱۶ تا ۴۸۰ و `aspect` بین ۰.۲ تا ۴ است.
+- `Cart` سبد خرید زنده از استیت `cartItems` می‌سازد و `emptyTextKey`/`totalLabelKey`/`checkoutLabelKey` و `checkoutWorkflowId` می‌گیرد.
+
 ## قانون‌های سخت اعتبارسنجی
 
 - شناسه‌ی صفحه و جزء یکتاست؛ ارجاع شکسته (ناوبری، رویداد، فرم، منبع داده، دارایی، استیت) رد می‌شود.

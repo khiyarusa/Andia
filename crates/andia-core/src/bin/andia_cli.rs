@@ -1,6 +1,9 @@
 use std::process::ExitCode;
 
-use andia_core::{parse_and_validate, validation::validate_json_value, IrError};
+use andia_core::{
+    parse_and_validate, validation::validate_json_value, CommandBus, ExecuteOptions, IrError,
+    Transaction,
+};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -56,6 +59,111 @@ fn main() -> ExitCode {
                     ExitCode::FAILURE
                 }
             }
+        }
+        Some("demo-ir") => {
+            let ir = andia_core::fixtures::preview_demo_project();
+            match serde_json::to_string_pretty(&ir) {
+                Ok(json) => println!("{json}"),
+                Err(err) => {
+                    eprintln!("ساخت نمونه ناموفق بود: {err}");
+                    return ExitCode::FAILURE;
+                }
+            }
+            ExitCode::SUCCESS
+        }
+        Some("apply") => {
+            let Some(ir_path) = args.get(1) else {
+                eprintln!("استفاده: andia-cli apply <ir.json> <transaction.json> [--confirmed]");
+                return ExitCode::from(2);
+            };
+            let Some(tx_path) = args.get(2) else {
+                eprintln!("مسیر فایل تراکنش را بده");
+                return ExitCode::from(2);
+            };
+            let confirmed = args.iter().any(|a| a == "--confirmed");
+            let ir_text = match std::fs::read_to_string(ir_path) {
+                Ok(t) => t,
+                Err(err) => {
+                    eprintln!("فایل IR خوانده نشد: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let tx_text = match std::fs::read_to_string(tx_path) {
+                Ok(t) => t,
+                Err(err) => {
+                    eprintln!("فایل تراکنش خوانده نشد: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let ir = match parse_and_validate(&ir_text) {
+                Ok(ir) => ir,
+                Err(IrError::Invalid(issues)) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&issues).unwrap_or_default()
+                    );
+                    return ExitCode::FAILURE;
+                }
+                Err(IrError::Parse(err)) => {
+                    eprintln!("IR خوانده نشد: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let tx: Transaction = match serde_json::from_str(&tx_text) {
+                Ok(t) => t,
+                Err(err) => {
+                    println!(
+                        "{}",
+                        serde_json::json!({"kind": "invalidTransaction", "message": err.to_string()})
+                    );
+                    return ExitCode::FAILURE;
+                }
+            };
+            let mut bus = match CommandBus::new(ir) {
+                Ok(b) => b,
+                Err(err) => {
+                    println!("{}", serde_json::to_string_pretty(&err).unwrap_or_default());
+                    return ExitCode::FAILURE;
+                }
+            };
+            match bus.apply_transaction(&tx, ExecuteOptions { confirmed }) {
+                Ok(result) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "ok": true,
+                            "result": result,
+                            "ir": bus.ir()
+                        }))
+                        .unwrap_or_default()
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(err) => {
+                    println!("{}", serde_json::to_string_pretty(&err).unwrap_or_default());
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        Some("diff") => {
+            let (Some(a), Some(b)) = (args.get(1), args.get(2)) else {
+                eprintln!("استفاده: andia-cli diff <before.json> <after.json>");
+                return ExitCode::from(2);
+            };
+            let read_ir = |path: &str| -> Result<andia_core::ProjectIr, String> {
+                let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+                parse_and_validate(&text).map_err(|e| e.to_string())
+            };
+            let (Ok(before), Ok(after)) = (read_ir(a), read_ir(b)) else {
+                eprintln!("یکی از فایل‌های IR خوانده یا تأیید نشد");
+                return ExitCode::FAILURE;
+            };
+            let diff = andia_core::diff_ir(&before, &after);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&diff).unwrap_or_default()
+            );
+            ExitCode::SUCCESS
         }
         Some("check-json") => {
             let Some(path) = args.get(1) else {

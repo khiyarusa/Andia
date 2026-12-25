@@ -1,0 +1,886 @@
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import { Icon, type IconName } from '../components/Icon';
+import { translateKey } from '../ir/bus';
+import type { Json, Node, Page, ProjectIr } from '../ir/types';
+import {
+  cartTotal,
+  createPreviewState,
+  findTableRow,
+  formatBound,
+  formatMoneyFa,
+  normalizeCartItems,
+  runWorkflow,
+  validateForm,
+  type CartItem,
+  type PreviewState,
+} from './runtime';
+import { irColorVar, irPreviewStyle } from './theme';
+import './preview-ir.css';
+
+export type PreviewScenario = 'normal' | 'empty' | 'loading' | 'error';
+
+export interface PreviewAppProps {
+  ir: ProjectIr;
+  mode: 'edit' | 'play';
+  editingPageId?: string;
+  previewTheme: 'light' | 'dark';
+  largeFont: boolean;
+  scenario: PreviewScenario;
+  onScenarioChange: (scenario: PreviewScenario) => void;
+  selectedNodeId: string | null;
+  onSelectNode: (pageId: string, nodeId: string | null) => void;
+  highlightIds?: string[];
+}
+
+interface RenderCtx {
+  ir: ProjectIr;
+  mode: 'edit' | 'play';
+  page: Page;
+  state: PreviewState;
+  selectedNodeId: string | null;
+  highlightIds: Set<string>;
+  scenario: PreviewScenario;
+  onScenarioChange: (s: PreviewScenario) => void;
+  onSelectNode: (pageId: string, nodeId: string | null) => void;
+  setState: (updater: (s: PreviewState) => PreviewState) => void;
+}
+
+const ALIGN: Record<string, CSSProperties['alignItems']> = {
+  start: 'flex-start',
+  center: 'center',
+  end: 'flex-end',
+  stretch: 'stretch',
+};
+const JUSTIFY: Record<string, CSSProperties['justifyContent']> = {
+  start: 'flex-start',
+  center: 'center',
+  end: 'flex-end',
+  between: 'space-between',
+};
+
+function pvIcon(name: string | undefined): IconName {
+  if (!name) return 'shop';
+  if (name === 'back') return 'arrowBack';
+  const allowed: IconName[] = [
+    'home',
+    'shop',
+    'cart',
+    'receipt',
+    'arrowBack',
+    'plus',
+    'minus',
+    'trash',
+    'check',
+    'close',
+    'search',
+    'user',
+    'phone',
+    'location',
+    'share',
+    'star',
+    'heart',
+    'tag',
+    'gift',
+    'sparkles',
+  ];
+  return allowed.includes(name as IconName) ? (name as IconName) : 'shop';
+}
+
+function spaceVar(value: Json | undefined): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  return value === 'none' ? '0px' : `var(--pv-space-${value}, 12px)`;
+}
+
+function radiusVar(value: Json | undefined): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  return value === 'none' ? '0px' : `var(--pv-radius-${value}, 12px)`;
+}
+
+function sizeVar(value: Json | undefined, fallback = 'md'): string {
+  const token = typeof value === 'string' ? value : fallback;
+  return `calc(var(--pv-fs-${token}, 15px) * var(--pv-font-scale, 1))`;
+}
+
+function tr(ir: ProjectIr, key: string | undefined, fallback = ''): string {
+  if (!key) return fallback;
+  const value = translateKey(ir, key);
+  return value === key ? fallback || key : value;
+}
+
+function visibleMatches(node: Node, state: PreviewState): boolean {
+  const cond = node.props.visibleWhen;
+  if (!cond || typeof cond !== 'object' || Array.isArray(cond)) return true;
+  const obj = cond as { state?: string; equals?: Json };
+  if (!obj.state) return true;
+  return JSON.stringify(state.data[obj.state]) === JSON.stringify(obj.equals);
+}
+
+function boundValue(node: Node, ctx: RenderCtx, row?: Record<string, Json>): Json | undefined {
+  const bind = node.props.bind;
+  if (typeof bind !== 'string') return undefined;
+  if (row) return row[bind];
+  const ds = node.props.dataSource;
+  const itemState = node.props.itemState;
+  if (typeof ds === 'string' && typeof itemState === 'string') {
+    const rowId = ctx.state.data[itemState];
+    if (typeof rowId === 'string') {
+      const table = ctx.ir.data.tables.find((t) => t.id === ds);
+      const found = table?.rows.find((r) => r.id === rowId);
+      return found?.[bind];
+    }
+  }
+  return undefined;
+}
+
+function assetSrc(ir: ProjectIr, assetId: string | undefined): string | undefined {
+  if (!assetId) return undefined;
+  if (assetId.startsWith('/') || assetId.startsWith('data:')) return assetId;
+  const asset = ir.assets.find((a) => a.id === assetId);
+  if (!asset) return undefined;
+  return `/${asset.path.replace(/^\/+/, '')}`;
+}
+
+function runEvent(ctx: RenderCtx, workflowId: string | undefined, extra: { rowId?: string; formId?: string } = {}) {
+  if (!workflowId || ctx.mode !== 'play') return;
+  ctx.setState((s) => runWorkflow(ctx.ir, s, workflowId, extra));
+}
+
+function selectNode(ctx: RenderCtx, e: MouseEvent, nodeId: string) {
+  if (ctx.mode !== 'edit') return;
+  e.stopPropagation();
+  ctx.onSelectNode(ctx.page.id, nodeId);
+}
+
+function nodeClass(node: Node, ctx: RenderCtx, base: string): string {
+  const classes = ['pvc-node', base];
+  if (ctx.selectedNodeId === node.id) classes.push('pv-selected');
+  if (ctx.highlightIds.has(node.id)) classes.push('pv-highlight');
+  return classes.join(' ');
+}
+
+function containerStyle(node: Node): CSSProperties {
+  const p = node.props;
+  return {
+    padding: spaceVar(p.padding),
+    gap: spaceVar(p.gap),
+    background: irColorVar(typeof p.background === 'string' ? p.background : undefined),
+    borderRadius: radiusVar(p.radius),
+    alignItems: ALIGN[String(p.align ?? 'stretch')] ?? 'stretch',
+    justifyContent: JUSTIFY[String(p.justify ?? 'start')] ?? 'flex-start',
+  };
+}
+
+function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record<string, Json> }) {
+  if (!visibleMatches(node, ctx.state)) return null;
+  const editable = ctx.mode === 'edit';
+  const p = node.props;
+  const commonClick = (e: MouseEvent) => {
+    if (editable) {
+      selectNode(ctx, e, node.id);
+    } else if (node.events.tap) {
+      e.stopPropagation();
+      runEvent(ctx, node.events.tap, { rowId: row?.id != null ? String(row.id) : undefined });
+    }
+  };
+
+  switch (node.type) {
+    case 'Column':
+    case 'Row':
+    case 'Box': {
+      const base = `pvc-${node.type.toLowerCase()}`;
+      const isScroll = p.scroll === true;
+      const classes = nodeClass(node, ctx, `${base}${isScroll ? ' pvc-scroll' : ''}`);
+      return (
+        <div
+          className={classes}
+          style={containerStyle(node)}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={commonClick}
+        >
+          {node.children.map((child) => (
+            <NodeView key={child.id} node={child} ctx={ctx} row={row} />
+          ))}
+        </div>
+      );
+    }
+    case 'Card': {
+      const titleKey = typeof p.titleKey === 'string' ? p.titleKey : undefined;
+      const classes = nodeClass(node, ctx, 'pvc-card');
+      return (
+        <div
+          className={classes}
+          style={containerStyle(node)}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={commonClick}
+        >
+          {titleKey && <strong className="pvc-card-title">{tr(ctx.ir, titleKey, titleKey)}</strong>}
+          {node.children.map((child) => (
+            <NodeView key={child.id} node={child} ctx={ctx} row={row} />
+          ))}
+        </div>
+      );
+    }
+    case 'Form': {
+      const submitKey = typeof p.submitLabelKey === 'string' ? p.submitLabelKey : 'ارسال';
+      const submitWf = typeof p.submitWorkflowId === 'string' ? p.submitWorkflowId : undefined;
+      const handleSubmit = (e: MouseEvent) => {
+        e.stopPropagation();
+        if (editable) {
+          selectNode(ctx, e, node.id);
+          return;
+        }
+        const result = validateForm(ctx.ir, ctx.state, node.id);
+        if (!result.ok) {
+          ctx.setState((s) => ({ ...s, errors: result.errors }));
+          return;
+        }
+        ctx.setState((s) => {
+          const cleaned = { ...s, errors: {} };
+          return submitWf ? runWorkflow(ctx.ir, cleaned, submitWf, { formId: node.id }) : cleaned;
+        });
+      };
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-form')}
+          style={containerStyle(node)}
+          data-pnode={node.id}
+          onClick={(e) => {
+            if (editable) selectNode(ctx, e, node.id);
+          }}
+        >
+          {node.children.map((child) => (
+            <NodeView key={child.id} node={child} ctx={ctx} row={row} />
+          ))}
+          <button
+            type="button"
+            className="pvc-btn pvc-btn-primary pvc-btn-full"
+            onClick={handleSubmit}
+            data-testid={typeof p.testId === 'string' ? `${p.testId}-submit` : undefined}
+          >
+            {tr(ctx.ir, submitKey, submitKey)}
+          </button>
+        </div>
+      );
+    }
+    case 'Text': {
+      const textKey = typeof p.textKey === 'string' ? p.textKey : undefined;
+      const bind = typeof p.bind === 'string' ? p.bind : undefined;
+      const text = textKey
+        ? tr(ctx.ir, textKey, textKey)
+        : bind
+          ? formatBound(boundValue(node, ctx, row), typeof p.format === 'string' ? p.format : undefined) || '—'
+          : '';
+      const style: CSSProperties = {
+        fontSize: sizeVar(p.fontSize ?? 'md'),
+        fontWeight: `var(--pv-weight-${typeof p.weight === 'string' ? p.weight : 'regular'}, 400)`,
+        color: irColorVar(typeof p.color === 'string' ? p.color : 'ink'),
+        textAlign: (p.align as CSSProperties['textAlign']) ?? 'start',
+        WebkitLineClamp: typeof p.maxLines === 'number' ? p.maxLines : undefined,
+      };
+      return (
+        <div
+          className={nodeClass(node, ctx, `pvc-text pvc-text-${String(p.weight ?? 'regular')}`)}
+          style={style}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={commonClick}
+        >
+          {text}
+        </div>
+      );
+    }
+    case 'Button': {
+      const style = typeof p.style === 'string' ? p.style : 'primary';
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      const enabled = p.enabled !== false;
+      const icon = typeof p.icon === 'string' ? pvIcon(p.icon) : undefined;
+      return (
+        <button
+          type="button"
+          className={nodeClass(node, ctx, `pvc-btn pvc-btn-${style}${p.fullWidth === true ? ' pvc-btn-full' : ''}`)}
+          disabled={!enabled && ctx.mode === 'play'}
+          aria-label={typeof p.a11yLabelKey === 'string' ? tr(ctx.ir, p.a11yLabelKey, label) : undefined}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (editable) selectNode(ctx, e, node.id);
+            else runEvent(ctx, node.events.tap, { rowId: row?.id != null ? String(row.id) : undefined });
+          }}
+        >
+          {icon && <Icon name={icon} size={17} />}
+          <span>{label}</span>
+        </button>
+      );
+    }
+    case 'TextField': {
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const value = typeof ctx.state.data[stateKey] === 'string' ? (ctx.state.data[stateKey] as string) : '';
+      const error = ctx.state.errors[node.id];
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      const placeholder = tr(ctx.ir, typeof p.placeholderKey === 'string' ? p.placeholderKey : undefined, '');
+      const kb = String(p.keyboard ?? 'text');
+      const inputId = `pv-field-${node.id}`;
+      const errorId = `${inputId}-error`;
+      return (
+        <div
+          className={nodeClass(node, ctx, `pvc-field${error ? ' pvc-field-error' : ''}`)}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={(e) => {
+            if (editable) selectNode(ctx, e, node.id);
+          }}
+        >
+          <label className="pvc-field-label" htmlFor={inputId}>
+            {label}
+          </label>
+          <input
+            id={inputId}
+            className="pvc-input"
+            value={value}
+            readOnly={editable}
+            placeholder={placeholder}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            inputMode={kb === 'phone' ? 'tel' : kb === 'number' ? 'numeric' : kb === 'email' ? 'email' : 'text'}
+            type={kb === 'phone' ? 'tel' : kb === 'number' ? 'number' : kb === 'email' ? 'email' : 'text'}
+            onChange={(e) => {
+              if (editable) return;
+              ctx.setState((s) => {
+                const errors = { ...s.errors };
+                delete errors[node.id];
+                return { ...s, data: { ...s.data, [stateKey]: e.target.value }, errors };
+              });
+            }}
+          />
+          {error && (
+            <span className="pvc-field-error-text" id={errorId}>
+              {error}
+            </span>
+          )}
+        </div>
+      );
+    }
+    case 'Select': {
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const value = typeof ctx.state.data[stateKey] === 'string' ? (ctx.state.data[stateKey] as string) : '';
+      const options = Array.isArray(p.options) ? p.options : [];
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      const inputId = `pv-select-${node.id}`;
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-field')}
+          data-pnode={node.id}
+          onClick={(e) => {
+            if (editable) selectNode(ctx, e, node.id);
+          }}
+        >
+          <label className="pvc-field-label" htmlFor={inputId}>
+            {label}
+          </label>
+          <select
+            id={inputId}
+            className="pvc-input pvc-select"
+            value={value}
+            disabled={editable}
+            onChange={(e) =>
+              ctx.setState((s) => ({ ...s, data: { ...s.data, [stateKey]: e.target.value } }))
+            }
+          >
+            {options.map((raw, i) => {
+              const opt = raw as Record<string, Json>;
+              const val = String(opt.value ?? i);
+              return (
+                <option key={val} value={val}>
+                  {tr(ctx.ir, typeof opt.labelKey === 'string' ? opt.labelKey : '', val)}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+      );
+    }
+    case 'Image': {
+      const assetId =
+        typeof p.bind === 'string'
+          ? (() => {
+              const v = boundValue(node, ctx, row);
+              return typeof v === 'string' ? v : undefined;
+            })()
+          : typeof p.assetId === 'string'
+            ? p.assetId
+            : undefined;
+      const src = assetSrc(ctx.ir, assetId);
+      const alt = tr(ctx.ir, typeof p.altKey === 'string' ? p.altKey : undefined, '');
+      const style: CSSProperties = {
+        aspectRatio: typeof p.aspect === 'number' ? String(p.aspect) : '1',
+        borderRadius: radiusVar(p.radius ?? 'md'),
+        objectFit: (p.fit === 'contain' ? 'contain' : 'cover') as CSSProperties['objectFit'],
+        width: typeof p.width === 'number' ? `${p.width}px` : '100%',
+      };
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-image-wrap')}
+          data-pnode={node.id}
+          style={{
+            borderRadius: style.borderRadius,
+            width: typeof p.width === 'number' ? `${p.width}px` : '100%',
+          }}
+          onClick={commonClick}
+        >
+          {src ? (
+            <img className="pvc-image" style={style} src={src} alt={alt} draggable={false} />
+          ) : (
+            <div className="pvc-image pvc-image-placeholder" style={style}>
+              <Icon name="image" size={22} />
+            </div>
+          )}
+        </div>
+      );
+    }
+    case 'List':
+    case 'Grid': {
+      const ds = typeof p.dataSource === 'string' ? p.dataSource : '';
+      const table = ctx.ir.data.tables.find((t) => t.id === ds);
+      const limit = typeof p.limit === 'number' ? p.limit : undefined;
+      const template = node.children[0];
+      const rows = ctx.scenario === 'empty' ? [] : (table?.rows ?? []).slice(0, limit ?? undefined);
+      const isGrid = node.type === 'Grid';
+      const cols = typeof p.columns === 'number' ? p.columns : 2;
+      const rowTap = node.events.rowTap;
+      const wrapStyle: CSSProperties = isGrid
+        ? { display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 'var(--pv-space-md, 12px)' }
+        : { display: 'flex', flexDirection: 'column', gap: 'var(--pv-space-md, 12px)' };
+      let content: ReactNode;
+      if (ctx.scenario === 'loading') {
+        content = (
+          <div className={isGrid ? 'pvc-grid' : 'pvc-list'} style={wrapStyle} data-state="loading">
+            {Array.from({ length: isGrid ? 4 : 2 }).map((_, i) => (
+              <div className="pvc-skeleton" key={i}>
+                <div className="pvc-skeleton-img" />
+                <div className="pvc-skeleton-line w70" />
+                <div className="pvc-skeleton-line w45" />
+              </div>
+            ))}
+          </div>
+        );
+      } else if (ctx.scenario === 'error') {
+        content = (
+          <div className="pvc-state-view" data-state="error">
+            <span className="pvc-state-icon">
+              <Icon name="close" size={20} />
+            </span>
+            <strong>{tr(ctx.ir, 'state.error', 'داده‌ها نیامدند')}</strong>
+            <p>{tr(ctx.ir, 'state.errorHint', 'اتصال را بررسی کن و دوباره تلاش کن.')}</p>
+            <button type="button" className="pvc-btn pvc-btn-secondary" onClick={() => ctx.onScenarioChange('normal')}>
+              {tr(ctx.ir, 'state.retry', 'تلاش دوباره')}
+            </button>
+          </div>
+        );
+      } else if (!rows.length || !template) {
+        content = (
+          <div className="pvc-state-view" data-state="empty">
+            <span className="pvc-state-icon">
+              <Icon name="shop" size={20} />
+            </span>
+            <strong>{tr(ctx.ir, typeof p.emptyTextKey === 'string' ? p.emptyTextKey : undefined, 'چیزی اینجا نیست')}</strong>
+          </div>
+        );
+      } else {
+        content = (
+          <div className={isGrid ? 'pvc-grid' : 'pvc-list'} style={wrapStyle} data-state="ready">
+            {rows.map((r) => (
+              <div
+                key={String(r.id)}
+                className="pvc-list-row"
+                data-row-id={String(r.id)}
+                onClick={(e) => {
+                  if (editable) return;
+                  if (rowTap) {
+                    e.stopPropagation();
+                    runEvent(ctx, rowTap, { rowId: String(r.id) });
+                  }
+                }}
+              >
+                <NodeView node={template} ctx={ctx} row={r} />
+              </div>
+            ))}
+          </div>
+        );
+      }
+      return (
+        <div
+          className={nodeClass(node, ctx, `pvc-${node.type.toLowerCase()}`)}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              if (editable) selectNode(ctx, e, node.id);
+              else if (node.events.tap) runEvent(ctx, node.events.tap);
+            }
+          }}
+        >
+          {content}
+        </div>
+      );
+    }
+    case 'Badge': {
+      const bind = typeof p.bind === 'string' ? p.bind : undefined;
+      const label = bind
+        ? formatBound(boundValue(node, ctx, row))
+        : tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      return (
+        <span
+          className={nodeClass(node, ctx, `pvc-badge pvc-tone-${typeof p.tone === 'string' ? p.tone : 'neutral'}`)}
+          data-pnode={node.id}
+          onClick={commonClick}
+        >
+          {label}
+        </span>
+      );
+    }
+    case 'Divider': {
+      const thick = typeof p.thickness === 'number' ? p.thickness : 1;
+      return (
+        <hr
+          className={nodeClass(node, ctx, 'pvc-divider')}
+          style={{
+            height: thick,
+            background: irColorVar(typeof p.color === 'string' ? p.color : 'outline'),
+          }}
+          data-pnode={node.id}
+        />
+      );
+    }
+    case 'Spacer': {
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-spacer')}
+          style={{ height: spaceVar(p.size ?? 'md') }}
+          data-pnode={node.id}
+          onClick={commonClick}
+        />
+      );
+    }
+    case 'TopBar': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : '', '');
+      return (
+        <header
+          className={nodeClass(node, ctx, 'pvc-topbar')}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={commonClick}
+        >
+          {p.back === true ? (
+            <button
+              type="button"
+              className="pvc-topbar-btn"
+              aria-label={tr(ctx.ir, 'common.back', 'برگشت')}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (editable) {
+                  selectNode(ctx, e, node.id);
+                  return;
+                }
+                ctx.setState((s) => {
+                  const history = [...s.history];
+                  const back = history.pop();
+                  const pageId = back && ctx.ir.pages.some((pg) => pg.id === back) ? back : ctx.ir.app.startPageId;
+                  return { ...s, history, pageId, errors: {} };
+                });
+              }}
+            >
+              <Icon name="arrowBack" size={20} />
+            </button>
+          ) : (
+            <span className="pvc-topbar-logo" aria-hidden="true">
+              <Icon name="shop" size={17} />
+            </span>
+          )}
+          <h1 className="pvc-topbar-title">{title}</h1>
+        </header>
+      );
+    }
+    case 'BottomNav': {
+      const tabs = Array.isArray(p.tabs) ? p.tabs : [];
+      return (
+        <nav
+          className={nodeClass(node, ctx, 'pvc-bottom-nav')}
+          aria-label={tr(ctx.ir, 'common.nav', 'ناوبری برنامه')}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={(e) => {
+            if (editable) selectNode(ctx, e, node.id);
+          }}
+        >
+          {tabs.map((raw) => {
+            const tab = raw as Record<string, Json>;
+            const pageId = String(tab.pageId ?? '');
+            const active = ctx.state.pageId === pageId;
+            return (
+              <button
+                key={String(tab.id ?? pageId)}
+                type="button"
+                className={`pvc-nav-tab${active ? ' active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (editable) {
+                    selectNode(ctx, e, node.id);
+                    return;
+                  }
+                  ctx.setState((s) => ({
+                    ...s,
+                    history: [...s.history, s.pageId],
+                    pageId,
+                    errors: {},
+                  }));
+                }}
+              >
+                <Icon name={pvIcon(typeof tab.icon === 'string' ? tab.icon : undefined)} size={19} />
+                <span>{tr(ctx.ir, typeof tab.labelKey === 'string' ? tab.labelKey : '', '')}</span>
+              </button>
+            );
+          })}
+        </nav>
+      );
+    }
+    case 'Banner': {
+      const text = tr(ctx.ir, typeof p.textKey === 'string' ? p.textKey : '', '');
+      const tone = typeof p.tone === 'string' ? p.tone : 'info';
+      return (
+        <div
+          className={nodeClass(node, ctx, `pvc-banner pvc-tone-${tone}`)}
+          data-pnode={node.id}
+          onClick={commonClick}
+        >
+          <span className="pvc-banner-icon">
+            <Icon name="sparkles" size={15} />
+          </span>
+          <span>{text}</span>
+        </div>
+      );
+    }
+    case 'Cart': {
+      const items = normalizeCartItems(ctx.state.data.cartItems);
+      const emptyText = tr(ctx.ir, typeof p.emptyTextKey === 'string' ? p.emptyTextKey : undefined, 'سبد خالی است');
+      const totalLabel = tr(ctx.ir, typeof p.totalLabelKey === 'string' ? p.totalLabelKey : undefined, 'جمع');
+      const checkoutWf = typeof p.checkoutWorkflowId === 'string' ? p.checkoutWorkflowId : undefined;
+      const checkoutLabel = tr(ctx.ir, typeof p.checkoutLabelKey === 'string' ? p.checkoutLabelKey : undefined, 'ادامه');
+      const setItems = (updater: (items: CartItem[]) => CartItem[]) => {
+        ctx.setState((s) => ({ ...s, data: { ...s.data, cartItems: updater(normalizeCartItems(s.data.cartItems)) as unknown as Json } }));
+      };
+      if (!items.length) {
+        return (
+          <div
+            className={nodeClass(node, ctx, 'pvc-cart pvc-cart-empty')}
+            data-pnode={node.id}
+            data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+            onClick={commonClick}
+          >
+            <span className="pvc-state-icon">
+              <Icon name="cart" size={22} />
+            </span>
+            <strong>{emptyText}</strong>
+          </div>
+        );
+      }
+      const total = cartTotal(ctx.ir, items);
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-cart')}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={commonClick}
+        >
+          {items.map((item) => {
+            const row = findTableRow(ctx.ir, item.productId);
+            const name = row && typeof row.name === 'string' ? row.name : item.productId;
+            const price = row && typeof row.price === 'number' ? row.price : 0;
+            const src = assetSrc(ctx.ir, row && typeof row.image === 'string' ? row.image : undefined);
+            return (
+              <div className="pvc-cart-item" key={item.productId} data-cart-item={item.productId}>
+                <div className="pvc-cart-thumb">
+                  {src ? <img src={src} alt={name} /> : <span>{name.slice(0, 1)}</span>}
+                </div>
+                <div className="pvc-cart-info">
+                  <strong>{name}</strong>
+                  <span>{formatMoneyFa(price * item.qty)}</span>
+                </div>
+                <div className="pvc-qty">
+                  <button
+                    type="button"
+                    aria-label="کم کردن"
+                    disabled={editable}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (editable) return;
+                      setItems((list) =>
+                        list
+                          .map((i) => (i.productId === item.productId ? { ...i, qty: i.qty - 1 } : i))
+                          .filter((i) => i.qty > 0),
+                      );
+                    }}
+                  >
+                    <Icon name="minus" size={14} />
+                  </button>
+                  <span data-testid={`qty-${item.productId}`}>{formatBound(item.qty, 'number')}</span>
+                  <button
+                    type="button"
+                    aria-label="زیاد کردن"
+                    disabled={editable}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (editable) return;
+                      setItems((list) =>
+                        list.map((i) => (i.productId === item.productId ? { ...i, qty: i.qty + 1 } : i)),
+                      );
+                    }}
+                  >
+                    <Icon name="plus" size={14} />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="pvc-cart-remove"
+                  aria-label="حذف از سبد"
+                  disabled={editable}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (editable) return;
+                    setItems((list) => list.filter((i) => i.productId !== item.productId));
+                  }}
+                >
+                  <Icon name="trash" size={15} />
+                </button>
+              </div>
+            );
+          })}
+          <div className="pvc-cart-total">
+            <span>{totalLabel}</span>
+            <strong data-testid="cart-total">{formatMoneyFa(total)}</strong>
+          </div>
+          {checkoutWf && (
+            <button
+              type="button"
+              className="pvc-btn pvc-btn-primary pvc-btn-full"
+              data-testid={typeof p.testId === 'string' ? `${p.testId}-checkout` : undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (editable) {
+                  selectNode(ctx, e, node.id);
+                  return;
+                }
+                runEvent(ctx, checkoutWf);
+              }}
+            >
+              <Icon name="arrowBack" size={17} />
+              <span>{checkoutLabel}</span>
+            </button>
+          )}
+        </div>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+export function PreviewApp({
+  ir,
+  mode,
+  editingPageId,
+  previewTheme,
+  largeFont,
+  scenario,
+  onScenarioChange,
+  selectedNodeId,
+  onSelectNode,
+  highlightIds = [],
+}: PreviewAppProps) {
+  const [session, setSession] = useState<PreviewState>(() =>
+    createPreviewState(ir, mode === 'edit' ? editingPageId : undefined),
+  );
+  const prevMode = useRef(mode);
+  const prevPageId = useRef(editingPageId ?? ir.app.startPageId);
+
+  useEffect(() => {
+    if (prevMode.current !== mode) {
+      prevMode.current = mode;
+      if (mode === 'play') {
+        setSession(createPreviewState(ir));
+      } else {
+        setSession((s) => ({
+          ...s,
+          pageId: editingPageId && ir.pages.some((p) => p.id === editingPageId) ? editingPageId : ir.app.startPageId,
+          history: [],
+          errors: {},
+        }));
+      }
+    } else if (mode === 'edit' && editingPageId !== prevPageId.current) {
+      prevPageId.current = editingPageId ?? ir.app.startPageId;
+      if (editingPageId && ir.pages.some((p) => p.id === editingPageId)) {
+        setSession((s) => ({ ...s, pageId: editingPageId, history: [], errors: {} }));
+      }
+    }
+  }, [mode, editingPageId, ir]);
+
+  useEffect(() => {
+    if (!ir.pages.some((p) => p.id === session.pageId)) {
+      setSession((s) => ({ ...s, pageId: ir.app.startPageId, history: [] }));
+    }
+  }, [ir, session.pageId]);
+
+  useEffect(() => {
+    if (!session.toast) return;
+    const timer = window.setTimeout(() => {
+      setSession((s) => (s.toast === session.toast ? { ...s, toast: null } : s));
+    }, 2600);
+    return () => window.clearTimeout(timer);
+  }, [session.toast]);
+
+  const page = ir.pages.find((p) => p.id === session.pageId) ?? ir.pages[0];
+  if (!page) return null;
+
+  const ctx: RenderCtx = {
+    ir,
+    mode,
+    page,
+    state: session,
+    selectedNodeId,
+    highlightIds: new Set(highlightIds),
+    scenario,
+    onScenarioChange,
+    onSelectNode,
+    setState: setSession,
+  };
+
+  const style = {
+    ...irPreviewStyle(ir, previewTheme),
+    '--pv-font-scale': largeFont ? '1.16' : '1',
+  } as CSSProperties;
+
+  return (
+    <div
+      className={`pv-page ${mode === 'edit' ? 'pv-edit' : 'pv-play'}${largeFont ? ' pv-large-font' : ''}`}
+      style={style}
+      data-testid="preview-ir"
+      data-page={page.id}
+      data-mode={mode}
+      dir={ir.i18n.locales.find((l) => l.code === ir.i18n.defaultLocale)?.dir ?? 'rtl'}
+      onClick={() => {
+        if (mode === 'edit') onSelectNode(page.id, null);
+      }}
+    >
+      <NodeView node={page.root} ctx={ctx} />
+      {session.toast && (
+        <div className="pvc-toast" role="status" data-testid="preview-toast">
+          {session.toast}
+        </div>
+      )}
+    </div>
+  );
+}

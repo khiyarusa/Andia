@@ -35,6 +35,19 @@ fn minimal_project_is_valid() {
 }
 
 #[test]
+fn preview_demo_project_is_valid() {
+    let ir = andia_core::fixtures::preview_demo_project();
+    if let Err(issues) = validate(&ir) {
+        panic!("demo project invalid: {issues:#?}");
+    }
+    let text = ir.to_json_pretty().unwrap();
+    let parsed = andia_core::parse_and_validate(&text).expect("valid demo roundtrip");
+    assert_eq!(parsed, ir);
+    assert_eq!(ir.pages.len(), 3);
+    assert_eq!(ir.data.tables[0].rows.len(), 3);
+}
+
+#[test]
 fn validation_requires_and_ensures_matrix() {
     let mut cases = 0;
 

@@ -377,6 +377,54 @@
   background: var(--primary-soft);
   color: var(--primary);
 }
+.tool-btn-wide {
+  display: inline-flex;
+  width: auto;
+  gap: 5px;
+  padding: 0 9px;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.page-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 24px 0;
+  z-index: 2;
+  flex-shrink: 0;
+}
+.page-pill {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--ink-soft);
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.page-pill:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.page-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+.selection-chip {
+  margin-inline-start: 6px;
+  font-size: 10px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
 
 .stage {
   flex: 1;
@@ -511,7 +559,7 @@
   font-size: 14px;
 }
 .phone-frame[data-large-font='true'] .phone-content {
-  zoom: 1.16;
+  /* مقیاس فونت داخل رندر IR با --pv-font-scale اعمال می‌شود */
 }
 
 /* ---------- اپ پیش‌نمایش (جای‌گذار تا اتصال IR) ---------- */

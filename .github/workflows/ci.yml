@@ -92,6 +92,12 @@ jobs:
       - name: Test core
         run: cargo test -p andia-core --locked
 
+      - name: Rust and TypeScript parity
+        if: runner.os == 'Linux'
+        run: |
+          cargo build -p andia-core --bin andia-cli --locked
+          ANDIA_CLI_BIN="$PWD/target/debug/andia-cli" npx vitest run tests/parity.test.ts
+
       - name: Install Linux desktop dependencies
         if: runner.os == 'Linux'
         run: |

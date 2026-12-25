@@ -11,6 +11,10 @@ export function TopBar({
   onThemeToggle,
   onOpenCode,
   onOpenHistory,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
 }: {
   mode: EditorMode;
   onModeChange: (mode: EditorMode) => void;
@@ -18,6 +22,10 @@ export function TopBar({
   onThemeToggle: () => void;
   onOpenCode: () => void;
   onOpenHistory: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }) {
   return (
     <header className="topbar">
@@ -64,10 +72,26 @@ export function TopBar({
         </div>
         <div className="topbar-divider" aria-hidden="true" />
         <div className="icon-group">
-          <button type="button" className="icon-btn" aria-label={fa.topbar.undo} title={fa.topbar.undo} disabled>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={fa.topbar.undo}
+            title={fa.topbar.undo}
+            disabled={!canUndo}
+            onClick={onUndo}
+            data-testid="undo"
+          >
             <Icon name="undo" size={18} />
           </button>
-          <button type="button" className="icon-btn" aria-label={fa.topbar.redo} title={fa.topbar.redo} disabled>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={fa.topbar.redo}
+            title={fa.topbar.redo}
+            disabled={!canRedo}
+            onClick={onRedo}
+            data-testid="redo"
+          >
             <Icon name="redo" size={18} />
           </button>
         </div>

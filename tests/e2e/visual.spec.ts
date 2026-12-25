@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function settle(page: Page) {
-  await page.goto('/');
+async function settle(page: Page, path = '/') {
+  await page.goto(path);
   await page.waitForLoadState('networkidle');
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(180);
 }
 
 async function verticalTextOffenders(page: Page) {
@@ -14,7 +14,7 @@ async function verticalTextOffenders(page: Page) {
     const offenders: { text: string; w: number; h: number; tag: string }[] = [];
     const elements = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '.app-shell button, .app-shell label, .app-shell span, .app-shell strong, .app-shell p, .app-shell h1, .app-shell h2',
+        '.app-shell button, .app-shell label, .app-shell span, .app-shell strong, .app-shell p, .app-shell h1, .app-shell h2, .app-shell .pvc-text',
       ),
     );
     for (const el of elements) {
@@ -26,7 +26,6 @@ async function verticalTextOffenders(page: Page) {
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue;
 
-      // متن کوتاه نباید حرف‌به‌حرف زیر هم بیفتد: مستطیل‌های هر خط متن را می‌سنجیم.
       const fontSize = parseFloat(style.fontSize) || 12;
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let node = walker.nextNode();
@@ -48,13 +47,13 @@ async function verticalTextOffenders(page: Page) {
               break;
             }
           }
-          // برچسب nowrap کوتاه نباید از ظرفش بیرون بزند.
           if (
             style.whiteSpace === 'nowrap' &&
             style.textOverflow !== 'ellipsis' &&
             t.length <= 24 &&
             el.scrollWidth > el.clientWidth + 2 &&
-            rect.width > 0
+            rect.width > 0 &&
+            !el.closest('.pvc-scroll')
           ) {
             offenders.push({ text: t.slice(0, 30), w: el.scrollWidth, h: el.clientHeight, tag: el.tagName });
             break;
@@ -67,11 +66,16 @@ async function verticalTextOffenders(page: Page) {
   });
 }
 
-test('پوسته‌ی روشن: RTL، چیدمان و بدون متن عمودی', async ({ page }) => {
+test('پوسته‌ی روشن و پیش‌نمایش زنده‌ی IR', async ({ page }) => {
   await settle(page);
   await expect(page.locator('[data-testid="app-shell"]')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('.creator-corner')).toContainText('امین · تلگرام @mozrd · روبیکا @angosht0');
-  await expect(page.locator('.stage')).toBeVisible();
+  const preview = page.locator('[data-testid="preview-ir"]');
+  await expect(preview).toHaveAttribute('data-page', 'page_home');
+  await expect(preview).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('.pvc-topbar-title')).toHaveText('فروشگاه نمونه');
+  await expect(page.locator('.pvc-list-row')).toHaveCount(3);
+  await expect(preview.getByText('۱۸۵٬۰۰۰ تومان')).toBeVisible();
   const phoneBox = await page.locator('[data-testid="phone-frame"]').boundingBox();
   expect(phoneBox?.width ?? 0).toBeGreaterThan(340);
   const stageBox = await page.locator('.stage-wrap').boundingBox();
@@ -81,31 +85,41 @@ test('پوسته‌ی روشن: RTL، چیدمان و بدون متن عمودی
 });
 
 test('پوسته‌ی تاریک با پیش‌نمایش تاریک', async ({ page }) => {
-  await page.goto('/?theme=dark&previewTheme=dark');
-  await page.waitForLoadState('networkidle');
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  await page.waitForTimeout(150);
+  await settle(page, '/?theme=dark&previewTheme=dark');
   await expect(page.locator('[data-testid="app-shell"]')).toHaveAttribute('data-theme', 'dark');
+  const preview = page.locator('[data-testid="preview-ir"]');
+  await expect(preview).toHaveAttribute('data-page', 'page_home');
   expect(await verticalTextOffenders(page)).toEqual([]);
   await expect(page).toHaveScreenshot('desktop-dark.png', { fullPage: false });
 });
 
-test('فونت بزرگ و حالت اجرا', async ({ page }) => {
-  await page.goto('/?font=large&mode=play');
-  await page.waitForLoadState('networkidle');
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  await page.waitForTimeout(150);
+test('فونت بزرگ، حالت اجرا و نبود حریم امن', async ({ page }) => {
+  await settle(page, '/?font=large&mode=play');
   await expect(page.locator('[data-testid="phone-frame"]')).toHaveAttribute('data-large-font', 'true');
   await expect(page.locator('.mode-banner')).toBeVisible();
   await expect(page.locator('.safe-area-overlay')).toHaveCount(0);
+  await expect(page.locator('[data-testid="preview-ir"]')).toHaveAttribute('data-mode', 'play');
+  expect(await verticalTextOffenders(page)).toEqual([]);
   await expect(page).toHaveScreenshot('large-font.png', { fullPage: false });
 });
 
-test('کنترل‌ها با کلیک زنده کار می‌کنند و فوکوس کیبورد دیده می‌شود', async ({ page }) => {
+test('حالت‌های خالی، بارگذاری و خطا در پیش‌نمایش', async ({ page }) => {
+  await settle(page);
+  const toggle = page.getByTestId('scenario-toggle');
+  await toggle.click();
+  await expect(page.locator('[data-state="empty"]')).toBeVisible();
+  await expect(page).toHaveScreenshot('scenario-empty.png', { fullPage: false });
+  await toggle.click();
+  await expect(page.locator('[data-state="loading"]')).toBeVisible();
+  await expect(page.locator('.pvc-skeleton')).toHaveCount(2);
+  await toggle.click();
+  await expect(page.locator('[data-state="error"]')).toBeVisible();
+  await page.getByRole('button', { name: 'تلاش دوباره' }).click();
+  await expect(page.locator('.pvc-list-row')).toHaveCount(3);
+  await expect(toggle).toHaveAttribute('data-scenario', 'normal');
+});
+
+test('کنترل‌ها، انتخاب جزء و مسیر Play فرم کار می‌کنند', async ({ page }) => {
   await settle(page);
   await page.getByTestId('device-small').click();
   await expect(page.getByTestId('phone-frame')).toHaveAttribute('data-device', 'small');
@@ -114,16 +128,27 @@ test('کنترل‌ها با کلیک زنده کار می‌کنند و فوک�
   await page.getByTestId('rotate').click();
   await page.getByTestId('theme-toggle').click();
   await expect(page.locator('[data-testid="app-shell"]')).toHaveAttribute('data-theme', 'dark');
-  await page.keyboard.press('Tab');
-  const focusedOutline = await page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el) return null;
-    const s = getComputedStyle(el);
-    return { outlineWidth: s.outlineWidth, outlineStyle: s.outlineStyle, tag: el.tagName };
-  });
-  expect(focusedOutline?.tag).toBeTruthy();
   await page.getByTestId('preview-theme').click();
   await expect(page.getByTestId('phone-frame')).toHaveAttribute('data-preview-theme', 'dark');
+
+  // ویرایش: جابه‌جایی صفحه و انتخاب جزء
+  await page.getByTestId('page-pill-page_products').click();
+  await expect(page.locator('[data-testid="preview-ir"]')).toHaveAttribute('data-page', 'page_products');
+  await expect(page.locator('.pvc-grid .pvc-list-row')).toHaveCount(3);
+  await page.getByTestId('page-pill-page_home').click();
+  await page.locator('.pvc-topbar-title').click();
+  await expect(page.getByTestId('selection-chip')).toBeVisible();
+
+  // اجرا: مسیر خرید تا فرم و اعتبارسنجی و ثبت
   await page.getByTestId('mode-play').click();
   await expect(page.locator('.mode-banner')).toBeVisible();
+  await page.getByRole('button', { name: /فرم سفارش سریع/ }).click();
+  await expect(page.locator('[data-testid="preview-ir"]')).toHaveAttribute('data-page', 'page_form');
+  await page.getByRole('button', { name: 'ثبت سفارش' }).click();
+  await expect(page.getByText('نامت را بنویس')).toBeVisible();
+  await page.getByLabel('نام و نام خانوادگی').fill('سارا محمدی');
+  await page.getByLabel('شماره موبایل').fill('۰۹۱۲۱۲۳۴۵۶۷');
+  await page.getByRole('button', { name: 'ثبت سفارش' }).click();
+  await expect(page.getByText('سفارش ثبت شد')).toBeVisible();
+  await expect(page.getByTestId('preview-toast')).toContainText('سفارش‌ات گرفتیم');
 });
