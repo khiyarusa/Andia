@@ -24,7 +24,14 @@ done
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 adb install "$APK"
 adb logcat -c || true
-adb shell am start -W -n "$ACTIVITY" >/dev/null
+start_out="$(adb shell am start -W -n "$ACTIVITY" 2>&1 || true)"
+echo "$start_out"
+if echo "$start_out" | grep -qE "Error:|Exception"; then
+  echo "اجرای اپ شروع نشد" >&2
+  adb logcat -d -b crash 2>/dev/null | tail -80 >&2 || true
+  adb logcat -d -s AndroidRuntime:E 2>/dev/null | tail -80 >&2 || true
+  exit 1
+fi
 sleep 2
 
 dump_ui() {
@@ -36,15 +43,32 @@ wait_for() {
   local needle="$1"
   local timeout="${2:-25}"
   local tries=$((timeout * 2))
-  for _ in $(seq 1 "$tries"); do
+  for i in $(seq 1 "$tries"); do
     dump_ui
     if python3 scripts/android_ui.py has "$UI_XML" "$needle"; then
       return 0
     fi
+    if [ "$i" -eq 8 ] && ! adb shell pidof "$PKG" >/dev/null 2>&1; then
+      echo "اپ در انتظار «$needle» پردازه ندارد (احتمال کرش یا شروع نشدن)" >&2
+      break
+    fi
     sleep 0.5
   done
   echo "در انتظار «$needle» زمان تمام شد" >&2
-  adb logcat -d -t 200 | tail -80 >&2 || true
+  adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" >&2 || true
+  echo "pid: $(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')" >&2
+  if [ -f "$UI_XML" ]; then
+    echo "--- UI dump ($(wc -c < "$UI_XML") bytes) ---" >&2
+    grep -oE 'resource-id="[^"]+"' "$UI_XML" | head -30 >&2 || true
+    grep -oE 'text="[^"]+"' "$UI_XML" | head -30 >&2 || true
+  else
+    echo "فایل UI dump ساخته نشد" >&2
+  fi
+  echo "--- crash log ---" >&2
+  adb logcat -d -b crash 2>/dev/null | tail -80 >&2 || true
+  adb logcat -d -s AndroidRuntime:E 2>/dev/null | tail -80 >&2 || true
+  echo "--- app log ---" >&2
+  adb logcat -d 2>/dev/null | grep -E "ir\.andia\.shop|AndroidRuntime|FATAL" | tail -80 >&2 || true
   return 1
 }
 
@@ -80,37 +104,37 @@ type_into() {
 }
 
 wait_for "root_home"
-snapshot "01-home.png"
+snapshot "01-home"
 
 tap_needle "hero_btn"
 wait_for "product_grid"
-snapshot "02-products.png"
+snapshot "02-products"
 
 tap_needle "عسل کوهی"
 wait_for "detail_name"
 wait_for "۳۲۰٬۰۰۰ تومان"
-snapshot "03-detail.png"
+snapshot "03-detail"
 
 tap_needle "btn_add_cart"
-sleep 0.6
+sleep 0.8
 tap_needle "btn_view_cart"
-wait_for "cart_title"
-snapshot "04-cart.png"
+wait_for "cart-checkout"
+snapshot "04-cart"
 
 tap_needle "cart-checkout"
 wait_for "order_form_submit"
-snapshot "05-order.png"
+snapshot "05-order"
 
 type_into "field_order_name" "Sara"
 type_into "field_order_phone" "09121234567"
 type_into "field_order_address" "Tehran-Valiasr-12"
-snapshot "06-order-filled.png"
+snapshot "06-order-filled"
 
 # حذف فوکوس و ارسال فرم
 adb shell input keyevent 4 >/dev/null 2>&1 || true
 tap_needle "order_form_submit"
 wait_for "order_success_card"
-snapshot "07-success.png"
+snapshot "07-success"
 
 # بررسی کرش نبودن و زنده بودن اپ
 if ! adb shell pidof "$PKG" >/dev/null 2>&1; then
