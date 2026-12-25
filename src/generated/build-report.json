@@ -1,8 +1,8 @@
 {
   "artifact": "andia-shop-debug.apk",
   "artifactPath": "public/andia-shop-debug.apk",
-  "sizeBytes": 13344307,
-  "sha256": "5c506659716e0623030ecd30df30a8a5607eda51b3df6a46ff5c2faac41ac2c4",
+  "sizeBytes": 14127455,
+  "sha256": "2538f68b086555d28d99fb31f683bd4a04a1a19600c9c5ab1a3e481f3ca1b2e3",
   "versionName": "1.0.0",
   "versionCode": 1,
   "packageId": "ir.andia.shop",
@@ -18,7 +18,7 @@
   ],
   "buildMs": 0,
   "tested": true,
-  "builtAtMs": 1798215697344,
+  "builtAtMs": 1798228054321,
   "doctor": [
     {
       "id": "jdk",
