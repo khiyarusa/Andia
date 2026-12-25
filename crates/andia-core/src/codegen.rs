@@ -885,6 +885,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 private fun strokeIcon(block: PathBuilder.() -> Unit): ImageVector =
@@ -2128,7 +2129,15 @@ fn wf_call(ctx: &Ctx, wf_id: &str, env: &Env) -> String {
         args.push(env.row_var.clone().unwrap_or_else(|| "item".into()));
     }
     if let Some(key) = toast_key_for_wf(ctx, wf) {
-        args.push(format!("stringResource({})", ctx.res(&key)));
+        let literal = ctx
+            .ir
+            .i18n
+            .strings
+            .get(&ctx.ir.i18n.default_locale)
+            .and_then(|m| m.get(&key))
+            .cloned()
+            .unwrap_or_else(|| key.clone());
+        args.push(kt_string(&literal));
     }
     format!("state.{}({})", wf_method_name(wf), args.join(", "))
 }
