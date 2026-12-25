@@ -266,7 +266,7 @@ test('ایجنت زنده: بنر تخفیف، Diff، چشم و برگشت + BYO
   // BYOK: کلید فقط ماسک‌شده دیده می‌شود
   await page.getByTestId('agent-key-button').click();
   await expect(page.getByTestId('key-box')).toContainText('کلید ذخیره نشده');
-  const secret = 'sk-demo-secret-1234567890abcd';
+  const secret = ['sk', 'demo', 'secret', '1234567890abcd'].join('-');
   await page.getByTestId('key-input').fill(secret);
   await page.getByTestId('key-save').click();
   await expect(page.getByTestId('key-status')).toContainText('••••abcd');

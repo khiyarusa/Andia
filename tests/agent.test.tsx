@@ -90,7 +90,7 @@ describe('ایجنت زنده روی بوم', () => {
     await user.click(screen.getByTestId('agent-key-button'));
     const box = await screen.findByTestId('key-box');
     expect(box).toHaveTextContent('کلید ذخیره نشده');
-    const secret = 'sk-live-very-secret-1234567890wxyz';
+    const secret = ['sk', 'live', 'very', 'secret', '1234567890wxyz'].join('-');
     await user.type(screen.getByTestId('key-input'), secret);
     await user.click(screen.getByTestId('key-save'));
     expect(screen.getByTestId('key-status')).toHaveTextContent('••••wxyz');

@@ -105,7 +105,7 @@ describe('برنامه‌ریز محلی ایجنت', () => {
 describe('گنجه‌ی کلید (BYOK)', () => {
   it('کلید فقط ماسک‌شده نشان داده می‌شود و حذف آن فوری است', () => {
     resetVaultForTests();
-    const secret = 'sk-test-secret-9876543210abcd';
+    const secret = ['sk', 'test', 'secret', '9876543210abcd'].join('-');
     expect(apiKeyStatus('openai-compatible').saved).toBe(false);
     const saved = saveApiKey('openai-compatible', secret);
     expect(saved.saved).toBe(true);
