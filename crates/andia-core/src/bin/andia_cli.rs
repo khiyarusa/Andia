@@ -71,6 +71,54 @@ fn main() -> ExitCode {
             }
             ExitCode::SUCCESS
         }
+        Some("codegen") => {
+            let Some(ir_path) = args.get(1) else {
+                eprintln!("استفاده: andia-cli codegen <ir.json> <out_dir>");
+                return ExitCode::from(2);
+            };
+            let Some(out_dir) = args.get(2) else {
+                eprintln!("پوشه‌ی خروجی را بده");
+                return ExitCode::from(2);
+            };
+            let text = match std::fs::read_to_string(ir_path) {
+                Ok(t) => t,
+                Err(err) => {
+                    eprintln!("فایل IR خوانده نشد: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let ir = match parse_and_validate(&text) {
+                Ok(ir) => ir,
+                Err(IrError::Invalid(issues)) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&issues).unwrap_or_default()
+                    );
+                    return ExitCode::FAILURE;
+                }
+                Err(IrError::Parse(err)) => {
+                    eprintln!("IR خوانده نشد: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            match andia_core::codegen::write_android_project(&ir, std::path::Path::new(out_dir)) {
+                Ok(project) => {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "ok": true,
+                            "files": project.files.len(),
+                            "out": out_dir
+                        })
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(err) => {
+                    eprintln!("کدجن ناموفق بود: {err}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Some("template") => {
             let name = args.get(1).map(String::as_str).unwrap_or("shop");
             if name != "shop" {

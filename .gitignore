@@ -14,3 +14,6 @@ generated-android/
 *.keystore
 .env
 .env.*
+
+__pycache__/
+*.pyc
