@@ -15,13 +15,31 @@ const items: { id: RailSection; icon: IconName; label: string }[] = [
 export function RightRail({
   active,
   onSelect,
+  panelOpen,
+  onTogglePanel,
 }: {
   active: RailSection;
   onSelect: (id: RailSection) => void;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
 }) {
   return (
     <nav className="right-rail" aria-label={fa.a11y.rightRail}>
       <div className="rail-items">
+        <button
+          type="button"
+          className={panelOpen ? 'rail-btn rail-agent active' : 'rail-btn rail-agent'}
+          aria-pressed={panelOpen}
+          title="ایجنت و جزئیات"
+          onClick={onTogglePanel}
+          data-testid="rail-agent"
+        >
+          <span className="rail-icon">
+            <Icon name="sparkles" size={20} />
+          </span>
+          <span className="rail-label">ایجنت</span>
+        </button>
+        <span className="rail-sep" aria-hidden="true" />
         {items.map((item) => (
           <button
             key={item.id}
@@ -38,10 +56,13 @@ export function RightRail({
           </button>
         ))}
       </div>
-      <div className="creator-corner" title="سازنده" data-testid="creator-corner">
-        امین · <br />
-        تلگرام @mozrd · <br />
-        روبیکا @angosht0
+      <div
+        className="creator-corner"
+        title="امین · تلگرام @mozrd · روبیکا @angosht0"
+        data-testid="creator-corner"
+      >
+        <span className="creator-visible">ساختهٔ امین</span>
+        <span className="sr-only">امین · تلگرام @mozrd · روبیکا @angosht0</span>
       </div>
     </nav>
   );

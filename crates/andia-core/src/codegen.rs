@@ -1573,7 +1573,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -1638,12 +1641,24 @@ fun AndiaButton(
         ButtonStyle.Ghost -> colors.primary
         ButtonStyle.Danger -> colors.danger
     }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(14.dp)
+    val bgModifier = if (style == ButtonStyle.Primary) {
+        Modifier.background(Brush.linearGradient(listOf(colors.primary, lerp(colors.primary, colors.ink, 0.15f))))
+    } else {
+        Modifier.background(background)
+    }
+    val elevation = when (style) {
+        ButtonStyle.Primary -> 8.dp
+        ButtonStyle.Secondary -> 2.dp
+        ButtonStyle.Soft -> 3.dp
+        else -> 0.dp
+    }
     Row(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 50.dp)
+            .shadow(elevation, shape)
             .clip(shape)
-            .background(background)
+            .then(bgModifier)
             .then(
                 if (style == ButtonStyle.Secondary || style == ButtonStyle.Danger) {
                     Modifier.border(1.dp, if (style == ButtonStyle.Danger) colors.danger.copy(alpha = 0.3f) else colors.outline, shape)
@@ -1652,12 +1667,12 @@ fun AndiaButton(
                 }
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 18.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, tint = foreground, modifier = Modifier.size(18.dp))
+            Icon(imageVector = icon, contentDescription = null, tint = foreground, modifier = Modifier.size(19.dp))
             Spacer(modifier = Modifier.width(7.dp))
         }
         Text(
@@ -1694,10 +1709,10 @@ fun AndiaTextField(
                 null
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(14.dp),
             isError = error != null,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            textStyle = TextStyle(fontSize = 13.sp, color = colors.ink),
+            textStyle = TextStyle(fontSize = 13.5.sp, color = colors.ink),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = colors.primary,
                 unfocusedBorderColor = colors.outline,
@@ -1725,19 +1740,19 @@ fun AndiaSelect(
     val colors = LocalAndiaPalette.current
     var expanded by remember { mutableStateOf(false) }
     val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: options.firstOrNull()?.second ?: ""
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(text = label, color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Box {
-            val shape = RoundedCornerShape(12.dp)
+            val shape = RoundedCornerShape(14.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp)
+                    .height(50.dp)
                     .clip(shape)
                     .background(colors.surface)
                     .border(1.dp, colors.outline, shape)
                     .clickable { expanded = true }
-                    .padding(horizontal = 13.dp),
+                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = selectedLabel, color = colors.ink, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1767,13 +1782,14 @@ fun AndiaTopBar(
 ) {
     val colors = LocalAndiaPalette.current
     Row(
-        modifier = modifier.fillMaxWidth().height(54.dp).padding(horizontal = 16.dp),
+        modifier = modifier.fillMaxWidth().height(60.dp).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBack) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(38.dp)
+                    .shadow(2.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50))
                     .background(colors.surface)
                     .border(1.dp, colors.outline, RoundedCornerShape(50))
@@ -1784,17 +1800,21 @@ fun AndiaTopBar(
             }
         } else {
             Box(
-                modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(colors.primarySoft),
+                modifier = Modifier
+                    .size(38.dp)
+                    .shadow(6.dp, RoundedCornerShape(13.dp))
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(Brush.linearGradient(listOf(colors.primary, lerp(colors.primary, colors.ink, 0.2f)))),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(imageVector = AndiaIcons.Shop, contentDescription = null, tint = colors.primary, modifier = Modifier.size(17.dp))
+                Icon(imageVector = AndiaIcons.Shop, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(19.dp))
             }
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = title,
             color = colors.ink,
-            fontSize = 15.5.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1813,15 +1833,16 @@ fun AndiaBottomNav(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAndiaPalette.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(22.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp)
+            .shadow(10.dp, shape)
             .clip(shape)
             .background(colors.surface)
             .border(1.dp, colors.outline, shape)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .padding(horizontal = 7.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1830,18 +1851,18 @@ fun AndiaBottomNav(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (active) colors.primary.copy(alpha = 0.08f) else Color.Transparent)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (active) colors.primary.copy(alpha = 0.1f) else Color.Transparent)
                     .clickable { onNavigate(tab.pageId) }
-                    .padding(vertical = 5.dp),
+                    .padding(vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Icon(imageVector = tab.icon, contentDescription = null, tint = if (active) colors.primary else colors.inkSoft, modifier = Modifier.size(19.dp))
+                Icon(imageVector = tab.icon, contentDescription = null, tint = if (active) colors.primary else colors.inkSoft, modifier = Modifier.size(20.dp))
                 Text(
                     text = stringResource(tab.labelRes),
                     color = if (active) colors.primary else colors.inkSoft,
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
                 )
@@ -1866,17 +1887,17 @@ fun AndiaBanner(text: String, tone: BannerTone, modifier: Modifier = Modifier) {
         BannerTone.Danger -> colors.danger
     }
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(background).padding(9.dp),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(background).padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Box(
-            modifier = Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(foreground.copy(alpha = 0.14f)),
+            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(foreground.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = AndiaIcons.Sparkles, contentDescription = null, tint = foreground, modifier = Modifier.size(15.dp))
+            Icon(imageVector = AndiaIcons.Sparkles, contentDescription = null, tint = foreground, modifier = Modifier.size(16.dp))
         }
-        Text(text = text, color = foreground, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+        Text(text = text, color = foreground, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp, modifier = Modifier.weight(1f))
     }
 }
 
@@ -1900,10 +1921,10 @@ fun AndiaBadge(text: String, tone: BadgeTone, modifier: Modifier = Modifier) {
     Text(
         text = text,
         color = foreground,
-        fontSize = 10.5.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
-        modifier = modifier.clip(RoundedCornerShape(999.dp)).background(background).padding(horizontal = 9.dp, vertical = 3.dp),
+        modifier = modifier.clip(RoundedCornerShape(999.dp)).background(background).padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
@@ -1916,17 +1937,17 @@ fun AndiaImage(res: Int, contentDescription: String?, modifier: Modifier = Modif
 fun StateView(title: String, modifier: Modifier = Modifier) {
     val colors = LocalAndiaPalette.current
     Column(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.surface.copy(alpha = 0.6f)).padding(26.dp),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(colors.surface).border(1.dp, colors.outline, RoundedCornerShape(22.dp)).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(
-            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(colors.surfaceVariant),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(colors.primarySoft),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = AndiaIcons.Shop, contentDescription = null, tint = colors.inkSoft, modifier = Modifier.size(20.dp))
+            Icon(imageVector = AndiaIcons.Shop, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
         }
-        Text(text = title, color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(text = title, color = colors.ink, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
@@ -1943,46 +1964,46 @@ fun CartSection(
     val colors = LocalAndiaPalette.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (title != null) {
-            Text(text = title, color = colors.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("cart-title"))
+            Text(text = title, color = colors.ink, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("cart-title"))
         }
         if (state.cartItems.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).border(1.dp, colors.outline, RoundedCornerShape(20.dp)).background(colors.surface.copy(alpha = 0.6f)).padding(26.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(1.dp, colors.outline, RoundedCornerShape(22.dp)).background(colors.surface).padding(30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(
-                    modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(colors.surfaceVariant),
+                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(colors.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(imageVector = AndiaIcons.Cart, contentDescription = null, tint = colors.inkSoft, modifier = Modifier.size(22.dp))
+                    Icon(imageVector = AndiaIcons.Cart, contentDescription = null, tint = colors.inkSoft, modifier = Modifier.size(24.dp))
                 }
-                Text(text = emptyText, color = colors.ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                Text(text = emptyText, color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             }
         } else {
             state.cartItems.forEach { item ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.surface).border(1.dp, colors.outline, RoundedCornerShape(14.dp)).padding(9.dp),
+                    modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(colors.surface).border(1.dp, colors.outline, RoundedCornerShape(16.dp)).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Image(
                         painter = painterResource(productImage(item.product.image)),
                         contentDescription = item.product.name,
-                        modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)),
+                        modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)),
                         contentScale = ContentScale.Crop,
                     )
-                    Spacer(modifier = Modifier.width(9.dp))
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(text = item.product.name, color = colors.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text = formatMoney(item.product.price * item.qty), color = colors.primary, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(text = item.product.name, color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = formatMoney(item.product.price * item.qty), color = colors.primary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                     if (onCheckout != null) {
                         Row(
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant).padding(2.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(colors.surfaceVariant).padding(3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
-                                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(colors.surface).clickable { state.decCart(item.product.id) },
+                                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(colors.surface).clickable { state.decCart(item.product.id) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(imageVector = AndiaIcons.Minus, contentDescription = "کم کردن", tint = colors.ink, modifier = Modifier.size(14.dp))
@@ -1990,13 +2011,13 @@ fun CartSection(
                             Text(
                                 text = formatNumber(item.qty.toLong()),
                                 color = colors.ink,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.width(22.dp).testTag("qty-" + item.product.id),
+                                modifier = Modifier.width(24.dp).testTag("qty-" + item.product.id),
                             )
                             Box(
-                                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(colors.surface).clickable { state.incCart(item.product.id) },
+                                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(colors.surface).clickable { state.incCart(item.product.id) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(imageVector = AndiaIcons.Plus, contentDescription = "زیاد کردن", tint = colors.ink, modifier = Modifier.size(14.dp))
@@ -2004,7 +2025,7 @@ fun CartSection(
                         }
                         Spacer(modifier = Modifier.width(4.dp))
                         Box(
-                            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(colors.dangerSoft).clickable { state.removeFromCart(item.product.id) },
+                            modifier = Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(colors.dangerSoft).clickable { state.removeFromCart(item.product.id) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(imageVector = AndiaIcons.Trash, contentDescription = "حذف از سبد", tint = colors.danger, modifier = Modifier.size(15.dp))
@@ -2013,19 +2034,18 @@ fun CartSection(
                         Text(
                             text = "× " + toPersianDigits(item.qty.toString()),
                             color = colors.inkSoft,
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.outline.copy(alpha = 0.6f)))
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(colors.surfaceVariant.copy(alpha = 0.65f)).padding(horizontal = 13.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = totalLabel, color = colors.inkSoft, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Text(text = formatMoney(state.cartTotal), color = colors.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("cart-total"))
+                Text(text = totalLabel, color = colors.inkSoft, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                Text(text = formatMoney(state.cartTotal), color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("cart-total"))
             }
             if (checkoutLabel != null && onCheckout != null) {
                 AndiaButton(
@@ -2294,7 +2314,11 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
             }
             if let Some(bg) = &background {
                 if let Some(r) = &radius {
-                    let _ = write!(m, ".clip(RoundedCornerShape({r})).background({bg})");
+                    if prop_str(node, "background") == Some("primary") {
+                        let _ = write!(m, ".shadow(10.dp, RoundedCornerShape({r})).clip(RoundedCornerShape({r})).background(Brush.linearGradient(listOf({bg}, lerp({bg}, colors.ink, 0.18f))))");
+                    } else {
+                        let _ = write!(m, ".clip(RoundedCornerShape({r})).background({bg})");
+                    }
                 } else {
                     let _ = write!(m, ".background({bg})");
                 }
@@ -2365,27 +2389,48 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
         "Card" => {
             let shape_r = radius.unwrap_or_else(|| ctx.radius("lg"));
             let bg = background.unwrap_or_else(|| "colors.surface".into());
+            let is_success = prop_str(node, "background") == Some("successSoft");
             let pad_val = padding.unwrap_or_else(|| ctx.space("md"));
             let gap_val = gap.unwrap_or_else(|| ctx.space("sm"));
+            let shadow_dp = if is_success { "10.dp" } else { "4.dp" };
             let mut m = format!(
-                "Modifier.fillMaxWidth(){tag}.clip(RoundedCornerShape({shape_r})).background({bg}).border(1.dp, colors.outline, RoundedCornerShape({shape_r}))"
+                "Modifier.fillMaxWidth(){tag}.shadow({shadow_dp}, RoundedCornerShape({shape_r})).clip(RoundedCornerShape({shape_r})).background({bg}).border(1.dp, colors.outline, RoundedCornerShape({shape_r}))"
             );
             if !click_mod.is_empty() {
                 m.push_str(&click_mod);
             }
             let _ = write!(m, ".padding({pad_val})");
             let mut body = String::new();
-            if let Some(title_key) = prop_str(node, "titleKey") {
+            if is_success {
                 let _ = writeln!(
                     body,
-                    "{inner_pad}Text(text = stringResource({}), color = colors.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)",
-                    ctx.res(title_key)
+                    "{inner_pad}Box(modifier = Modifier.size(46.dp).clip(RoundedCornerShape(50)).background(colors.success), contentAlignment = Alignment.Center) {{\n{inner_pad}    Icon(imageVector = AndiaIcons.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(22.dp))\n{inner_pad}}}"
                 );
+            }
+            if let Some(title_key) = prop_str(node, "titleKey") {
+                if is_success {
+                    let _ = writeln!(
+                        body,
+                        "{inner_pad}Text(text = stringResource({}), color = colors.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())",
+                        ctx.res(title_key)
+                    );
+                } else {
+                    let _ = writeln!(
+                        body,
+                        "{inner_pad}Text(text = stringResource({}), color = colors.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)",
+                        ctx.res(title_key)
+                    );
+                }
             }
             let child_env = env.child("Card", false);
             body.push_str(&render_children(ctx, node, indent + 1, &child_env));
+            let align = if is_success {
+                ", horizontalAlignment = Alignment.CenterHorizontally"
+            } else {
+                ""
+            };
             format!(
-                "{pad}Column(modifier = {m}, verticalArrangement = Arrangement.spacedBy({gap_val})) {{\n{body}{pad}}}\n"
+                "{pad}Column(modifier = {m}, verticalArrangement = Arrangement.spacedBy({gap_val}){align}) {{\n{body}{pad}}}\n"
             )
         }
         "Form" => {
@@ -2394,7 +2439,7 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
             let pad_val = padding.unwrap_or_else(|| ctx.space("lg"));
             let gap_val = gap.unwrap_or_else(|| ctx.space("md"));
             let mut m = format!(
-                "Modifier.fillMaxWidth(){tag}.clip(RoundedCornerShape({shape_r})).background({bg}).border(1.dp, colors.outline, RoundedCornerShape({shape_r})).padding({pad_val})"
+                "Modifier.fillMaxWidth(){tag}.shadow(6.dp, RoundedCornerShape({shape_r})).clip(RoundedCornerShape({shape_r})).background({bg}).border(1.dp, colors.outline, RoundedCornerShape({shape_r})).padding({pad_val})"
             );
             if !click_mod.is_empty() {
                 m.push_str(&click_mod);
@@ -2743,11 +2788,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight

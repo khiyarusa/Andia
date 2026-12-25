@@ -68,43 +68,43 @@ fn shop_assets() -> Vec<Asset> {
             "asset_tea",
             "چای سیاه بهاره",
             "tea.png",
-            3981,
-            "560ece37917572e96ef3a9738544065ae69e5ad537b0c7b5e88095fe7e15c2c8",
+            127057,
+            "b5970dbae9e460d112f673dc66cc96fa2da9bd38d6d315b85997102d07f28e0f",
         ),
         asset(
             "asset_honey",
             "عسل کوهی",
             "honey.png",
-            3756,
-            "a5f4b4057fa9672039e3073ddf20242684a431884f6508ff0401f25d343f1a3f",
+            153096,
+            "73a7eeb2242ec97d25addd4b6bac25a4b1c137bdbfa466a3ff28e30aca9cd1b0",
         ),
         asset(
             "asset_saffron",
             "زعفران سرگل",
             "saffron.png",
-            3626,
-            "9dbb4d921b1961e4149459c146137e0a9b28f301966256af6aeab16e6db7605b",
+            133192,
+            "3efc2f88174fa91259491a223fa633505b09e05a2e88673226993124b81bdead",
         ),
         asset(
             "asset_dates",
             "خرما",
             "dates.png",
-            4790,
-            "4bbea310bdf7a6f6e4b638adbdc64138f9656ffd313c0e16932b821b73d1e599",
+            131394,
+            "6154dd558df2c57a41bc1e7bb92e0162623355004bc22da039541ca4deb923e2",
         ),
         asset(
             "asset_pistachio",
             "پسته",
             "pistachio.png",
-            4882,
-            "e809b58b195a95c71a653644716736b200a4bab0bf25ab37b194e2f275448fff",
+            129915,
+            "638951d9d906253a34d68a871eb84750a56cd7a29dce983f3a1a7fdce8d04099",
         ),
         asset(
             "asset_coffee",
             "قهوه",
             "coffee.png",
-            3786,
-            "cafb703d961f0c35297e2a767579846d345fc0446b7a890ad7f858c540b1e975",
+            133314,
+            "6192e1e56c6a2915602c587cd71a5a721bc38cde38f302d7c650ecfef329747b",
         ),
     ]
 }
@@ -299,7 +299,7 @@ fn product_template(prefix: &str, compact: bool) -> Node {
     let img_props = if compact {
         json!({"bind": "image", "altKey": "products.imageAlt", "aspect": 1, "radius": "md"})
     } else {
-        json!({"bind": "image", "altKey": "products.imageAlt", "aspect": 1, "radius": "md", "width": 92})
+        json!({"bind": "image", "altKey": "products.imageAlt", "aspect": 1, "radius": "md", "width": 104})
     };
     if compact {
         n(
@@ -318,7 +318,7 @@ fn product_template(prefix: &str, compact: bool) -> Node {
                 n(
                     &format!("{prefix}_price"),
                     "Text",
-                    json!({"bind": "price", "format": "money", "fontSize": "xs", "weight": "semibold", "color": "primary"}),
+                    json!({"bind": "price", "format": "money", "fontSize": "sm", "weight": "semibold", "color": "primary"}),
                     vec![],
                     &[],
                 ),
@@ -402,7 +402,7 @@ pub fn shop_template() -> ProjectIr {
                     n(
                         "hero",
                         "Box",
-                        json!({"padding": "lg", "gap": "xs", "radius": "lg", "background": "primary", "align": "start"}),
+                        json!({"padding": "lg", "gap": "sm", "radius": "lg", "background": "primary", "align": "start"}),
                         vec![
                             n(
                                 "hero_eyebrow",
@@ -595,7 +595,7 @@ pub fn shop_template() -> ProjectIr {
                     n(
                         "detail_price",
                         "Text",
-                        json!({"bind": "price", "dataSource": "t_products", "itemState": "selectedProductId", "format": "money", "fontSize": "lg", "weight": "bold", "color": "primary"}),
+                        json!({"bind": "price", "dataSource": "t_products", "itemState": "selectedProductId", "format": "money", "fontSize": "xl", "weight": "bold", "color": "primary"}),
                         vec![],
                         &[],
                     ),
@@ -667,6 +667,13 @@ pub fn shop_template() -> ProjectIr {
                             "checkoutLabelKey": "cart.checkout",
                             "checkoutWorkflowId": "wf_go_order"
                         }),
+                        vec![],
+                        &[],
+                    ),
+                    n(
+                        "cart_note",
+                        "Banner",
+                        json!({"textKey": "product.guarantee", "tone": "success"}),
                         vec![],
                         &[],
                     ),
@@ -789,12 +796,12 @@ pub fn shop_template() -> ProjectIr {
                         vec![n(
                             "order_success_card",
                             "Card",
-                            json!({"titleKey": "order.successTitle", "padding": "lg", "gap": "sm", "background": "successSoft"}),
+                            json!({"titleKey": "order.successTitle", "padding": "xl", "gap": "md", "background": "successSoft"}),
                             vec![
                                 n(
                                     "order_success_text",
                                     "Text",
-                                    json!({"textKey": "order.successText", "fontSize": "sm", "color": "ink"}),
+                                    json!({"textKey": "order.successText", "fontSize": "sm", "color": "ink", "align": "center"}),
                                     vec![],
                                     &[],
                                 ),

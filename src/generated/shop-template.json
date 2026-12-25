@@ -131,7 +131,7 @@
                 "props": {
                   "align": "start",
                   "background": "primary",
-                  "gap": "xs",
+                  "gap": "sm",
                   "padding": "lg",
                   "radius": "lg"
                 },
@@ -297,7 +297,7 @@
                               "aspect": 1,
                               "bind": "image",
                               "radius": "md",
-                              "width": 92
+                              "width": 104
                             },
                             "children": [],
                             "events": {}
@@ -513,7 +513,7 @@
                         "props": {
                           "bind": "price",
                           "color": "primary",
-                          "fontSize": "xs",
+                          "fontSize": "sm",
                           "format": "money",
                           "weight": "semibold"
                         },
@@ -661,7 +661,7 @@
                   "bind": "price",
                   "color": "primary",
                   "dataSource": "t_products",
-                  "fontSize": "lg",
+                  "fontSize": "xl",
                   "format": "money",
                   "itemState": "selectedProductId",
                   "weight": "bold"
@@ -786,6 +786,17 @@
                   "checkoutWorkflowId": "wf_go_order",
                   "emptyTextKey": "cart.empty",
                   "totalLabelKey": "cart.total"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "cart_note",
+                "type": "Banner",
+                "name": null,
+                "props": {
+                  "textKey": "product.guarantee",
+                  "tone": "success"
                 },
                 "children": [],
                 "events": {}
@@ -1032,8 +1043,8 @@
                     "name": null,
                     "props": {
                       "background": "successSoft",
-                      "gap": "sm",
-                      "padding": "lg",
+                      "gap": "md",
+                      "padding": "xl",
                       "titleKey": "order.successTitle"
                     },
                     "children": [
@@ -1042,6 +1053,7 @@
                         "type": "Text",
                         "name": null,
                         "props": {
+                          "align": "center",
                           "color": "ink",
                           "fontSize": "sm",
                           "textKey": "order.successText"
@@ -1640,8 +1652,8 @@
       "path": "products/tea.png",
       "width": 512,
       "height": 512,
-      "sizeBytes": 3981,
-      "sha256": "560ece37917572e96ef3a9738544065ae69e5ad537b0c7b5e88095fe7e15c2c8"
+      "sizeBytes": 127057,
+      "sha256": "b5970dbae9e460d112f673dc66cc96fa2da9bd38d6d315b85997102d07f28e0f"
     },
     {
       "id": "asset_honey",
@@ -1650,8 +1662,8 @@
       "path": "products/honey.png",
       "width": 512,
       "height": 512,
-      "sizeBytes": 3756,
-      "sha256": "a5f4b4057fa9672039e3073ddf20242684a431884f6508ff0401f25d343f1a3f"
+      "sizeBytes": 153096,
+      "sha256": "73a7eeb2242ec97d25addd4b6bac25a4b1c137bdbfa466a3ff28e30aca9cd1b0"
     },
     {
       "id": "asset_saffron",
@@ -1660,8 +1672,8 @@
       "path": "products/saffron.png",
       "width": 512,
       "height": 512,
-      "sizeBytes": 3626,
-      "sha256": "9dbb4d921b1961e4149459c146137e0a9b28f301966256af6aeab16e6db7605b"
+      "sizeBytes": 133192,
+      "sha256": "3efc2f88174fa91259491a223fa633505b09e05a2e88673226993124b81bdead"
     },
     {
       "id": "asset_dates",
@@ -1670,8 +1682,8 @@
       "path": "products/dates.png",
       "width": 512,
       "height": 512,
-      "sizeBytes": 4790,
-      "sha256": "4bbea310bdf7a6f6e4b638adbdc64138f9656ffd313c0e16932b821b73d1e599"
+      "sizeBytes": 131394,
+      "sha256": "6154dd558df2c57a41bc1e7bb92e0162623355004bc22da039541ca4deb923e2"
     },
     {
       "id": "asset_pistachio",
@@ -1680,8 +1692,8 @@
       "path": "products/pistachio.png",
       "width": 512,
       "height": 512,
-      "sizeBytes": 4882,
-      "sha256": "e809b58b195a95c71a653644716736b200a4bab0bf25ab37b194e2f275448fff"
+      "sizeBytes": 129915,
+      "sha256": "638951d9d906253a34d68a871eb84750a56cd7a29dce983f3a1a7fdce8d04099"
     },
     {
       "id": "asset_coffee",
@@ -1690,8 +1702,8 @@
       "path": "products/coffee.png",
       "width": 512,
       "height": 512,
-      "sizeBytes": 3786,
-      "sha256": "cafb703d961f0c35297e2a767579846d345fc0446b7a890ad7f858c540b1e975"
+      "sizeBytes": 133314,
+      "sha256": "6192e1e56c6a2915602c587cd71a5a721bc38cde38f302d7c650ecfef329747b"
     }
   ],
   "output": {

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fa } from '../i18n/fa';
 import { Icon } from './Icon';
 
@@ -39,6 +40,7 @@ export function StageToolbar({
   scenario: PreviewScenario;
   onScenario: (s: PreviewScenario) => void;
 }) {
+  const [advanced, setAdvanced] = useState(false);
   const devices: { id: DeviceSize; icon: 'small' | 'medium' | 'large'; label: string }[] = [
     { id: 'small', icon: 'small', label: fa.toolbar.small },
     { id: 'medium', icon: 'medium', label: fa.toolbar.medium },
@@ -88,29 +90,6 @@ export function StageToolbar({
         </button>
         <button
           type="button"
-          className={largeFont ? 'tool-btn active' : 'tool-btn'}
-          aria-pressed={largeFont}
-          title={fa.toolbar.font}
-          aria-label={fa.toolbar.font}
-          onClick={onLargeFont}
-          data-testid="large-font"
-        >
-          <Icon name="textSize" size={17} />
-        </button>
-        <button
-          type="button"
-          className={safeArea ? 'tool-btn active' : 'tool-btn'}
-          aria-pressed={safeArea}
-          title={fa.toolbar.safeArea}
-          aria-label={fa.toolbar.safeArea}
-          onClick={onSafeArea}
-          data-testid="safe-area"
-        >
-          <Icon name="safeArea" size={17} />
-        </button>
-        <span className="tool-sep" aria-hidden="true" />
-        <button
-          type="button"
           className={scenario !== 'normal' ? 'tool-btn tool-btn-wide active' : 'tool-btn tool-btn-wide'}
           title="حالت داده‌ی نمونه"
           aria-label={`حالت داده: ${scenarioLabel[scenario]}`}
@@ -121,7 +100,46 @@ export function StageToolbar({
           <Icon name="data" size={16} />
           <span>{scenarioLabel[scenario]}</span>
         </button>
+        <span className="tool-sep" aria-hidden="true" />
+        <button
+          type="button"
+          className={advanced ? 'tool-btn active' : 'tool-btn'}
+          aria-expanded={advanced}
+          title="گزینه‌های بیشتر پیش‌نمایش"
+          aria-label="گزینه‌های بیشتر پیش‌نمایش"
+          onClick={() => setAdvanced((v) => !v)}
+          data-testid="toolbar-more"
+        >
+          <Icon name="chevron" size={16} style={{ transform: advanced ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform 0.18s ease' }} />
+        </button>
       </div>
+      {advanced && (
+        <div className="tool-group tool-advanced" role="group" aria-label="تنظیم‌های پیشرفته‌ی پیش‌نمایش">
+          <span className="tool-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className={largeFont ? 'tool-btn active' : 'tool-btn'}
+            aria-pressed={largeFont}
+            title={fa.toolbar.font}
+            aria-label={fa.toolbar.font}
+            onClick={onLargeFont}
+            data-testid="large-font"
+          >
+            <Icon name="textSize" size={17} />
+          </button>
+          <button
+            type="button"
+            className={safeArea ? 'tool-btn active' : 'tool-btn'}
+            aria-pressed={safeArea}
+            title={fa.toolbar.safeArea}
+            aria-label={fa.toolbar.safeArea}
+            onClick={onSafeArea}
+            data-testid="safe-area"
+          >
+            <Icon name="safeArea" size={17} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -83,6 +83,7 @@ export default function App() {
   const [safeArea, setSafeArea] = useState(param('safeArea') !== 'off');
   const [scenario, setScenario] = useState<PreviewScenario>(initialScenario);
   const [activeRail, setActiveRail] = useState<RailSection>('pages');
+  const [sideOpen, setSideOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -108,6 +109,15 @@ export default function App() {
     document.documentElement.dir = 'rtl';
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  useEffect(() => {
+    if (!sideOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSideOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sideOpen]);
 
   useEffect(() => {
     if (!toast) return;
@@ -139,6 +149,7 @@ export default function App() {
     if (after.selectNodeId !== undefined) {
       setSelectedNodeId(after.selectNodeId);
       setSideTab(after.selectNodeId ? 'inspector' : 'agent');
+      if (after.selectNodeId) setSideOpen(true);
     }
     if (after.highlight && after.selectNodeId) setHighlightIds([after.selectNodeId]);
   };
@@ -237,6 +248,7 @@ export default function App() {
       setEditingPageId(pageId);
       setSelectedNodeId(nodeId);
       setSideTab('inspector');
+      setSideOpen(true);
     } else {
       setSelectedNodeId(null);
       setSideTab('agent');
@@ -419,7 +431,12 @@ export default function App() {
       />
 
       <div className="workspace">
-        <RightRail active={activeRail} onSelect={onRailSelect} />
+        <RightRail
+          active={activeRail}
+          onSelect={onRailSelect}
+          panelOpen={sideOpen}
+          onTogglePanel={() => setSideOpen((v) => !v)}
+        />
 
         <main className="stage-wrap">
           <StageToolbar
@@ -500,6 +517,8 @@ export default function App() {
           pageId={editingPageId}
           activeTab={sideTab}
           onTab={setSideTab}
+          open={sideOpen}
+          onClose={() => setSideOpen(false)}
           selectedNodeId={selectedNodeId}
           onCloseInspector={() => {
             setSelectedNodeId(null);

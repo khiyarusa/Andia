@@ -179,11 +179,19 @@ function containerStyle(node: Node): CSSProperties {
   return {
     padding: spaceVar(p.padding),
     gap: spaceVar(p.gap),
-    background: irColorVar(typeof p.background === 'string' ? p.background : undefined),
+    backgroundColor: irColorVar(typeof p.background === 'string' ? p.background : undefined),
     borderRadius: radiusVar(p.radius),
     alignItems: ALIGN[String(p.align ?? 'stretch')] ?? 'stretch',
     justifyContent: JUSTIFY[String(p.justify ?? 'start')] ?? 'flex-start',
   };
+}
+
+function surfaceClasses(node: Node, row?: Record<string, Json>): string {
+  const classes: string[] = [];
+  if (node.props.background === 'primary') classes.push('pvc-surface-primary');
+  if (node.props.background === 'successSoft') classes.push('pvc-surface-success');
+  if (node.type === 'Card' && row) classes.push('pvc-product-card');
+  return classes.length ? ` ${classes.join(' ')}` : '';
 }
 
 function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record<string, Json> }) {
@@ -205,7 +213,7 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
     case 'Box': {
       const base = `pvc-${node.type.toLowerCase()}`;
       const isScroll = p.scroll === true;
-      const classes = nodeClass(node, ctx, `${base}${isScroll ? ' pvc-scroll' : ''}`);
+      const classes = nodeClass(node, ctx, `${base}${isScroll ? ' pvc-scroll' : ''}${surfaceClasses(node, row)}`);
       return (
         <div
           className={classes}
@@ -223,7 +231,8 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
     }
     case 'Card': {
       const titleKey = typeof p.titleKey === 'string' ? p.titleKey : undefined;
-      const classes = nodeClass(node, ctx, 'pvc-card');
+      const isSuccess = p.background === 'successSoft';
+      const classes = nodeClass(node, ctx, `pvc-card${surfaceClasses(node, row)}`);
       return (
         <div
           className={classes}
@@ -233,6 +242,11 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
           data-drop-index={ctx.dropTarget?.parentId === node.id ? ctx.dropTarget.index : undefined}
           onClick={commonClick}
         >
+          {isSuccess && (
+            <span className="pvc-success-mark" aria-hidden="true">
+              <Icon name="check" size={22} />
+            </span>
+          )}
           {titleKey && <strong className="pvc-card-title">{tr(ctx.ir, titleKey, titleKey)}</strong>}
           {node.children.map((child) => (
             <NodeView key={child.id} node={child} ctx={ctx} row={row} />
@@ -992,7 +1006,7 @@ export function PreviewApp({
         if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDropTarget(null);
       }}
     >
-      <NodeView node={page.root} ctx={ctx} />
+      <NodeView key={page.id} node={page.root} ctx={ctx} />
       {mode === 'edit' && isEmptyPage && (
         <div className="pv-empty-guide" data-testid="empty-page-guide" onClick={(e) => e.stopPropagation()}>
           <span className="pv-empty-icon">

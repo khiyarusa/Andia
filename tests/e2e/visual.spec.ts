@@ -247,6 +247,8 @@ test('مسیر کامل خرید در Play: سبد خالی تا ثبت سفار
 test('ایجنت زنده: بنر تخفیف، Diff، چشم و برگشت + BYOK', async ({ page }) => {
   await settle(page);
   const preview = page.locator('[data-testid="preview-ir"]');
+  await page.getByTestId('rail-agent').click();
+  await expect(page.getByTestId('rail-agent')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('agent-suggestion-0').click();
   await expect(page.getByTestId('agent-plan')).toBeVisible();
   await expect(page.getByTestId('agent-stop')).toBeVisible();
@@ -281,6 +283,7 @@ test('ایجنت زنده: بنر تخفیف، Diff، چشم و برگشت + BYO
 
 test('توقف وسط کار ایجنت، دستور مخرب و ورودی آزاد', async ({ page }) => {
   await settle(page);
+  await page.getByTestId('rail-agent').click();
   await page.getByTestId('agent-suggestion-1').click();
   await expect(page.locator('[data-testid="agent-step"][data-status="done"]')).toHaveCount(1, { timeout: 5000 });
   await page.getByTestId('agent-stop').click();

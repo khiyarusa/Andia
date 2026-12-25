@@ -14,7 +14,8 @@ vi.mock('../src/editor/MonacoPanel', () => ({
 }));
 
 describe('پوسته‌ی ابزار', () => {
-  it('چیدمان اصلی، ریل راست، نوار بالا و گوشه‌ی سازنده را نشان می‌دهد', () => {
+  it('چیدمان اصلی، ریل راست، نوار بالا و گوشه‌ی سازنده را نشان می‌دهد', async () => {
+    const user = userEvent.setup();
     render(<App />);
     const shell = screen.getByTestId('app-shell');
     expect(shell).toHaveAttribute('dir', 'rtl');
@@ -27,6 +28,7 @@ describe('پوسته‌ی ابزار', () => {
     expect(screen.getByTestId('creator-corner').textContent).toContain(
       'امین · تلگرام @mozrd · روبیکا @angosht0',
     );
+    await user.click(screen.getByTestId('rail-agent'));
     expect(screen.getByRole('complementary', { name: 'ایجنت اندیا' })).toBeInTheDocument();
   });
 
@@ -52,6 +54,7 @@ describe('پوسته‌ی ابزار', () => {
     expect(phone).toHaveAttribute('data-device', 'large');
     await user.click(screen.getByTestId('rotate'));
     expect(phone).toHaveAttribute('data-orientation', 'landscape');
+    await user.click(screen.getByTestId('toolbar-more'));
     await user.click(screen.getByTestId('large-font'));
     expect(phone).toHaveAttribute('data-large-font', 'true');
     await user.click(screen.getByTestId('preview-theme'));

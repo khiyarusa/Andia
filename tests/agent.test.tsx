@@ -17,6 +17,7 @@ describe('ایجنت زنده روی بوم', () => {
   it('بنر تخفیف را قدم‌به‌قدم می‌سازد، Diff و چشم ایجنت نشان می‌دهد و قابل برگشت است', async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('rail-agent'));
     const preview = screen.getByTestId('preview-ir');
     expect(within(preview).queryByText(/امروز ۱۰٪ تخفیف/)).not.toBeInTheDocument();
     expect(screen.getByTestId('undo')).toBeDisabled();
@@ -48,6 +49,7 @@ describe('ایجنت زنده روی بوم', () => {
   it('وسط کار متوقف می‌شود و فقط تغییرهای انجام‌شده برمی‌گردند', async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('rail-agent'));
     await user.click(screen.getByTestId('agent-suggestion-1'));
     await waitFor(
       () => {
@@ -74,6 +76,7 @@ describe('ایجنت زنده روی بوم', () => {
   it('دستور مخرب و جمله‌ی ناشناخته هیچ تغییری نمی‌دهند', async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('rail-agent'));
     const input = screen.getByTestId('agent-input');
     await user.type(input, 'همه‌ی کالاها را حذف کن{Enter}');
     expect(await screen.findByText(/حذف و تغییر مخرب را خودم انجام نمی‌دهم/)).toBeInTheDocument();
@@ -87,6 +90,7 @@ describe('ایجنت زنده روی بوم', () => {
   it('کلید BYOK ماسک می‌شود و هرگز در متن صفحه نمی‌آید', async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('rail-agent'));
     await user.click(screen.getByTestId('agent-key-button'));
     const box = await screen.findByTestId('key-box');
     expect(box).toHaveTextContent('کلید ذخیره نشده');
@@ -103,6 +107,7 @@ describe('ایجنت زنده روی بوم', () => {
   it('پنل ایجنت در حین باز بودن بازرس از بین نمی‌رود', async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('rail-agent'));
     await user.click(screen.getByTestId('agent-suggestion-0'));
     await screen.findByTestId('agent-plan');
     const heroTitle = document.querySelector('[data-pnode="hero_title"]') as HTMLElement;

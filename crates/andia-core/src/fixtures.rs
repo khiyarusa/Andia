@@ -30,8 +30,8 @@ fn demo_assets() -> Vec<Asset> {
             path: "products/tea.png".into(),
             width: 512,
             height: 512,
-            size_bytes: 3981,
-            sha256: "560ece37917572e96ef3a9738544065ae69e5ad537b0c7b5e88095fe7e15c2c8".into(),
+            size_bytes: 127057,
+            sha256: "b5970dbae9e460d112f673dc66cc96fa2da9bd38d6d315b85997102d07f28e0f".into(),
         },
         Asset {
             id: "asset_honey".into(),
@@ -40,8 +40,8 @@ fn demo_assets() -> Vec<Asset> {
             path: "products/honey.png".into(),
             width: 512,
             height: 512,
-            size_bytes: 3756,
-            sha256: "a5f4b4057fa9672039e3073ddf20242684a431884f6508ff0401f25d343f1a3f".into(),
+            size_bytes: 153096,
+            sha256: "73a7eeb2242ec97d25addd4b6bac25a4b1c137bdbfa466a3ff28e30aca9cd1b0".into(),
         },
         Asset {
             id: "asset_saffron".into(),
@@ -50,8 +50,8 @@ fn demo_assets() -> Vec<Asset> {
             path: "products/saffron.png".into(),
             width: 512,
             height: 512,
-            size_bytes: 3626,
-            sha256: "9dbb4d921b1961e4149459c146137e0a9b28f301966256af6aeab16e6db7605b".into(),
+            size_bytes: 133192,
+            sha256: "3efc2f88174fa91259491a223fa633505b09e05a2e88673226993124b81bdead".into(),
         },
     ]
 }

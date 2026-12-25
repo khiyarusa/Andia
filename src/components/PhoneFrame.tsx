@@ -4,9 +4,9 @@ import { fa } from '../i18n/fa';
 export type DeviceSize = 'small' | 'medium' | 'large';
 
 const screenSizes: Record<DeviceSize, { width: number; height: number }> = {
-  small: { width: 310, height: 650 },
-  medium: { width: 346, height: 708 },
-  large: { width: 378, height: 772 },
+  small: { width: 326, height: 682 },
+  medium: { width: 386, height: 780 },
+  large: { width: 404, height: 800 },
 };
 
 export function PhoneFrame({

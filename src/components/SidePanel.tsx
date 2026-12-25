@@ -12,6 +12,8 @@ export function SidePanel({
   pageId,
   activeTab,
   onTab,
+  open,
+  onClose,
   selectedNodeId,
   onCloseInspector,
   onPropSet,
@@ -27,6 +29,8 @@ export function SidePanel({
   pageId: string;
   activeTab: SideTab;
   onTab: (tab: SideTab) => void;
+  open: boolean;
+  onClose: () => void;
   selectedNodeId: string | null;
   onCloseInspector: () => void;
   onPropSet: (nodeId: string, key: string, value: Json) => void;
@@ -41,7 +45,12 @@ export function SidePanel({
   const page = ir.pages.find((p) => p.id === pageId) ?? ir.pages[0];
   const showInspector = activeTab === 'inspector' && selectedNodeId && page;
   return (
-    <aside className="side-panel" aria-label={activeTab === 'agent' ? fa.agent.name : 'بازرس'}>
+    <aside
+      className={open ? 'side-panel side-panel-open' : 'side-panel'}
+      aria-label={activeTab === 'agent' ? fa.agent.name : 'بازرس'}
+      aria-hidden={!open || undefined}
+      inert={!open ? true : undefined}
+    >
       <div className="side-tabs" role="tablist" aria-label="پنل کنار بوم">
         <button
           type="button"
@@ -65,6 +74,16 @@ export function SidePanel({
         >
           <Icon name="components" size={14} />
           بازرس
+        </button>
+        <button
+          type="button"
+          className="icon-btn side-close"
+          aria-label="بستن پنل"
+          title="بستن پنل"
+          onClick={onClose}
+          data-testid="side-close"
+        >
+          <Icon name="close" size={16} />
         </button>
       </div>
       <div className="side-panel-body">
