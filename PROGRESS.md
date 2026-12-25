@@ -11,7 +11,7 @@
 | ۰۳ Command Bus | انجام‌شده | `4156502` | `51786660108` سبز روی هر سه سیستم | ۱۲ تست قرارداد (اتمیک، رول‌بک، تأیید حذف، چک‌پوینت خودکار، Undo/Redo، undoUntil، Diff، امنیت راز) + ۵۱۲ حالت proptest (۲۵۶ توالی تراکنش + ۲۵۶ تراکنش خراب) | — (غیربصری؛ `docs/command-bus.md`) |
 | ۰۴ پیش‌نمایش زنده | انجام‌شده | `69922c7` + `ca84a9a` | `51789135473` سبز روی هر سه سیستم | ۲۵ تست واحد/قرارداد + ۲ تست برابری Rust/TS (زنجیره‌ی ۱۰ تراکنش روی همان IR) + ۵ تست Playwright با ۴ اسکرین‌شات طلایی؛ ۱٬۰۲۴+۵۱۲+۲۵۶ حالت proptest مرحله‌ی IR | `screenshots/stage-04-desktop-light.png`، `stage-04-desktop-dark.png`، `stage-04-large-font.png`، `stage-04-empty-state.png` |
 | ۰۵ بوم کشیدن‌ورهاکردن | انجام‌شده | `998196e` | `51791765832` سبز روی هر سه سیستم | ۳۵ تست واحد/قرارداد + ۲ تست برابری Rust/TS + ۷ تست Playwright (۵ اسکرین‌شات طلایی) + ۱۳ تست Command Bus و ۵۱۲ حالت proptest | `screenshots/stage-05-builder-inspector.png`، `stage-05-desktop-light.png`، `stage-05-desktop-dark.png`، `stage-05-empty-state.png` |
-| ۰۶ قالب فروشگاه | در انتظار | — | — | — | — |
+| ۰۶ قالب فروشگاه | انجام‌شده | `4fe4058` | `51797148753` سبز روی هر سه سیستم | ۴۰ تست واحد/قرارداد + ۲ تست برابری Rust/TS + ۹ تست Playwright (۹ اسکرین‌شات طلایی) + ۲۴ تست Rust و ۱٬۷۹۲ حالت proptest؛ مسیر کامل خرید در Play | `screenshots/stage-06-desktop-light.png`، `stage-06-desktop-dark.png`، `stage-06-product-detail.png`، `stage-06-cart.png`، `stage-06-order-form.png`، `stage-06-order-success.png`، `stage-06-large-font.png`، `stage-06-empty-state.png` |
 | ۰۷ عمل زنده‌ی ایجنت | در انتظار | — | — | — | — |
 | ۰۸ کدجن Kotlin/Compose | در انتظار | — | — | — | — |
 | ۰۹ APK واقعی و توقف سخت | در انتظار | — | — | — | گیت امین |
