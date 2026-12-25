@@ -101,6 +101,25 @@ type_into() {
   sleep 0.4
   adb shell input text "$value"
   sleep 0.3
+  # بستن کیبورد نرم تا فیلد بعدی روی صفحه دیده شود
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 0.4
+}
+
+tap_needle_scroll() {
+  local needle="$1"
+  for _ in $(seq 1 5); do
+    dump_ui
+    if coords=$(python3 scripts/android_ui.py coords "$UI_XML" "$needle"); then
+      # shellcheck disable=SC2086
+      adb shell input tap $coords
+      return 0
+    fi
+    adb shell input swipe 540 1700 540 900 280
+    sleep 0.5
+  done
+  echo "گره «$needle» حتی بعد از اسکرول پیدا نشد" >&2
+  return 1
 }
 
 wait_for "root_home"
@@ -128,11 +147,12 @@ snapshot "05-order"
 type_into "field_order_name" "Sara"
 type_into "field_order_phone" "09121234567"
 type_into "field_order_address" "Tehran-Valiasr-12"
-snapshot "06-order-filled"
 
-# حذف فوکوس و ارسال فرم
-adb shell input keyevent 4 >/dev/null 2>&1 || true
-tap_needle "order_form_submit"
+# اسکرول تا دکمه‌ی ثبت سفارش دیده شود و سپس ارسال فرم
+adb shell input swipe 540 1650 540 900 300
+sleep 0.6
+snapshot "06-order-filled"
+tap_needle_scroll "order_form_submit"
 wait_for "order_success_card"
 snapshot "07-success"
 
