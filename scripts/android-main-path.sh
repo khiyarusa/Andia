@@ -45,6 +45,13 @@ wait_for() {
   local tries=$((timeout * 2))
   for i in $(seq 1 "$tries"); do
     dump_ui
+    # اگر دیالوگ «برنامه پاسخ نمی‌دهد» سیستم (مثلاً لانچر شبیه‌ساز) روی اپ افتاد، «Wait» را بزن
+    if coords=$(python3 scripts/android_ui.py coords "$UI_XML" "aerr_wait" 2>/dev/null); then
+      # shellcheck disable=SC2086
+      adb shell input tap $coords
+      sleep 0.6
+      continue
+    fi
     if python3 scripts/android_ui.py has "$UI_XML" "$needle"; then
       return 0
     fi
@@ -122,7 +129,7 @@ tap_needle_scroll() {
   return 1
 }
 
-wait_for "root_home"
+wait_for "root_home" 40
 snapshot "01-home"
 
 tap_needle "hero_btn"
