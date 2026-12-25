@@ -67,6 +67,12 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: End-to-end and golden screenshots
+        if: runner.os == 'Linux'
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.101.0
