@@ -103,6 +103,9 @@ pub enum Command {
         name_en: Option<String>,
         version_name: Option<String>,
     },
+    TemplateApply {
+        template: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -783,6 +786,13 @@ fn confirmation_reasons(tx: &Transaction, ir: &ProjectIr) -> Vec<String> {
                     reasons.push(format!("حذف جزء «{node_id}»"));
                 }
             }
+            Command::TemplateApply { template } => {
+                let name = match template.as_str() {
+                    "shop" => "فروشگاه کوچک",
+                    other => other,
+                };
+                reasons.push(format!("جایگزینی کل پروژه با قالب «{name}»"));
+            }
             _ => {}
         }
     }
@@ -1418,6 +1428,17 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                 ir.app.version_name = v.trim().to_string();
             }
             Ok(())
+        }
+        Command::TemplateApply { template } => {
+            if template == crate::template::SHOP_TEMPLATE_ID {
+                *ir = crate::template::shop_template();
+                Ok(())
+            } else {
+                Err(err(
+                    "template.unknown",
+                    format!("قالب «{template}» شناخته‌شده نیست"),
+                ))
+            }
         }
     }
 }
@@ -2291,6 +2312,7 @@ pub fn command_catalog() -> Vec<&'static str> {
         "theme.token.set",
         "theme.mode.set",
         "app.settings.set",
+        "template.apply",
     ]
 }
 

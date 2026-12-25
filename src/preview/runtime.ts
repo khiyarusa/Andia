@@ -84,6 +84,12 @@ function getWorkflow(ir: ProjectIr, id: string): Workflow | undefined {
   return ir.logic.workflows.find((w) => w.id === id);
 }
 
+function t(ir: ProjectIr, key: string, fallback: string): string {
+  if (!key) return fallback;
+  const value = translateKey(ir, key);
+  return value === key ? fallback : value;
+}
+
 export function runWorkflow(
   ir: ProjectIr,
   prev: PreviewState,
@@ -186,7 +192,7 @@ function runStep(
       }
       const items = Array.isArray(data.cartItems) ? (data.cartItems as unknown as CartItem[]) : [];
       if (items.length === 0) {
-        return { ...state, toast: translateKey(ir, 'cart.empty', 'سبد خالی است') };
+        return { ...state, toast: t(ir, 'cart.empty', 'سبد خالی است') };
       }
       const order = {
         id: `order_${state.orders.length + 1}`,
@@ -204,12 +210,12 @@ function runStep(
         data,
         orders: [...state.orders, order as unknown as Json],
         errors: {},
-        toast: translateKey(ir, 'order.success', 'سفارش ثبت شد'),
+        toast: t(ir, 'order.success', 'سفارش ثبت شد'),
       };
     }
     case 'toast': {
       const key = typeof params.messageKey === 'string' ? params.messageKey : '';
-      return { ...state, toast: translateKey(ir, key, key || 'انجام شد') };
+      return { ...state, toast: t(ir, key, key || 'انجام شد') };
     }
     case 'workflow.call': {
       const target = typeof params.workflowId === 'string' ? params.workflowId : '';

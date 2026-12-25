@@ -71,6 +71,22 @@ fn main() -> ExitCode {
             }
             ExitCode::SUCCESS
         }
+        Some("template") => {
+            let name = args.get(1).map(String::as_str).unwrap_or("shop");
+            if name != "shop" {
+                eprintln!("قالب ناشناخته: {name}");
+                return ExitCode::from(2);
+            }
+            let ir = andia_core::template::shop_template();
+            match serde_json::to_string_pretty(&ir) {
+                Ok(json) => println!("{json}"),
+                Err(err) => {
+                    eprintln!("ساخت قالب ناموفق بود: {err}");
+                    return ExitCode::FAILURE;
+                }
+            }
+            ExitCode::SUCCESS
+        }
         Some("apply") => {
             let Some(ir_path) = args.get(1) else {
                 eprintln!("استفاده: andia-cli apply <ir.json> <transaction.json> [--confirmed]");

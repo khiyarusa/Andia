@@ -142,7 +142,7 @@ describe('بوم ویرایش، پالت و بازرس', () => {
     const user = userEvent.setup();
     render(<App />);
     const preview = screen.getByTestId('preview-ir');
-    await user.click(within(preview).getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان'));
+    await user.click(within(preview).getByText('سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.'));
     const content = preview.querySelector('[data-pnode="home_content"]') as HTMLElement;
     const orderBefore = Array.from(content.querySelectorAll(':scope > [data-pnode]')).map(
       (el) => (el as HTMLElement).dataset.pnode,
@@ -164,32 +164,32 @@ describe('بوم ویرایش، پالت و بازرس', () => {
     const user = userEvent.setup();
     render(<App />);
     const preview = screen.getByTestId('preview-ir');
-    await user.click(within(preview).getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان'));
+    await user.click(within(preview).getByText('سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.'));
     await user.click(screen.getByTestId('insp-delete'));
     const dialog = await screen.findByTestId('confirm-dialog');
     expect(dialog).toHaveTextContent('حذف');
     await user.click(screen.getByTestId('confirm-cancel'));
-    expect(within(preview).getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).toBeInTheDocument();
+    expect(within(preview).getByText('سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('insp-delete'));
     await screen.findByTestId('confirm-dialog');
     await user.click(screen.getByTestId('confirm-ok'));
-    expect(within(preview).queryByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).not.toBeInTheDocument();
+    expect(within(preview).queryByText('سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.')).not.toBeInTheDocument();
     await user.click(screen.getByTestId('undo'));
-    expect(within(preview).getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).toBeInTheDocument();
+    expect(within(preview).getByText('سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.')).toBeInTheDocument();
   });
 
   it('تکثیر از بازرس کپی با شناسه‌ی تازه می‌سازد و انتخاب می‌کند', async () => {
     const user = userEvent.setup();
     render(<App />);
     const preview = screen.getByTestId('preview-ir');
-    await user.click(within(preview).getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان'));
+    await user.click(within(preview).getByText('سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.'));
     await user.click(screen.getByTestId('insp-duplicate'));
     const inspector = screen.getByTestId('inspector-panel');
     expect(within(inspector).getByText('promo_copy')).toBeInTheDocument();
-    expect(within(preview).getAllByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان').length).toBe(2);
+    expect(within(preview).getAllByText('سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.').length).toBe(2);
     await user.click(screen.getByTestId('undo'));
-    expect(within(preview).getAllByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان').length).toBe(1);
+    expect(within(preview).getAllByText('سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.').length).toBe(1);
   });
 
   it('تغییر رفتار از بازرس در حالت Play اثر واقعی دارد', async () => {
@@ -200,9 +200,9 @@ describe('بوم ویرایش، پالت و بازرس', () => {
     const inspector = screen.getByTestId('inspector-panel');
     const pageSelect = within(inspector).getByLabelText('صفحه‌ی مقصد') as HTMLSelectElement;
     expect(pageSelect.value).toBe('page_products');
-    await user.selectOptions(pageSelect, 'page_form');
+    await user.selectOptions(pageSelect, 'page_cart');
     await user.click(screen.getByTestId('mode-play'));
     await user.click(within(screen.getByTestId('preview-ir')).getByRole('button', { name: /دیدن کالاها/ }));
-    expect(screen.getByTestId('preview-ir')).toHaveAttribute('data-page', 'page_form');
+    expect(screen.getByTestId('preview-ir')).toHaveAttribute('data-page', 'page_cart');
   });
 });

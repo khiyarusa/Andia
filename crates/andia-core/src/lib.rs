@@ -7,6 +7,7 @@ pub mod command;
 pub mod fixtures;
 pub mod ir;
 pub mod migrate;
+pub mod template;
 pub mod validation;
 
 pub use command::{

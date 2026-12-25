@@ -688,6 +688,8 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
       const totalLabel = tr(ctx.ir, typeof p.totalLabelKey === 'string' ? p.totalLabelKey : undefined, 'جمع');
       const checkoutWf = typeof p.checkoutWorkflowId === 'string' ? p.checkoutWorkflowId : undefined;
       const checkoutLabel = tr(ctx.ir, typeof p.checkoutLabelKey === 'string' ? p.checkoutLabelKey : undefined, 'ادامه');
+      const cartTitle = typeof p.titleKey === 'string' ? tr(ctx.ir, p.titleKey, '') : '';
+      const editableCart = Boolean(checkoutWf);
       const setItems = (updater: (items: CartItem[]) => CartItem[]) => {
         ctx.setState((s) => ({ ...s, data: { ...s.data, cartItems: updater(normalizeCartItems(s.data.cartItems)) as unknown as Json } }));
       };
@@ -714,6 +716,7 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
           data-testid={typeof p.testId === 'string' ? p.testId : undefined}
           onClick={commonClick}
         >
+          {cartTitle && <strong className="pvc-cart-title">{cartTitle}</strong>}
           {items.map((item) => {
             const row = findTableRow(ctx.ir, item.productId);
             const name = row && typeof row.name === 'string' ? row.name : item.productId;
@@ -728,52 +731,58 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
                   <strong>{name}</strong>
                   <span>{formatMoneyFa(price * item.qty)}</span>
                 </div>
-                <div className="pvc-qty">
+                {editableCart ? (
+                  <div className="pvc-qty">
+                    <button
+                      type="button"
+                      aria-label="کم کردن"
+                      disabled={editable}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (editable) return;
+                        setItems((list) =>
+                          list
+                            .map((i) => (i.productId === item.productId ? { ...i, qty: i.qty - 1 } : i))
+                            .filter((i) => i.qty > 0),
+                        );
+                      }}
+                    >
+                      <Icon name="minus" size={14} />
+                    </button>
+                    <span data-testid={`qty-${item.productId}`}>{formatBound(item.qty, 'number')}</span>
+                    <button
+                      type="button"
+                      aria-label="زیاد کردن"
+                      disabled={editable}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (editable) return;
+                        setItems((list) =>
+                          list.map((i) => (i.productId === item.productId ? { ...i, qty: i.qty + 1 } : i)),
+                        );
+                      }}
+                    >
+                      <Icon name="plus" size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <span className="pvc-cart-qty-label">× {formatBound(item.qty, 'number')}</span>
+                )}
+                {editableCart && (
                   <button
                     type="button"
-                    aria-label="کم کردن"
+                    className="pvc-cart-remove"
+                    aria-label="حذف از سبد"
                     disabled={editable}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (editable) return;
-                      setItems((list) =>
-                        list
-                          .map((i) => (i.productId === item.productId ? { ...i, qty: i.qty - 1 } : i))
-                          .filter((i) => i.qty > 0),
-                      );
+                      setItems((list) => list.filter((i) => i.productId !== item.productId));
                     }}
                   >
-                    <Icon name="minus" size={14} />
+                    <Icon name="trash" size={15} />
                   </button>
-                  <span data-testid={`qty-${item.productId}`}>{formatBound(item.qty, 'number')}</span>
-                  <button
-                    type="button"
-                    aria-label="زیاد کردن"
-                    disabled={editable}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (editable) return;
-                      setItems((list) =>
-                        list.map((i) => (i.productId === item.productId ? { ...i, qty: i.qty + 1 } : i)),
-                      );
-                    }}
-                  >
-                    <Icon name="plus" size={14} />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="pvc-cart-remove"
-                  aria-label="حذف از سبد"
-                  disabled={editable}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (editable) return;
-                    setItems((list) => list.filter((i) => i.productId !== item.productId));
-                  }}
-                >
-                  <Icon name="trash" size={15} />
-                </button>
+                )}
               </div>
             );
           })}

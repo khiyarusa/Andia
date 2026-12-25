@@ -19,6 +19,7 @@ import type {
 } from './types';
 import { BusError } from './types';
 import { COLOR_TOKENS, isNodeContainer, validateIr } from './validate';
+import shopTemplateJson from '../generated/shop-template.json';
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -474,6 +475,16 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       }
       return;
     }
+    case 'templateApply': {
+      if (cmd.template !== 'shop') {
+        throw err('template.unknown', `قالب «${cmd.template}» شناخته‌شده نیست`);
+      }
+      const next = clone(shopTemplateJson) as unknown as ProjectIr;
+      for (const key of Object.keys(ir) as (keyof ProjectIr)[]) {
+        (ir as unknown as Record<string, unknown>)[key] = (next as unknown as Record<string, unknown>)[key];
+      }
+      return;
+    }
     case 'textSet': {
       if (!cmd.key.trim()) throw err('text.emptyKey', 'کلید متن خالی است');
       if (!cmd.value.trim()) throw err('text.emptyValue', 'متن نمی‌تواند خالی باشد');
@@ -807,6 +818,10 @@ export class CommandBus {
           if (count > 5) reasons.push(`حذف گسترده‌ی ${count} جزء از «${nodeLabel(node)}»`);
           else reasons.push(`حذف «${nodeLabel(node)}» از صفحه‌ی «${cmd.pageId}»`);
         } else reasons.push(`حذف جزء «${cmd.nodeId}»`);
+      } else if (cmd.type === 'templateApply') {
+        reasons.push(
+          `جایگزینی کل پروژه با قالب «${cmd.template === 'shop' ? 'فروشگاه کوچک' : cmd.template}»`,
+        );
       }
     }
     if (tx.commands.length > 8) {

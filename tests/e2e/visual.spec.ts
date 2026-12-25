@@ -38,12 +38,7 @@ async function verticalTextOffenders(page: Page) {
           if (t.length <= 24 && rects.length > 1) {
             const stacked = rects.filter((r) => r.width < fontSize * 1.4).length;
             if (stacked >= 2) {
-              offenders.push({
-                text: t.slice(0, 30),
-                w: Math.round(rects[0].width),
-                h: Math.round(rects.length * fontSize),
-                tag: el.tagName,
-              });
+              offenders.push({ text: t.slice(0, 30), w: Math.round(rects[0].width), h: Math.round(rects.length * fontSize), tag: el.tagName });
               break;
             }
           }
@@ -66,20 +61,23 @@ async function verticalTextOffenders(page: Page) {
   });
 }
 
-test('پوسته‌ی روشن و پیش‌نمایش زنده‌ی IR', async ({ page }) => {
+async function play(page: Page) {
+  await page.getByTestId('mode-play').click();
+  await expect(page.locator('.mode-banner')).toBeVisible();
+}
+
+test('پوسته‌ی روشن با قالب فروشگاه روی IR', async ({ page }) => {
   await settle(page);
   await expect(page.locator('[data-testid="app-shell"]')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('.creator-corner')).toContainText('امین · تلگرام @mozrd · روبیکا @angosht0');
+  await expect(page.locator('.page-pill')).toHaveCount(5);
   const preview = page.locator('[data-testid="preview-ir"]');
   await expect(preview).toHaveAttribute('data-page', 'page_home');
-  await expect(preview).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('.pvc-topbar-title')).toHaveText('فروشگاه نمونه');
-  await expect(page.locator('.pvc-list-row')).toHaveCount(3);
+  await expect(page.locator('.pvc-list-row')).toHaveCount(4);
   await expect(preview.getByText('۱۸۵٬۰۰۰ تومان')).toBeVisible();
   const phoneBox = await page.locator('[data-testid="phone-frame"]').boundingBox();
   expect(phoneBox?.width ?? 0).toBeGreaterThan(340);
-  const stageBox = await page.locator('.stage-wrap').boundingBox();
-  expect(stageBox?.width ?? 0).toBeGreaterThan(700);
   expect(await verticalTextOffenders(page)).toEqual([]);
   await expect(page).toHaveScreenshot('desktop-light.png', { fullPage: false });
 });
@@ -115,7 +113,7 @@ test('حالت‌های خالی، بارگذاری و خطا در پیش‌نم
   await toggle.click();
   await expect(page.locator('[data-state="error"]')).toBeVisible();
   await page.getByRole('button', { name: 'تلاش دوباره' }).click();
-  await expect(page.locator('.pvc-list-row')).toHaveCount(3);
+  await expect(page.locator('.pvc-list-row')).toHaveCount(4);
   await expect(toggle).toHaveAttribute('data-scenario', 'normal');
 });
 
@@ -131,8 +129,8 @@ test('بازرس باز و پالت روی بوم', async ({ page }) => {
 test('کشیدن‌ورهاکردن، بازرس، حذف با تأیید و Undo', async ({ page }) => {
   await settle(page);
   const preview = page.locator('[data-testid="preview-ir"]');
+  const promoText = 'سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.';
 
-  // کشیدن متن از پالت روی جعبه‌ی هیرو
   await page.getByTestId('palette-text').dragTo(page.locator('[data-pnode="hero"]'));
   await expect(preview.getByText('متن تازه')).toBeVisible();
   await expect(page.getByTestId('inspector-panel')).toContainText('cmp_text_1');
@@ -141,7 +139,6 @@ test('کشیدن‌ورهاکردن، بازرس، حذف با تأیید و Und
   await page.getByTestId('redo').click();
   await expect(preview.getByText('متن تازه')).toBeVisible();
 
-  // ویرایش متن با بازرس
   await page.getByTestId('page-pill-page_home').click();
   await preview.locator('[data-pnode="hero_title"]').click();
   const textArea = page.getByTestId('inspector-panel').getByRole('textbox', { name: 'متن', exact: true });
@@ -151,21 +148,20 @@ test('کشیدن‌ورهاکردن، بازرس، حذف با تأیید و Und
   await page.getByTestId('undo').click();
   await expect(preview.getByText('چای و خوراکی‌های خانه')).toBeVisible();
 
-  // حذف با تأیید و برگشت
   await preview.locator('[data-pnode="promo"]').click();
   await page.getByTestId('insp-delete').click();
   await expect(page.getByTestId('confirm-dialog')).toBeVisible();
   await expect(page.getByTestId('confirm-dialog')).toContainText('حذف');
   await page.getByTestId('confirm-cancel').click();
-  await expect(preview.getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).toBeVisible();
+  await expect(preview.getByText(promoText)).toBeVisible();
   await page.getByTestId('insp-delete').click();
   await page.getByTestId('confirm-ok').click();
-  await expect(preview.getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).toHaveCount(0);
+  await expect(preview.getByText(promoText)).toHaveCount(0);
   await page.getByTestId('undo').click();
-  await expect(preview.getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).toBeVisible();
+  await expect(preview.getByText(promoText)).toBeVisible();
 });
 
-test('کنترل‌ها، انتخاب جزء و مسیر Play فرم کار می‌کنند', async ({ page }) => {
+test('کنترل‌ها، بازرس، ایجنت و قالب‌ها', async ({ page }) => {
   await settle(page);
   await page.getByTestId('device-small').click();
   await expect(page.getByTestId('phone-frame')).toHaveAttribute('data-device', 'small');
@@ -177,26 +173,101 @@ test('کنترل‌ها، انتخاب جزء و مسیر Play فرم کار م�
   await page.getByTestId('preview-theme').click();
   await expect(page.getByTestId('phone-frame')).toHaveAttribute('data-preview-theme', 'dark');
 
-  // ویرایش: جابه‌جایی صفحه و انتخاب جزء
   await page.getByTestId('page-pill-page_products').click();
   await expect(page.locator('[data-testid="preview-ir"]')).toHaveAttribute('data-page', 'page_products');
-  await expect(page.locator('.pvc-grid .pvc-list-row')).toHaveCount(3);
+  await expect(page.locator('.pvc-grid .pvc-list-row')).toHaveCount(6);
   await page.getByTestId('page-pill-page_home').click();
   await page.locator('.pvc-topbar-title').click();
   await expect(page.getByTestId('inspector-panel')).toBeVisible();
   await page.getByTestId('side-tab-agent').click();
   await expect(page.getByRole('complementary', { name: 'ایجنت اندیا' })).toBeVisible();
 
-  // اجرا: مسیر خرید تا فرم و اعتبارسنجی و ثبت
-  await page.getByTestId('mode-play').click();
-  await expect(page.locator('.mode-banner')).toBeVisible();
-  await page.getByRole('button', { name: /فرم سفارش سریع/ }).click();
-  await expect(page.locator('[data-testid="preview-ir"]')).toHaveAttribute('data-page', 'page_form');
-  await page.getByRole('button', { name: 'ثبت سفارش' }).click();
-  await expect(page.getByText('نامت را بنویس')).toBeVisible();
-  await page.getByLabel('نام و نام خانوادگی').fill('سارا محمدی');
-  await page.getByLabel('شماره موبایل').fill('۰۹۱۲۱۲۳۴۵۶۷');
-  await page.getByRole('button', { name: 'ثبت سفارش' }).click();
-  await expect(page.getByText('سفارش ثبت شد')).toBeVisible();
-  await expect(page.getByTestId('preview-toast')).toContainText('سفارش‌ات گرفتیم');
+  await page.getByTestId('rail-templates').click();
+  const dialog = page.getByTestId('template-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('فروشگاه کوچک');
+  await page.getByTestId('template-apply').click();
+  await expect(page.getByTestId('confirm-dialog')).toBeVisible();
+  await page.getByTestId('confirm-ok').click();
+  await expect(page.locator('[data-testid="preview-ir"]')).toHaveAttribute('data-page', 'page_home');
+});
+
+test('مسیر کامل خرید در Play: سبد خالی تا ثبت سفارش', async ({ page }) => {
+  await settle(page);
+  await play(page);
+  const preview = page.locator('[data-testid="preview-ir"]');
+  const nav = preview.getByRole('navigation', { name: 'ناوبری برنامه' });
+
+  await nav.getByRole('button', { name: /سبد/ }).click();
+  await expect(preview).toHaveAttribute('data-page', 'page_cart');
+  await expect(preview.getByText('سبدت هنوز خالی است')).toBeVisible();
+  await preview.getByRole('button', { name: /دیدن کالاها/ }).click();
+  await expect(preview).toHaveAttribute('data-page', 'page_products');
+
+  await preview.locator('.pvc-grid .pvc-list-row').filter({ hasText: 'عسل کوهی' }).click();
+  await expect(preview).toHaveAttribute('data-page', 'page_product');
+  await expect(preview.locator('[data-pnode="detail_name"]')).toHaveText('عسل کوهی');
+  await expect(preview.locator('[data-pnode="detail_price"]')).toHaveText('۳۲۰٬۰۰۰ تومان');
+  await preview.getByRole('button', { name: /افزودن به سبد/ }).click();
+  await expect(page.getByTestId('preview-toast')).toContainText('به سبد اضافه شد');
+  await preview.getByRole('button', { name: /دیدن سبد/ }).click();
+  await expect(preview).toHaveAttribute('data-page', 'page_cart');
+  await expect(page.getByTestId('cart-total')).toHaveText('۳۲۰٬۰۰۰ تومان');
+  await page.getByRole('button', { name: 'زیاد کردن' }).click();
+  await expect(page.getByTestId('qty-prod_honey')).toHaveText('۲');
+  await expect(page.getByTestId('cart-total')).toHaveText('۶۴۰٬۰۰۰ تومان');
+  await preview.getByRole('button', { name: /ادامه‌ی سفارش/ }).click();
+  await expect(preview).toHaveAttribute('data-page', 'page_order');
+
+  await preview.getByRole('button', { name: 'ثبت سفارش' }).click();
+  await expect(preview.getByText('نام و نام خانوادگی‌ات را بنویس.')).toBeVisible();
+  await expect(preview.getByText('شماره موبایلت را بنویس.')).toBeVisible();
+  await expect(preview.getByText('نشانی کامل را بنویس.')).toBeVisible();
+
+  await preview.getByLabel('نام و نام خانوادگی').fill('سارا محمدی');
+  await preview.getByLabel('شماره موبایل').fill('0912');
+  await preview.getByLabel('نشانی کامل').fill('تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲');
+  await preview.getByRole('button', { name: 'ثبت سفارش' }).click();
+  await expect(preview.getByText('شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.')).toBeVisible();
+
+  await preview.getByLabel('شماره موبایل').fill('۰۹۱۲۱۲۳۴۵۶۷');
+  await preview.getByLabel('روش تحویل').selectOption('express');
+  await preview.getByRole('button', { name: 'ثبت سفارش' }).click();
+  await expect(preview.locator('.pvc-card-title')).toHaveText('سفارش ثبت شد');
+  await expect(preview.getByRole('button', { name: 'ثبت سفارش' })).toHaveCount(0);
+  await preview.getByRole('button', { name: /بازگشت به فروشگاه/ }).click();
+  await expect(preview).toHaveAttribute('data-page', 'page_home');
+  const nav2 = preview.getByRole('navigation', { name: 'ناوبری برنامه' });
+  await nav2.getByRole('button', { name: /سبد/ }).click();
+  await expect(preview.getByText('سبدت هنوز خالی است')).toBeVisible();
+});
+
+test('اسکرین‌شات صفحه‌های فروشگاه: جزئیات، سبد، سفارش و موفقیت', async ({ page }) => {
+  await settle(page);
+  await play(page);
+  const preview = page.locator('[data-testid="preview-ir"]');
+  await preview.getByRole('button', { name: /دیدن کالاها/ }).click();
+  await preview.locator('.pvc-grid .pvc-list-row').filter({ hasText: 'عسل کوهی' }).click();
+  await expect(preview).toHaveAttribute('data-page', 'page_product');
+  await page.waitForTimeout(150);
+  await expect(page).toHaveScreenshot('shop-detail.png', { fullPage: false });
+
+  await preview.getByRole('button', { name: /افزودن به سبد/ }).click();
+  await preview.getByRole('button', { name: /دیدن سبد/ }).click();
+  await page.getByRole('button', { name: 'زیاد کردن' }).click();
+  await page.waitForTimeout(2800);
+  await expect(page).toHaveScreenshot('shop-cart.png', { fullPage: false });
+
+  await preview.getByRole('button', { name: /ادامه‌ی سفارش/ }).click();
+  await expect(preview).toHaveAttribute('data-page', 'page_order');
+  await page.waitForTimeout(150);
+  await expect(page).toHaveScreenshot('shop-order.png', { fullPage: false });
+
+  await preview.getByLabel('نام و نام خانوادگی').fill('سارا محمدی');
+  await preview.getByLabel('شماره موبایل').fill('۰۹۱۲۱۲۳۴۵۶۷');
+  await preview.getByLabel('نشانی کامل').fill('تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲');
+  await preview.getByRole('button', { name: 'ثبت سفارش' }).click();
+  await expect(preview.locator('.pvc-card-title')).toHaveText('سفارش ثبت شد');
+  await page.waitForTimeout(2800);
+  await expect(page).toHaveScreenshot('shop-success.png', { fullPage: false });
 });

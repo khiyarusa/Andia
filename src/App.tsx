@@ -8,8 +8,8 @@ import { SidePanel, type SideTab } from './components/SidePanel';
 import { StageToolbar, type DeviceSize, type PreviewScenario } from './components/StageToolbar';
 import { TopBar, type EditorMode, type ThemeMode } from './components/TopBar';
 import { LazyMonaco } from './editor/LazyMonaco';
-import demoIr from './generated/preview-demo-ir.json';
 import { fa } from './i18n/fa';
+import shopTemplateJson from './generated/shop-template.json';
 import { CommandBus } from './ir/bus';
 import type { Command, Json, ProjectIr } from './ir/types';
 import { BusError } from './ir/types';
@@ -27,7 +27,7 @@ import { PreviewApp, type DropPayload, type DropTarget } from './preview/Preview
 import { cssVars, previewTokens, uiTokens } from './theme/tokens';
 import './styles/app.css';
 
-const initialProject = demoIr as unknown as ProjectIr;
+const initialProject = shopTemplateJson as unknown as ProjectIr;
 
 function param(name: string): string | null {
   if (typeof window === 'undefined') return null;
@@ -82,6 +82,7 @@ export default function App() {
   const [scenario, setScenario] = useState<PreviewScenario>(initialScenario);
   const [activeRail, setActiveRail] = useState<RailSection>('pages');
   const [editorOpen, setEditorOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [sideTab, setSideTab] = useState<SideTab>('agent');
@@ -187,6 +188,10 @@ export default function App() {
 
   const onRailSelect = (id: RailSection) => {
     setActiveRail(id);
+    if (id === 'templates') {
+      setTemplateOpen(true);
+      return;
+    }
     if (id !== 'pages') {
       const names: Record<RailSection, string> = {
         pages: fa.rail.pages,
@@ -461,6 +466,53 @@ export default function App() {
           onConfirm={confirmPending}
           onCancel={() => setPendingConfirm(null)}
         />
+      )}
+      {templateOpen && (
+        <div className="modal-backdrop" role="presentation">
+          <div
+            className="template-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="قالب‌ها"
+            data-testid="template-dialog"
+          >
+            <header>
+              <strong>قالب‌ها</strong>
+              <button type="button" className="mini-btn" onClick={() => setTemplateOpen(false)}>
+                بستن
+              </button>
+            </header>
+            <div className="template-card">
+              <span className="template-badge">آماده</span>
+              <h3>فروشگاه کوچک</h3>
+              <p>
+                پنج صفحه‌ی خانه، کالاها، جزئیات کالا، سبد خرید و ثبت سفارش با داده‌ی نمونه‌ی فارسی. همه‌ی اجزا
+                روی بوم قابل تغییرند و هیچ بخشی قفل نیست.
+              </p>
+              <ul>
+                <li>۵ صفحه و ۶ کالای نمونه با تصویر و قیمت تومان</li>
+                <li>سبد خرید زنده و فرم سفارش با اعتبارسنجی انسانی</li>
+                <li>ناوبری پایین، RTL و تم روشن و تاریک</li>
+              </ul>
+              <button
+                type="button"
+                className="export-btn template-apply"
+                data-testid="template-apply"
+                onClick={() => {
+                  setTemplateOpen(false);
+                  dispatch(
+                    'اعمال قالب فروشگاه',
+                    [{ type: 'templateApply', template: 'shop' }],
+                    { selectNodeId: null },
+                  );
+                }}
+              >
+                <Icon name="check" size={16} />
+                اعمال روی پروژه
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       {editorOpen && <LazyMonaco onClose={() => setEditorOpen(false)} />}
     </div>

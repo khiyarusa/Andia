@@ -1,0 +1,1702 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "nameFa": "فروشگاه نمونه",
+    "nameEn": "Sample Shop",
+    "packageId": "ir.andia.shop",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "startPageId": "page_home",
+    "icon": "asset_tea",
+    "minSdk": 26,
+    "targetSdk": 36
+  },
+  "theme": {
+    "mode": "system",
+    "colors": {
+      "light": {
+        "accent": "#e7a94f",
+        "accentInk": "#6b4510",
+        "accentSoft": "#f9e7c6",
+        "background": "#fbf7ef",
+        "danger": "#a63d35",
+        "dangerSoft": "#f6ded9",
+        "ink": "#1f2a25",
+        "inkSoft": "#5f6c65",
+        "onPrimary": "#fffaf0",
+        "outline": "#e9dfcd",
+        "primary": "#17654f",
+        "primarySoft": "#dcece5",
+        "success": "#2c7857",
+        "successSoft": "#dcefe5",
+        "surface": "#ffffff",
+        "surfaceVariant": "#f4ecdd"
+      },
+      "dark": {
+        "accent": "#eab866",
+        "accentInk": "#f4cf8e",
+        "accentSoft": "#3b3020",
+        "background": "#13201b",
+        "danger": "#f08a80",
+        "dangerSoft": "#3d2623",
+        "ink": "#f4eee3",
+        "inkSoft": "#b3bfb8",
+        "onPrimary": "#08231b",
+        "outline": "#2e433b",
+        "primary": "#5cc7a6",
+        "primarySoft": "#1f3d34",
+        "success": "#77d0ab",
+        "successSoft": "#1c3a30",
+        "surface": "#1b2a25",
+        "surfaceVariant": "#23352f"
+      }
+    },
+    "fontFamily": "Vazirmatn",
+    "spacing": {
+      "lg": 16,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 24,
+      "xs": 4
+    },
+    "radius": {
+      "full": 999,
+      "lg": 20,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 28
+    },
+    "fontSizes": {
+      "lg": 18,
+      "md": 15,
+      "sm": 13,
+      "xl": 24,
+      "xs": 11,
+      "xxl": 30
+    },
+    "weights": {
+      "bold": 700,
+      "medium": 500,
+      "regular": 400,
+      "semibold": 600
+    },
+    "elevation": {
+      "md": 3,
+      "none": 0,
+      "sm": 1
+    }
+  },
+  "pages": [
+    {
+      "id": "page_home",
+      "route": "/",
+      "title": "خانه",
+      "titleKey": "nav.home",
+      "state": [],
+      "root": {
+        "id": "root_home",
+        "type": "Column",
+        "name": null,
+        "props": {
+          "background": "background",
+          "gap": "none"
+        },
+        "children": [
+          {
+            "id": "tb_home",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "app.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "home_content",
+            "type": "Column",
+            "name": null,
+            "props": {
+              "gap": "lg",
+              "padding": "lg",
+              "scroll": true
+            },
+            "children": [
+              {
+                "id": "hero",
+                "type": "Box",
+                "name": null,
+                "props": {
+                  "align": "start",
+                  "background": "primary",
+                  "gap": "xs",
+                  "padding": "lg",
+                  "radius": "lg"
+                },
+                "children": [
+                  {
+                    "id": "hero_eyebrow",
+                    "type": "Text",
+                    "name": null,
+                    "props": {
+                      "color": "onPrimary",
+                      "fontSize": "xs",
+                      "textKey": "home.eyebrow",
+                      "weight": "semibold"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "hero_title",
+                    "type": "Text",
+                    "name": null,
+                    "props": {
+                      "color": "onPrimary",
+                      "fontSize": "xl",
+                      "textKey": "home.title",
+                      "weight": "bold"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "hero_sub",
+                    "type": "Text",
+                    "name": null,
+                    "props": {
+                      "color": "onPrimary",
+                      "fontSize": "sm",
+                      "textKey": "home.subtitle"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "hero_btn",
+                    "type": "Button",
+                    "name": null,
+                    "props": {
+                      "icon": "shop",
+                      "labelKey": "home.cta",
+                      "style": "soft"
+                    },
+                    "children": [],
+                    "events": {
+                      "tap": "wf_go_products_hero"
+                    }
+                  }
+                ],
+                "events": {}
+              },
+              {
+                "id": "promo",
+                "type": "Banner",
+                "name": null,
+                "props": {
+                  "textKey": "home.promo",
+                  "tone": "warning"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "home_badges",
+                "type": "Row",
+                "name": null,
+                "props": {
+                  "align": "center",
+                  "gap": "sm"
+                },
+                "children": [
+                  {
+                    "id": "badge_fresh",
+                    "type": "Badge",
+                    "name": null,
+                    "props": {
+                      "labelKey": "home.badgeFresh",
+                      "tone": "accent"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "badge_best",
+                    "type": "Badge",
+                    "name": null,
+                    "props": {
+                      "labelKey": "home.badgeBest",
+                      "tone": "primary"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "badge_fast",
+                    "type": "Badge",
+                    "name": null,
+                    "props": {
+                      "labelKey": "home.badgeFast",
+                      "tone": "success"
+                    },
+                    "children": [],
+                    "events": {}
+                  }
+                ],
+                "events": {}
+              },
+              {
+                "id": "section_title",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "color": "ink",
+                  "fontSize": "lg",
+                  "textKey": "home.popular",
+                  "weight": "bold"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "product_list",
+                "type": "List",
+                "name": null,
+                "props": {
+                  "dataSource": "t_products",
+                  "emptyTextKey": "products.empty",
+                  "limit": 4
+                },
+                "children": [
+                  {
+                    "id": "list_card",
+                    "type": "Card",
+                    "name": null,
+                    "props": {
+                      "gap": "sm",
+                      "padding": "sm"
+                    },
+                    "children": [
+                      {
+                        "id": "list_row",
+                        "type": "Row",
+                        "name": null,
+                        "props": {
+                          "align": "center",
+                          "gap": "md"
+                        },
+                        "children": [
+                          {
+                            "id": "list_img",
+                            "type": "Image",
+                            "name": null,
+                            "props": {
+                              "altKey": "products.imageAlt",
+                              "aspect": 1,
+                              "bind": "image",
+                              "radius": "md",
+                              "width": 92
+                            },
+                            "children": [],
+                            "events": {}
+                          },
+                          {
+                            "id": "list_info",
+                            "type": "Column",
+                            "name": null,
+                            "props": {
+                              "gap": "xs"
+                            },
+                            "children": [
+                              {
+                                "id": "list_name",
+                                "type": "Text",
+                                "name": null,
+                                "props": {
+                                  "bind": "name",
+                                  "color": "ink",
+                                  "fontSize": "md",
+                                  "weight": "semibold"
+                                },
+                                "children": [],
+                                "events": {}
+                              },
+                              {
+                                "id": "list_price",
+                                "type": "Text",
+                                "name": null,
+                                "props": {
+                                  "bind": "price",
+                                  "color": "primary",
+                                  "fontSize": "sm",
+                                  "format": "money",
+                                  "weight": "semibold"
+                                },
+                                "children": [],
+                                "events": {}
+                              }
+                            ],
+                            "events": {}
+                          }
+                        ],
+                        "events": {}
+                      }
+                    ],
+                    "events": {}
+                  }
+                ],
+                "events": {
+                  "rowTap": "wf_open_product"
+                }
+              },
+              {
+                "id": "btn_products",
+                "type": "Button",
+                "name": null,
+                "props": {
+                  "fullWidth": true,
+                  "icon": "shop",
+                  "labelKey": "home.seeAll",
+                  "style": "secondary"
+                },
+                "children": [],
+                "events": {
+                  "tap": "wf_go_products"
+                }
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "nav_home",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "icon": "home",
+                  "id": "tab_home",
+                  "labelKey": "nav.home",
+                  "pageId": "page_home"
+                },
+                {
+                  "icon": "shop",
+                  "id": "tab_products",
+                  "labelKey": "nav.products",
+                  "pageId": "page_products"
+                },
+                {
+                  "icon": "cart",
+                  "id": "tab_cart",
+                  "labelKey": "nav.cart",
+                  "pageId": "page_cart"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_products",
+      "route": "/products",
+      "title": "کالاها",
+      "titleKey": "products.title",
+      "state": [],
+      "root": {
+        "id": "root_products",
+        "type": "Column",
+        "name": null,
+        "props": {
+          "background": "background",
+          "gap": "none"
+        },
+        "children": [
+          {
+            "id": "tb_products",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "products.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "products_content",
+            "type": "Column",
+            "name": null,
+            "props": {
+              "gap": "md",
+              "padding": "lg",
+              "scroll": true
+            },
+            "children": [
+              {
+                "id": "products_count",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "color": "inkSoft",
+                  "fontSize": "sm",
+                  "textKey": "products.count"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "promo_products",
+                "type": "Banner",
+                "name": null,
+                "props": {
+                  "textKey": "home.promo",
+                  "tone": "info"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "product_grid",
+                "type": "Grid",
+                "name": null,
+                "props": {
+                  "columns": 2,
+                  "dataSource": "t_products",
+                  "emptyTextKey": "products.empty"
+                },
+                "children": [
+                  {
+                    "id": "grid_card",
+                    "type": "Card",
+                    "name": null,
+                    "props": {
+                      "gap": "xs",
+                      "padding": "sm"
+                    },
+                    "children": [
+                      {
+                        "id": "grid_img",
+                        "type": "Image",
+                        "name": null,
+                        "props": {
+                          "altKey": "products.imageAlt",
+                          "aspect": 1,
+                          "bind": "image",
+                          "radius": "md"
+                        },
+                        "children": [],
+                        "events": {}
+                      },
+                      {
+                        "id": "grid_name",
+                        "type": "Text",
+                        "name": null,
+                        "props": {
+                          "bind": "name",
+                          "color": "ink",
+                          "fontSize": "sm",
+                          "maxLines": 1,
+                          "weight": "semibold"
+                        },
+                        "children": [],
+                        "events": {}
+                      },
+                      {
+                        "id": "grid_price",
+                        "type": "Text",
+                        "name": null,
+                        "props": {
+                          "bind": "price",
+                          "color": "primary",
+                          "fontSize": "xs",
+                          "format": "money",
+                          "weight": "semibold"
+                        },
+                        "children": [],
+                        "events": {}
+                      }
+                    ],
+                    "events": {}
+                  }
+                ],
+                "events": {
+                  "rowTap": "wf_open_product_grid"
+                }
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "nav_products",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "icon": "home",
+                  "id": "tab_home",
+                  "labelKey": "nav.home",
+                  "pageId": "page_home"
+                },
+                {
+                  "icon": "shop",
+                  "id": "tab_products",
+                  "labelKey": "nav.products",
+                  "pageId": "page_products"
+                },
+                {
+                  "icon": "cart",
+                  "id": "tab_cart",
+                  "labelKey": "nav.cart",
+                  "pageId": "page_cart"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_product",
+      "route": "/product",
+      "title": "جزئیات کالا",
+      "titleKey": "product.detailTitle",
+      "state": [],
+      "root": {
+        "id": "root_product",
+        "type": "Column",
+        "name": null,
+        "props": {
+          "background": "background",
+          "gap": "none"
+        },
+        "children": [
+          {
+            "id": "tb_product",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "back": true,
+              "titleKey": "product.detailTitle"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "product_content",
+            "type": "Column",
+            "name": null,
+            "props": {
+              "gap": "md",
+              "padding": "lg",
+              "scroll": true
+            },
+            "children": [
+              {
+                "id": "detail_image",
+                "type": "Image",
+                "name": null,
+                "props": {
+                  "altKey": "products.imageAlt",
+                  "aspect": 1.25,
+                  "bind": "image",
+                  "dataSource": "t_products",
+                  "itemState": "selectedProductId",
+                  "radius": "lg"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "detail_head",
+                "type": "Row",
+                "name": null,
+                "props": {
+                  "align": "center",
+                  "gap": "sm"
+                },
+                "children": [
+                  {
+                    "id": "detail_name",
+                    "type": "Text",
+                    "name": null,
+                    "props": {
+                      "bind": "name",
+                      "color": "ink",
+                      "dataSource": "t_products",
+                      "fontSize": "lg",
+                      "itemState": "selectedProductId",
+                      "weight": "bold"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "detail_badge",
+                    "type": "Badge",
+                    "name": null,
+                    "props": {
+                      "labelKey": "product.fresh",
+                      "tone": "success"
+                    },
+                    "children": [],
+                    "events": {}
+                  }
+                ],
+                "events": {}
+              },
+              {
+                "id": "detail_price",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "bind": "price",
+                  "color": "primary",
+                  "dataSource": "t_products",
+                  "fontSize": "lg",
+                  "format": "money",
+                  "itemState": "selectedProductId",
+                  "weight": "bold"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "detail_desc",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "bind": "description",
+                  "color": "inkSoft",
+                  "dataSource": "t_products",
+                  "fontSize": "sm",
+                  "itemState": "selectedProductId"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "detail_divider",
+                "type": "Divider",
+                "name": null,
+                "props": {
+                  "color": "outline",
+                  "thickness": 1
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "detail_guarantee",
+                "type": "Banner",
+                "name": null,
+                "props": {
+                  "textKey": "product.guarantee",
+                  "tone": "success"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "btn_add_cart",
+                "type": "Button",
+                "name": null,
+                "props": {
+                  "fullWidth": true,
+                  "icon": "cart",
+                  "labelKey": "product.add",
+                  "style": "primary"
+                },
+                "children": [],
+                "events": {
+                  "tap": "wf_add_to_cart"
+                }
+              },
+              {
+                "id": "btn_view_cart",
+                "type": "Button",
+                "name": null,
+                "props": {
+                  "fullWidth": true,
+                  "icon": "cart",
+                  "labelKey": "product.viewCart",
+                  "style": "secondary"
+                },
+                "children": [],
+                "events": {
+                  "tap": "wf_go_cart"
+                }
+              }
+            ],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_cart",
+      "route": "/cart",
+      "title": "سبد خرید",
+      "titleKey": "cart.title",
+      "state": [],
+      "root": {
+        "id": "root_cart",
+        "type": "Column",
+        "name": null,
+        "props": {
+          "background": "background",
+          "gap": "none"
+        },
+        "children": [
+          {
+            "id": "tb_cart",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "cart.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "cart_content",
+            "type": "Column",
+            "name": null,
+            "props": {
+              "gap": "md",
+              "padding": "lg",
+              "scroll": true
+            },
+            "children": [
+              {
+                "id": "cart_box",
+                "type": "Cart",
+                "name": null,
+                "props": {
+                  "checkoutLabelKey": "cart.checkout",
+                  "checkoutWorkflowId": "wf_go_order",
+                  "emptyTextKey": "cart.empty",
+                  "totalLabelKey": "cart.total"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "btn_cart_products",
+                "type": "Button",
+                "name": null,
+                "props": {
+                  "fullWidth": true,
+                  "icon": "shop",
+                  "labelKey": "cart.viewProducts",
+                  "style": "secondary"
+                },
+                "children": [],
+                "events": {
+                  "tap": "wf_go_products_cart"
+                }
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "nav_cart",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "icon": "home",
+                  "id": "tab_home",
+                  "labelKey": "nav.home",
+                  "pageId": "page_home"
+                },
+                {
+                  "icon": "shop",
+                  "id": "tab_products",
+                  "labelKey": "nav.products",
+                  "pageId": "page_products"
+                },
+                {
+                  "icon": "cart",
+                  "id": "tab_cart",
+                  "labelKey": "nav.cart",
+                  "pageId": "page_cart"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_order",
+      "route": "/order",
+      "title": "ثبت سفارش",
+      "titleKey": "order.title",
+      "state": [],
+      "root": {
+        "id": "root_order",
+        "type": "Column",
+        "name": null,
+        "props": {
+          "background": "background",
+          "gap": "none"
+        },
+        "children": [
+          {
+            "id": "tb_order",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "back": true,
+              "titleKey": "order.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "order_content",
+            "type": "Column",
+            "name": null,
+            "props": {
+              "gap": "md",
+              "padding": "lg",
+              "scroll": true
+            },
+            "children": [
+              {
+                "id": "order_heading",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "color": "ink",
+                  "fontSize": "lg",
+                  "textKey": "order.heading",
+                  "visibleWhen": {
+                    "equals": false,
+                    "state": "orderPlaced"
+                  },
+                  "weight": "bold"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "order_desc",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "color": "inkSoft",
+                  "fontSize": "sm",
+                  "textKey": "order.desc",
+                  "visibleWhen": {
+                    "equals": false,
+                    "state": "orderPlaced"
+                  }
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "order_summary",
+                "type": "Cart",
+                "name": null,
+                "props": {
+                  "emptyTextKey": "cart.empty",
+                  "titleKey": "cart.title",
+                  "totalLabelKey": "cart.total",
+                  "visibleWhen": {
+                    "equals": false,
+                    "state": "orderPlaced"
+                  }
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "order_form",
+                "type": "Form",
+                "name": null,
+                "props": {
+                  "submitLabelKey": "order.submit",
+                  "submitWorkflowId": "wf_submit_order",
+                  "visibleWhen": {
+                    "equals": false,
+                    "state": "orderPlaced"
+                  }
+                },
+                "children": [
+                  {
+                    "id": "field_order_name",
+                    "type": "TextField",
+                    "name": null,
+                    "props": {
+                      "keyboard": "text",
+                      "labelKey": "order.name",
+                      "placeholderKey": "order.namePh",
+                      "stateKey": "orderName"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "field_order_phone",
+                    "type": "TextField",
+                    "name": null,
+                    "props": {
+                      "keyboard": "phone",
+                      "labelKey": "order.phone",
+                      "placeholderKey": "order.phonePh",
+                      "stateKey": "orderPhone"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "field_order_address",
+                    "type": "TextField",
+                    "name": null,
+                    "props": {
+                      "keyboard": "text",
+                      "labelKey": "order.address",
+                      "placeholderKey": "order.addressPh",
+                      "stateKey": "orderAddress"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "field_order_delivery",
+                    "type": "Select",
+                    "name": null,
+                    "props": {
+                      "labelKey": "order.delivery",
+                      "options": [
+                        {
+                          "labelKey": "order.deliveryNormal",
+                          "value": "normal"
+                        },
+                        {
+                          "labelKey": "order.deliveryExpress",
+                          "value": "express"
+                        }
+                      ],
+                      "stateKey": "deliveryMethod"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "field_order_note",
+                    "type": "TextField",
+                    "name": null,
+                    "props": {
+                      "keyboard": "text",
+                      "labelKey": "order.note",
+                      "placeholderKey": "order.notePh",
+                      "stateKey": "orderNote"
+                    },
+                    "children": [],
+                    "events": {}
+                  }
+                ],
+                "events": {}
+              },
+              {
+                "id": "order_success_box",
+                "type": "Box",
+                "name": null,
+                "props": {
+                  "visibleWhen": {
+                    "equals": true,
+                    "state": "orderPlaced"
+                  }
+                },
+                "children": [
+                  {
+                    "id": "order_success_card",
+                    "type": "Card",
+                    "name": null,
+                    "props": {
+                      "background": "successSoft",
+                      "gap": "sm",
+                      "padding": "lg",
+                      "titleKey": "order.successTitle"
+                    },
+                    "children": [
+                      {
+                        "id": "order_success_text",
+                        "type": "Text",
+                        "name": null,
+                        "props": {
+                          "color": "ink",
+                          "fontSize": "sm",
+                          "textKey": "order.successText"
+                        },
+                        "children": [],
+                        "events": {}
+                      },
+                      {
+                        "id": "btn_order_home",
+                        "type": "Button",
+                        "name": null,
+                        "props": {
+                          "fullWidth": true,
+                          "icon": "home",
+                          "labelKey": "order.backHome",
+                          "style": "primary"
+                        },
+                        "children": [],
+                        "events": {
+                          "tap": "wf_order_done"
+                        }
+                      }
+                    ],
+                    "events": {}
+                  }
+                ],
+                "events": {}
+              }
+            ],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    }
+  ],
+  "navigation": {
+    "startPageId": "page_home",
+    "tabs": [
+      {
+        "id": "tab_home",
+        "labelKey": "nav.home",
+        "pageId": "page_home",
+        "icon": "home"
+      },
+      {
+        "id": "tab_products",
+        "labelKey": "nav.products",
+        "pageId": "page_products",
+        "icon": "shop"
+      },
+      {
+        "id": "tab_cart",
+        "labelKey": "nav.cart",
+        "pageId": "page_cart",
+        "icon": "cart"
+      }
+    ],
+    "drawer": [],
+    "deeplinks": []
+  },
+  "data": {
+    "tables": [
+      {
+        "id": "t_products",
+        "name": "products",
+        "displayName": "کالاها",
+        "columns": [
+          {
+            "id": "c_prod_id",
+            "name": "id",
+            "dataType": "text",
+            "displayName": "شناسه",
+            "relationTableId": null
+          },
+          {
+            "id": "c_prod_name",
+            "name": "name",
+            "dataType": "text",
+            "displayName": "نام کالا",
+            "relationTableId": null
+          },
+          {
+            "id": "c_prod_price",
+            "name": "price",
+            "dataType": "money",
+            "displayName": "قیمت",
+            "relationTableId": null
+          },
+          {
+            "id": "c_prod_image",
+            "name": "image",
+            "dataType": "text",
+            "displayName": "تصویر",
+            "relationTableId": null
+          },
+          {
+            "id": "c_prod_desc",
+            "name": "description",
+            "dataType": "text",
+            "displayName": "توضیح",
+            "relationTableId": null
+          }
+        ],
+        "rows": [
+          {
+            "description": "چای تازه‌ی بهاره با عطر ملایم و رنگ کهربایی؛ ۲۵۰ گرم.",
+            "id": "prod_tea",
+            "image": "asset_tea",
+            "name": "چای سیاه بهاره",
+            "price": 185000
+          },
+          {
+            "description": "عسل طبیعی کوهستان با طعم گرم و غلیظ؛ ۵۰۰ گرم.",
+            "id": "prod_honey",
+            "image": "asset_honey",
+            "name": "عسل کوهی",
+            "price": 320000
+          },
+          {
+            "description": "زعفران اصل با پرچم بلند و عطر خوب؛ ۲ گرم.",
+            "id": "prod_saffron",
+            "image": "asset_saffron",
+            "name": "زعفران سرگل",
+            "price": 450000
+          },
+          {
+            "description": "خرمای تازه و نرم، مناسب عصرانه و پذیرایی؛ ۶۰۰ گرم.",
+            "id": "prod_dates",
+            "image": "asset_dates",
+            "name": "خرمای مضافتی",
+            "price": 240000
+          },
+          {
+            "description": "پسته‌ی بوداده و شورِ ملایم؛ ۳۰۰ گرم.",
+            "id": "prod_pistachio",
+            "image": "asset_pistachio",
+            "name": "پسته‌ی اکبری",
+            "price": 390000
+          },
+          {
+            "description": "قهوه‌ی تازه‌آسیاب با ترکیب عربیکا؛ ۲۵۰ گرم.",
+            "id": "prod_coffee",
+            "image": "asset_coffee",
+            "name": "قهوه‌ی آسیاب‌شده",
+            "price": 295000
+          }
+        ],
+        "migration": {
+          "version": 1,
+          "steps": []
+        }
+      },
+      {
+        "id": "t_orders",
+        "name": "orders",
+        "displayName": "سفارش‌ها",
+        "columns": [
+          {
+            "id": "c_order_id",
+            "name": "id",
+            "dataType": "text",
+            "displayName": "شناسه",
+            "relationTableId": null
+          },
+          {
+            "id": "c_order_customer",
+            "name": "customer",
+            "dataType": "text",
+            "displayName": "مشتری",
+            "relationTableId": null
+          },
+          {
+            "id": "c_order_phone",
+            "name": "phone",
+            "dataType": "text",
+            "displayName": "موبایل",
+            "relationTableId": null
+          },
+          {
+            "id": "c_order_address",
+            "name": "address",
+            "dataType": "text",
+            "displayName": "نشانی",
+            "relationTableId": null
+          },
+          {
+            "id": "c_order_note",
+            "name": "note",
+            "dataType": "text",
+            "displayName": "یادداشت",
+            "relationTableId": null
+          },
+          {
+            "id": "c_order_total",
+            "name": "total",
+            "dataType": "money",
+            "displayName": "جمع",
+            "relationTableId": null
+          },
+          {
+            "id": "c_order_date",
+            "name": "createdAt",
+            "dataType": "date",
+            "displayName": "تاریخ",
+            "relationTableId": null
+          }
+        ],
+        "rows": [],
+        "migration": {
+          "version": 1,
+          "steps": []
+        }
+      }
+    ]
+  },
+  "logic": {
+    "appState": [
+      {
+        "id": "st_selected",
+        "name": "selectedProductId",
+        "kind": "string",
+        "initial": "prod_tea"
+      },
+      {
+        "id": "st_cart",
+        "name": "cartItems",
+        "kind": "list",
+        "initial": []
+      },
+      {
+        "id": "st_order_name",
+        "name": "orderName",
+        "kind": "string",
+        "initial": ""
+      },
+      {
+        "id": "st_order_phone",
+        "name": "orderPhone",
+        "kind": "string",
+        "initial": ""
+      },
+      {
+        "id": "st_order_address",
+        "name": "orderAddress",
+        "kind": "string",
+        "initial": ""
+      },
+      {
+        "id": "st_order_note",
+        "name": "orderNote",
+        "kind": "string",
+        "initial": ""
+      },
+      {
+        "id": "st_delivery",
+        "name": "deliveryMethod",
+        "kind": "string",
+        "initial": "normal"
+      },
+      {
+        "id": "st_order_placed",
+        "name": "orderPlaced",
+        "kind": "bool",
+        "initial": false
+      }
+    ],
+    "workflows": [
+      {
+        "id": "wf_go_products",
+        "title": "رفتن به فهرست کالاها",
+        "trigger": "tap",
+        "sourceId": "btn_products",
+        "steps": [
+          {
+            "op": "navigate",
+            "params": {
+              "pageId": "page_products"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_go_products_hero",
+        "title": "رفتن به فهرست کالاها",
+        "trigger": "tap",
+        "sourceId": "hero_btn",
+        "steps": [
+          {
+            "op": "navigate",
+            "params": {
+              "pageId": "page_products"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_go_products_cart",
+        "title": "رفتن به فهرست کالاها",
+        "trigger": "tap",
+        "sourceId": "btn_cart_products",
+        "steps": [
+          {
+            "op": "navigate",
+            "params": {
+              "pageId": "page_products"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_open_product",
+        "title": "دیدن جزئیات کالا",
+        "trigger": "rowTap",
+        "sourceId": "product_list",
+        "steps": [
+          {
+            "op": "selectProduct",
+            "params": {
+              "productId": "$row"
+            }
+          },
+          {
+            "op": "navigate",
+            "params": {
+              "pageId": "page_product"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_open_product_grid",
+        "title": "دیدن جزئیات کالا",
+        "trigger": "rowTap",
+        "sourceId": "product_grid",
+        "steps": [
+          {
+            "op": "selectProduct",
+            "params": {
+              "productId": "$row"
+            }
+          },
+          {
+            "op": "navigate",
+            "params": {
+              "pageId": "page_product"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_add_to_cart",
+        "title": "افزودن کالا به سبد",
+        "trigger": "tap",
+        "sourceId": "btn_add_cart",
+        "steps": [
+          {
+            "op": "cart.add",
+            "params": {}
+          },
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "cart.added"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_go_cart",
+        "title": "رفتن به سبد خرید",
+        "trigger": "tap",
+        "sourceId": "btn_view_cart",
+        "steps": [
+          {
+            "op": "navigate",
+            "params": {
+              "pageId": "page_cart"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_go_order",
+        "title": "رفتن به فرم سفارش",
+        "trigger": "init",
+        "sourceId": null,
+        "steps": [
+          {
+            "op": "navigate",
+            "params": {
+              "pageId": "page_order"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_submit_order",
+        "title": "ثبت سفارش",
+        "trigger": "submit",
+        "sourceId": null,
+        "steps": [
+          {
+            "op": "order.submit",
+            "params": {
+              "formId": "order_form"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_order_done",
+        "title": "بازگشت به خانه",
+        "trigger": "tap",
+        "sourceId": "btn_order_home",
+        "steps": [
+          {
+            "op": "state.set",
+            "params": {
+              "name": "orderPlaced",
+              "value": false
+            }
+          },
+          {
+            "op": "state.set",
+            "params": {
+              "name": "orderName",
+              "value": ""
+            }
+          },
+          {
+            "op": "state.set",
+            "params": {
+              "name": "orderPhone",
+              "value": ""
+            }
+          },
+          {
+            "op": "state.set",
+            "params": {
+              "name": "orderAddress",
+              "value": ""
+            }
+          },
+          {
+            "op": "state.set",
+            "params": {
+              "name": "orderNote",
+              "value": ""
+            }
+          },
+          {
+            "op": "navigate",
+            "params": {
+              "pageId": "page_home"
+            }
+          }
+        ]
+      }
+    ],
+    "validations": [
+      {
+        "id": "val_order_name_req",
+        "fieldId": "field_order_name",
+        "rule": "required",
+        "message": "نام و نام خانوادگی‌ات را بنویس.",
+        "param": null
+      },
+      {
+        "id": "val_order_name_min",
+        "fieldId": "field_order_name",
+        "rule": "minLength",
+        "message": "نامت را کامل‌تر بنویس.",
+        "param": 3
+      },
+      {
+        "id": "val_order_phone_req",
+        "fieldId": "field_order_phone",
+        "rule": "required",
+        "message": "شماره موبایلت را بنویس.",
+        "param": null
+      },
+      {
+        "id": "val_order_phone_fmt",
+        "fieldId": "field_order_phone",
+        "rule": "phone",
+        "message": "شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.",
+        "param": null
+      },
+      {
+        "id": "val_order_address_req",
+        "fieldId": "field_order_address",
+        "rule": "required",
+        "message": "نشانی کامل را بنویس.",
+        "param": null
+      },
+      {
+        "id": "val_order_address_min",
+        "fieldId": "field_order_address",
+        "rule": "minLength",
+        "message": "نشانی را کامل‌تر بنویس تا بسته گم نشود.",
+        "param": 10
+      }
+    ]
+  },
+  "native": {
+    "capabilities": [
+      {
+        "id": "cap_share",
+        "kind": "share",
+        "enabled": true,
+        "permissions": [],
+        "reason": "برای فرستادن لینک کالا به دوستان"
+      }
+    ]
+  },
+  "i18n": {
+    "defaultLocale": "fa",
+    "locales": [
+      {
+        "code": "fa",
+        "name": "فارسی",
+        "dir": "rtl"
+      }
+    ],
+    "strings": {
+      "fa": {
+        "app.title": "فروشگاه نمونه",
+        "cart.added": "به سبد اضافه شد",
+        "cart.checkout": "ادامه‌ی سفارش",
+        "cart.empty": "سبدت هنوز خالی است",
+        "cart.title": "سبد خرید",
+        "cart.total": "جمع سفارش",
+        "cart.viewProducts": "دیدن کالاها",
+        "common.back": "برگشت",
+        "common.nav": "ناوبری برنامه",
+        "home.badgeBest": "پرفروش",
+        "home.badgeFast": "ارسال سریع",
+        "home.badgeFresh": "تازه رسیده",
+        "home.cta": "دیدن کالاها",
+        "home.eyebrow": "تازه رسیده",
+        "home.popular": "پرفروش‌ها",
+        "home.promo": "سفارش‌های بالای ۵۰۰ هزار تومان رایگان می‌رسد.",
+        "home.seeAll": "همه‌ی کالاها",
+        "home.subtitle": "چای تازه، عسل کوهی و زعفران اصل؛ دم در تحویل بگیر.",
+        "home.title": "چای و خوراکی‌های خانه",
+        "nav.cart": "سبد",
+        "nav.home": "خانه",
+        "nav.orders": "سفارش‌ها",
+        "nav.products": "کالاها",
+        "order.address": "نشانی کامل",
+        "order.addressPh": "شهر، خیابان، کوچه، پلاک و واحد",
+        "order.backHome": "بازگشت به فروشگاه",
+        "order.delivery": "روش تحویل",
+        "order.deliveryExpress": "فوری (امروز)",
+        "order.deliveryNormal": "معمولی (۲ تا ۳ روز)",
+        "order.desc": "نام و شماره‌ات را بنویس تا برای هماهنگی ارسال تماس بگیریم.",
+        "order.errAddress": "نشانی کامل را بنویس.",
+        "order.errAddressShort": "نشانی را کامل‌تر بنویس تا بسته گم نشود.",
+        "order.errName": "نام و نام خانوادگی‌ات را بنویس.",
+        "order.errNameShort": "نامت را کامل‌تر بنویس.",
+        "order.errPhone": "شماره موبایلت را بنویس.",
+        "order.errPhoneFormat": "شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.",
+        "order.heading": "اطلاعات تحویل",
+        "order.name": "نام و نام خانوادگی",
+        "order.namePh": "مثلاً سارا محمدی",
+        "order.note": "توضیح اضافه",
+        "order.notePh": "مثلاً زنگ نزنید، خودم تحویل می‌گیرم",
+        "order.phone": "شماره موبایل",
+        "order.phonePh": "۰۹۱۲۱۲۳۴۵۶۷",
+        "order.submit": "ثبت سفارش",
+        "order.success": "سفارش ثبت شد",
+        "order.successText": "سفارش‌ات را گرفتیم؛ به‌زودی برای هماهنگی ارسال تماس می‌گیریم.",
+        "order.successTitle": "سفارش ثبت شد",
+        "order.title": "ثبت سفارش",
+        "product.add": "افزودن به سبد",
+        "product.detailTitle": "جزئیات کالا",
+        "product.fresh": "تازه",
+        "product.guarantee": "ضمانت تازگی و مرجوعی تا ۲۴ ساعت",
+        "product.viewCart": "دیدن سبد",
+        "products.count": "۶ کالای خانه‌ساز",
+        "products.empty": "کالایی برای نمایش نیست",
+        "products.imageAlt": "تصویر کالا",
+        "products.title": "کالاها",
+        "state.error": "داده‌ها نیامدند",
+        "state.errorHint": "اتصال را بررسی کن و دوباره تلاش کن.",
+        "state.retry": "تلاش دوباره"
+      }
+    }
+  },
+  "assets": [
+    {
+      "id": "asset_tea",
+      "name": "چای سیاه بهاره",
+      "kind": "image",
+      "path": "products/tea.png",
+      "width": 512,
+      "height": 512,
+      "sizeBytes": 3981,
+      "sha256": "560ece37917572e96ef3a9738544065ae69e5ad537b0c7b5e88095fe7e15c2c8"
+    },
+    {
+      "id": "asset_honey",
+      "name": "عسل کوهی",
+      "kind": "image",
+      "path": "products/honey.png",
+      "width": 512,
+      "height": 512,
+      "sizeBytes": 3756,
+      "sha256": "a5f4b4057fa9672039e3073ddf20242684a431884f6508ff0401f25d343f1a3f"
+    },
+    {
+      "id": "asset_saffron",
+      "name": "زعفران سرگل",
+      "kind": "image",
+      "path": "products/saffron.png",
+      "width": 512,
+      "height": 512,
+      "sizeBytes": 3626,
+      "sha256": "9dbb4d921b1961e4149459c146137e0a9b28f301966256af6aeab16e6db7605b"
+    },
+    {
+      "id": "asset_dates",
+      "name": "خرما",
+      "kind": "image",
+      "path": "products/dates.png",
+      "width": 512,
+      "height": 512,
+      "sizeBytes": 4790,
+      "sha256": "4bbea310bdf7a6f6e4b638adbdc64138f9656ffd313c0e16932b821b73d1e599"
+    },
+    {
+      "id": "asset_pistachio",
+      "name": "پسته",
+      "kind": "image",
+      "path": "products/pistachio.png",
+      "width": 512,
+      "height": 512,
+      "sizeBytes": 4882,
+      "sha256": "e809b58b195a95c71a653644716736b200a4bab0bf25ab37b194e2f275448fff"
+    },
+    {
+      "id": "asset_coffee",
+      "name": "قهوه",
+      "kind": "image",
+      "path": "products/coffee.png",
+      "width": 512,
+      "height": 512,
+      "sizeBytes": 3786,
+      "sha256": "cafb703d961f0c35297e2a767579846d345fc0446b7a890ad7f858c540b1e975"
+    }
+  ],
+  "output": {
+    "outputType": "apk",
+    "signing": "debug",
+    "report": null
+  }
+}

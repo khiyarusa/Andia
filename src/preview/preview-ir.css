@@ -474,6 +474,19 @@
   flex-direction: column;
   gap: 10px;
 }
+.pvc-cart-title {
+  font-size: calc(12.5px * var(--pv-font-scale, 1));
+  font-weight: 700;
+  color: var(--pv-ink);
+  margin-bottom: 1px;
+}
+.pvc-cart-qty-label {
+  font-size: calc(11px * var(--pv-font-scale, 1));
+  font-weight: 600;
+  color: var(--pv-soft);
+  padding: 0 3px;
+  white-space: nowrap;
+}
 .pvc-cart-empty {
   align-items: center;
   justify-content: center;

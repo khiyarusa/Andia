@@ -65,6 +65,7 @@ describe.skipIf(!CLI)('برابری Command Bus Rust و آینه‌ی TypeScript
         },
         { type: 'appSettingsSet', nameFa: 'فروشگاه تازه', nameEn: 'Fresh Shop', versionName: '1.1.0' },
         { type: 'themeModeSet', mode: 'dark' },
+        { type: 'templateApply', template: 'shop' },
       ];
       const txs: Transaction[] = commands.map((cmd, i) => ({
         title: `تراکنش آزمایشی ${i + 1}`,

@@ -1025,7 +1025,7 @@
 /* ---------- پیام‌های شناور ---------- */
 .mode-banner {
   position: absolute;
-  bottom: 18px;
+  top: 64px;
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
@@ -1501,6 +1501,68 @@
 }
 [data-theme='dark'] .confirm-ok {
   color: #1a0d0b;
+}
+
+/* ---------- قالب‌ها ---------- */
+.template-dialog {
+  width: min(460px, 100%);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-2);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.template-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.template-dialog header strong {
+  font-size: 13px;
+}
+.template-card {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--surface-2) 40%, transparent);
+}
+.template-badge {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--success);
+  background: var(--success-soft);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+.template-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.template-card p {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+.template-card ul {
+  margin: 0 0 12px;
+  padding-inline-start: 18px;
+  font-size: 11px;
+  line-height: 2;
+  color: var(--ink-soft);
+}
+.template-apply {
+  width: 100%;
+  justify-content: center;
 }
 
 /* ---------- واکنش‌گرایی پنجره‌ی کوچک ---------- */

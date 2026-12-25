@@ -199,7 +199,8 @@ export type Command =
       nameFa?: string | null;
       nameEn?: string | null;
       versionName?: string | null;
-    };
+    }
+  | { type: 'templateApply'; template: string };
 
 export type BehaviorAction =
   | { type: 'navigate'; pageId: string }
