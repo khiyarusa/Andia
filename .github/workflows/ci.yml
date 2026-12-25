@@ -2,6 +2,9 @@ name: CI
 
 on:
   push:
+    paths-ignore:
+      - 'PROGRESS.md'
+      - 'screenshots/**'
   pull_request:
   workflow_dispatch:
 
