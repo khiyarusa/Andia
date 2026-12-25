@@ -1,0 +1,80 @@
+{
+  "artifact": "andia-shop-debug.apk",
+  "artifactPath": "public/andia-shop-debug.apk",
+  "sizeBytes": 13344307,
+  "sha256": "5c506659716e0623030ecd30df30a8a5607eda51b3df6a46ff5c2faac41ac2c4",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "packageId": "ir.andia.shop",
+  "appNameFa": "فروشگاه نمونه",
+  "signing": "debug",
+  "permissions": [],
+  "dependencies": [
+    "androidx.activity:activity-compose:1.13.1",
+    "androidx.compose:compose-bom:2026.12.00",
+    "androidx.compose.ui:ui (BOM)",
+    "androidx.compose.foundation:foundation (BOM)",
+    "androidx.compose.material3:material3 (BOM)"
+  ],
+  "buildMs": 0,
+  "tested": true,
+  "builtAtMs": 1798215697344,
+  "doctor": [
+    {
+      "id": "jdk",
+      "title": "JDK 17",
+      "status": "ok",
+      "detail": "Java برای بیلد آماده است.",
+      "version": "17",
+      "path": null
+    },
+    {
+      "id": "gradle",
+      "title": "Gradle 9.8.1",
+      "status": "ok",
+      "detail": "نسخه‌ی Gradle با نسخه‌ی قفل‌شده یکی است.",
+      "version": "9.8.1",
+      "path": null
+    },
+    {
+      "id": "androidSdk",
+      "title": "Android SDK",
+      "status": "ok",
+      "detail": "پوشه‌ی SDK روی سیستم پیدا شد؛ دوباره دانلود نمی‌شود.",
+      "version": "platform 37.2",
+      "path": null
+    },
+    {
+      "id": "platform36",
+      "title": "Android Platform 37.2",
+      "status": "ok",
+      "detail": "پلتفرم ۳۷.۲ نصب است.",
+      "version": "37.2",
+      "path": null
+    },
+    {
+      "id": "buildTools",
+      "title": "Build Tools 36.0.0",
+      "status": "ok",
+      "detail": "Build Tools 36.0.0 نصب است.",
+      "version": "36.0.0",
+      "path": null
+    },
+    {
+      "id": "cache",
+      "title": "کش دانلود و بیلد",
+      "status": "ok",
+      "detail": "کش Gradle و ابزارها نگه داشته می‌شود تا بیلد بعدی سریع‌تر باشد.",
+      "version": null,
+      "path": null
+    },
+    {
+      "id": "emulator",
+      "title": "شبیه‌ساز و مسیر اصلی",
+      "status": "ok",
+      "detail": "APK نصب شد، اجرای اول بدون کرش بود و مسیر خرید تا ثبت سفارش طی شد.",
+      "version": null,
+      "path": null
+    }
+  ]
+}

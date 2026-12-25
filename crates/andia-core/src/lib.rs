@@ -3,6 +3,7 @@
 //! هسته‌ی Andia. این کتابخانه منبع حقیقت IR، Command Bus، قالب‌ها، کدجن و
 //! ابزارهای بیلد مدیریت‌شده است. رابط فقط فرمان می‌فرستد و نمایش می‌دهد.
 
+pub mod build;
 pub mod codegen;
 pub mod command;
 pub mod fixtures;

@@ -36,9 +36,11 @@ async function verticalTextOffenders(page: Page) {
           range.selectNodeContents(node);
           const rects = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
           if (t.length <= 24 && rects.length > 1) {
-            const stacked = rects.filter((r) => r.width < fontSize * 1.4).length;
-            if (stacked >= 2) {
-              offenders.push({ text: t.slice(0, 30), w: Math.round(rects[0].width), h: Math.round(rects.length * fontSize), tag: el.tagName });
+            // متن حرف‌عمودی یعنی باریک‌بودن و چند سطر جدا؛ تکه‌های bidi در یک سطر باگ نیستند.
+            const narrow = rects.filter((r) => r.width < fontSize * 1.4);
+            const rows = new Set(narrow.map((r) => Math.round(r.top)));
+            if (narrow.length >= 2 && rows.size >= 2) {
+              offenders.push({ text: t.slice(0, 30), w: Math.round(rects[0].width), h: Math.round(rows.size * fontSize), tag: el.tagName });
               break;
             }
           }
@@ -323,4 +325,53 @@ test('اسکرین‌شات صفحه‌های فروشگاه: جزئیات، س�
   await expect(preview.locator('.pvc-card-title')).toHaveText('سفارش ثبت شد');
   await page.waitForTimeout(2800);
   await expect(page).toHaveScreenshot('shop-success.png', { fullPage: false });
+});
+
+test('پنل خروجی: کد Kotlin، APK واقعی و Doctor با اسکرین‌شات طلایی', async ({ page }) => {
+  await settle(page);
+  await page.getByTestId('open-export').click();
+  const dialog = page.getByTestId('export-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId('export-code-panel')).toContainText(
+    'کد تولیدشده قطعی است؛ هر صفحه و جزء IR یک Composable خوانا دارد',
+  );
+  await expect(page.getByTestId('code-view')).toContainText('fun HomeScreen(state: AppState)');
+  await expect(page.getByTestId('source-file-Theme.kt')).toBeVisible();
+  await page.waitForTimeout(250);
+  expect(await verticalTextOffenders(page)).toEqual([]);
+  await expect(page).toHaveScreenshot('export-code.png', { fullPage: false });
+
+  await page.getByTestId('source-file-Theme.kt').click();
+  await expect(page.getByTestId('code-view')).toContainText('data class AndiaPalette');
+
+  await page.getByTestId('export-tab-apk').click();
+  const apkPanel = page.getByTestId('export-apk-panel');
+  await expect(apkPanel).toContainText('فروشگاه نمونه');
+  await expect(apkPanel).toContainText('تست‌شده روی شبیه‌ساز');
+  await expect(apkPanel).toContainText('اجرای اول بدون کرش');
+  await expect(apkPanel).toContainText('مسیر خرید تا ثبت سفارش');
+  await expect(apkPanel.getByTestId('download-apk')).toHaveAttribute('href', '/andia-shop-debug.apk');
+  await page.waitForTimeout(200);
+  expect(await verticalTextOffenders(page)).toEqual([]);
+  await expect(page).toHaveScreenshot('export-apk.png', { fullPage: false });
+
+  await page.getByTestId('export-tab-doctor').click();
+  const doctorPanel = page.getByTestId('export-doctor-panel');
+  await expect(doctorPanel).toContainText('JDK 17');
+  await expect(doctorPanel).toContainText('Gradle 9.8.1');
+  await expect(doctorPanel).toContainText('Android Platform 37.2');
+  await expect(doctorPanel).toContainText('بدون رضایت تو هیچ دانلودی شروع نمی‌شود');
+  await page.waitForTimeout(200);
+  expect(await verticalTextOffenders(page)).toEqual([]);
+  await expect(page).toHaveScreenshot('export-doctor.png', { fullPage: false });
+
+  await page.getByTestId('export-close').click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByTestId('theme-toggle').click();
+  await expect(page.locator('[data-testid="app-shell"]')).toHaveAttribute('data-theme', 'dark');
+  await page.getByTestId('open-export').click();
+  await page.getByTestId('export-tab-apk').click();
+  await expect(page.getByTestId('export-apk-panel')).toBeVisible();
+  await page.waitForTimeout(250);
+  await expect(page).toHaveScreenshot('export-apk-dark.png', { fullPage: false });
 });

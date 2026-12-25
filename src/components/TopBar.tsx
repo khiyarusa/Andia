@@ -11,6 +11,7 @@ export function TopBar({
   onThemeToggle,
   onOpenCode,
   onOpenHistory,
+  onOpenExport,
   canUndo,
   canRedo,
   onUndo,
@@ -22,6 +23,7 @@ export function TopBar({
   onThemeToggle: () => void;
   onOpenCode: () => void;
   onOpenHistory: () => void;
+  onOpenExport: () => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -120,7 +122,7 @@ export function TopBar({
         >
           <Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} />
         </button>
-        <button type="button" className="export-btn" aria-label={fa.topbar.export}>
+        <button type="button" className="export-btn" aria-label={fa.topbar.export} onClick={onOpenExport} data-testid="open-export">
           <Icon name="download" size={16} />
           {fa.topbar.export}
         </button>

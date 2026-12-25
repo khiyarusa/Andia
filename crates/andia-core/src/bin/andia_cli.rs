@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use andia_core::{
@@ -69,6 +70,78 @@ fn main() -> ExitCode {
                     return ExitCode::FAILURE;
                 }
             }
+            ExitCode::SUCCESS
+        }
+        Some("doctor") => {
+            let report = andia_core::build::run_doctor();
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).unwrap_or_default()
+            );
+            ExitCode::SUCCESS
+        }
+        Some("build-apk") => {
+            let (Some(ir_path), Some(project_dir), Some(out_dir)) =
+                (args.get(1), args.get(2), args.get(3))
+            else {
+                eprintln!("استفاده: andia-cli build-apk <ir.json> <project_dir> <out_dir> [--consent] [--gradle <path>] [--android-home <path>] [--java-home <path>] [--cache <path>]");
+                return ExitCode::from(2);
+            };
+            let flag_value = |name: &str| -> Option<PathBuf> {
+                args.iter()
+                    .position(|a| a == name)
+                    .and_then(|i| args.get(i + 1))
+                    .map(PathBuf::from)
+            };
+            let text = match std::fs::read_to_string(ir_path) {
+                Ok(t) => t,
+                Err(err) => {
+                    eprintln!("فایل IR خوانده نشد: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let ir = match parse_and_validate(&text) {
+                Ok(ir) => ir,
+                Err(IrError::Invalid(issues)) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&issues).unwrap_or_default()
+                    );
+                    return ExitCode::FAILURE;
+                }
+                Err(IrError::Parse(err)) => {
+                    eprintln!("IR خوانده نشد: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let opts = andia_core::build::BuildOptions {
+                project_dir: PathBuf::from(project_dir),
+                out_dir: PathBuf::from(out_dir),
+                consent: args.iter().any(|a| a == "--consent"),
+                allow_network_cache: !args.iter().any(|a| a == "--no-network"),
+                gradle_bin: flag_value("--gradle"),
+                android_home: flag_value("--android-home"),
+                java_home: flag_value("--java-home"),
+                cache_dir: flag_value("--cache"),
+                search_path: None,
+            };
+            let outcome = andia_core::build::build_debug_apk(&ir, &opts);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&outcome).unwrap_or_default()
+            );
+            match outcome {
+                andia_core::build::BuildOutcome::Built { .. } => ExitCode::SUCCESS,
+                _ => ExitCode::from(3),
+            }
+        }
+        Some("explain-error") => {
+            let raw = args.get(1).cloned().unwrap_or_default();
+            let failure = andia_core::build::map_gradle_error(&raw);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&failure).unwrap_or_default()
+            );
             ExitCode::SUCCESS
         }
         Some("codegen") => {

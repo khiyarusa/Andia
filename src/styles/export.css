@@ -1,0 +1,416 @@
+.export-dialog {
+  width: min(940px, 100%);
+  height: min(690px, 86vh);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.export-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.export-head > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.export-head strong {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.export-head span {
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.export-tabs {
+  margin-inline-start: auto;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+.export-tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.export-tab.active {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-1);
+}
+.export-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.code-layout {
+  display: flex;
+  min-height: 0;
+}
+.source-files {
+  width: 236px;
+  flex: 0 0 236px;
+  border-inline-end: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: color-mix(in srgb, var(--surface-2) 30%, transparent);
+}
+.source-files-title {
+  font-size: 9.5px;
+  color: var(--ink-faint);
+  padding: 2px 6px 6px;
+  white-space: nowrap;
+}
+.source-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+  cursor: pointer;
+  text-align: start;
+}
+.source-file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source-file small {
+  font-size: 8.5px;
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+.source-file:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.source-file.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+.code-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.code-toolbar > code {
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.mini-primary {
+  padding: 6px 10px;
+  font-size: 10.5px;
+  border-radius: 9px;
+}
+.code-view {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+  padding: 14px 16px;
+  background: #17211e;
+  color: #e9efe9;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.75;
+  direction: ltr;
+  text-align: left;
+  tab-size: 4;
+}
+.code-view code {
+  white-space: pre;
+}
+.export-note {
+  margin: 0;
+  padding: 9px 14px;
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-2) 35%, transparent);
+  flex-shrink: 0;
+}
+.export-note code {
+  font-family: ui-monospace, monospace;
+  font-size: 9.5px;
+  background: var(--surface-2);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.apk-layout,
+.doctor-layout {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.apk-hero {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary-soft) 28%, var(--surface));
+}
+.apk-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--on-primary);
+  flex-shrink: 0;
+}
+.apk-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.apk-title strong {
+  font-size: 14px;
+}
+.apk-title span {
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  direction: ltr;
+  text-align: start;
+}
+.apk-badge {
+  margin-inline-start: auto;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.apk-badge.tested {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.apk-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.apk-stat {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface);
+}
+.apk-stat span {
+  font-size: 9.5px;
+  color: var(--ink-faint);
+}
+.apk-stat strong {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+.apk-card {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--surface);
+}
+.apk-card > strong {
+  font-size: 11.5px;
+}
+.apk-card p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+.apk-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.apk-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.apk-check.ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.apk-deps {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+.apk-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.apk-actions a {
+  text-decoration: none;
+}
+.apk-build-note {
+  flex: 1;
+  min-width: 220px;
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--ink-faint);
+}
+
+.doctor-intro strong,
+.doctor-card strong {
+  font-size: 12px;
+}
+.doctor-intro p,
+.doctor-card p {
+  margin: 5px 0 0;
+  font-size: 11px;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+.doctor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.doctor-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.doctor-status {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-faint);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.doctor-status.ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.doctor-item strong {
+  font-size: 11.5px;
+  display: block;
+}
+.doctor-item em {
+  font-style: normal;
+  color: var(--ink-faint);
+  font-weight: 500;
+  font-size: 10px;
+}
+.doctor-item p {
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+}
+.doctor-card {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 11px 13px;
+  background: color-mix(in srgb, var(--surface-2) 35%, transparent);
+}
+.export-toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 9px 15px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  box-shadow: var(--shadow-1);
+  z-index: 60;
+  max-width: 80%;
+  text-align: center;
+}

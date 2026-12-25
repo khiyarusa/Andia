@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
+import { ExportDialog } from './components/ExportDialog';
 import { Icon } from './components/Icon';
 import { PaletteDock } from './components/PaletteDock';
 import { PhoneFrame } from './components/PhoneFrame';
@@ -84,6 +85,7 @@ export default function App() {
   const [activeRail, setActiveRail] = useState<RailSection>('pages');
   const [editorOpen, setEditorOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [sideTab, setSideTab] = useState<SideTab>('agent');
@@ -191,6 +193,10 @@ export default function App() {
     setActiveRail(id);
     if (id === 'templates') {
       setTemplateOpen(true);
+      return;
+    }
+    if (id === 'output') {
+      setExportOpen(true);
       return;
     }
     if (id !== 'pages') {
@@ -405,6 +411,7 @@ export default function App() {
         onThemeToggle={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenCode={() => setEditorOpen(true)}
         onOpenHistory={() => setToast('تاریخچه‌ی فرمان‌ها در گام ایجنت کامل می‌شود.')}
+        onOpenExport={() => setExportOpen(true)}
         canUndo={undoDepth > 0}
         canRedo={redoDepth > 0}
         onUndo={onUndo}
@@ -564,6 +571,7 @@ export default function App() {
           </div>
         </div>
       )}
+      {exportOpen && <ExportDialog onClose={() => setExportOpen(false)} />}
       {editorOpen && <LazyMonaco onClose={() => setEditorOpen(false)} />}
     </div>
   );
