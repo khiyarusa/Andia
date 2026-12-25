@@ -1,0 +1,25 @@
+[package]
+name = "andia-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "هسته‌ی سنگین Andia: IR، Command Bus، کدجن و بیلد"
+
+[lib]
+name = "andia_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "andia-cli"
+path = "src/bin/andia_cli.rs"
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.24"
+sha2 = "0.11.3"
+
+[dev-dependencies]
+proptest = "1.12.0"
+tempfile = "3.27.0"

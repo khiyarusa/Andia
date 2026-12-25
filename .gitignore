@@ -1,12 +1,16 @@
 node_modules/
 dist/
 target/
-src-tauri/target/
-*.apk
-*.aab
-*.keystore
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+Thumbs.db
+# generated Android/iOS build output, never commit secrets or build junk
+generated-android/
 *.jks
+*.keystore
 .env
 .env.*
-!.env.example
-.DS_Store

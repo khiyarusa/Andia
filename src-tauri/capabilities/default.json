@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "دسترسی پیش‌فرض پنجره‌ی اصلی Andia",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

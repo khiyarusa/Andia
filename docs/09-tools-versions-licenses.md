@@ -19,6 +19,25 @@
 - proptest 1.12.0 — MIT/Apache — تست ویژگی‌محور هسته‌ی Rust و Command Bus.
 - Tauri Updater تا 2.14.1 — امضای به‌روزرسانی اجباری است و به‌روزرسانی بدون امضا هرگز نصب نمی‌شود.
 
+## قفل تأییدشده در ۲۵ دسامبر ۲۰۲۶
+
+نسخه‌های زیر همان روز از رجیستری‌های رسمی (npmjs.com، crates.io، nodejs.org، github.com/rastikerdar/vazirmatn) خوانده و در فایل‌های قفل پروژه ثبت شدند:
+
+- Node.js 26.15.1 — MIT — فقط ابزار بیلد رابط و تست، داخل بسته‌ی دسکتاپ نیست.
+- TypeScript 5.9.3 — Apache-2.0 — بررسی نوع رابط.
+- React 19.3.1 / React DOM 19.3.1 — MIT — مطابق خط ۱۹.۳ سند.
+- Vite 8.4.6 — MIT — تأیید از npm registry؛ بیلد با موتور پیش‌فرض oxc.
+- Vitest 5.1.2 — MIT — تست واحد.
+- Playwright 1.66.1 — Apache-2.0 — تست سرتاسری و اسکرین‌شات طلایی.
+- Monaco 0.58.0 — MIT — فقط با import تنبل و API پایه؛ همه‌ی زبان‌ها بارگذاری نمی‌شود.
+- Tauri 2.13.1 / tauri-build 2.8.1 / @tauri-apps/api 2.13.0 / @tauri-apps/cli 2.13.1 — MIT/Apache-2.0.
+- Rust 1.92.0 — MIT/Apache-2.0 — در `rust-toolchain.toml` قفل است.
+- proptest 1.12.0 — MIT/Apache-2.0 — تست ویژگی‌محور هسته.
+- Vazirmatn v33.003 — OFL-1.1 — فونت فارسی همراه رابط و اپ خروجی.
+- serde 1.0.230 / serde_json 1.0.157 / thiserror 2.0.24 / sha2 0.11.3 — MIT/Apache-2.0.
+
+نسخه‌های اندروید (Kotlin/Gradle/AGP/Compose BOM/Build Tools) هنگام مرحله‌ی ۰۸ و ۰۹ از منبع رسمی بررسی و همان‌جا ثبت می‌شوند؛ تا آن وقت عدد قطعی برایشان ادعا نمی‌شود.
+
 ## قانون قفل نسخه
 
 1. هر نسخه در فایل قفل پروژه (Cargo.lock، package-lock، gradle wrapper و version catalog) ثابت است؛ بیلد شناور ممنوع است.
