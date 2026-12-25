@@ -3,11 +3,16 @@
 //! هسته‌ی Andia. این کتابخانه منبع حقیقت IR، Command Bus، قالب‌ها، کدجن و
 //! ابزارهای بیلد مدیریت‌شده است. رابط فقط فرمان می‌فرستد و نمایش می‌دهد.
 
+pub mod command;
 pub mod fixtures;
 pub mod ir;
 pub mod migrate;
 pub mod validation;
 
+pub use command::{
+    command_catalog, diff_ir, Actor, BusError, Checkpoint, Command, CommandBus, DiffEntry,
+    ExecuteOptions, HistoryResult, LogEntry, PreviewResult, Transaction, TransactionResult,
+};
 pub use ir::{ProjectIr, CURRENT_SCHEMA_VERSION};
 pub use migrate::{migrate_value, parse_and_validate, IrError};
 pub use validation::{validate, validate_json_value, ValidationIssue};
