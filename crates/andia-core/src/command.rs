@@ -1810,6 +1810,19 @@ fn flatten_nodes(ir: &ProjectIr) -> BTreeMap<String, (String, usize, &Node)> {
     out
 }
 
+fn children_of(ir: &ProjectIr, parent_id: &str) -> Vec<String> {
+    fn find(node: &Node, id: &str) -> Option<Vec<String>> {
+        if node.id == id {
+            return Some(node.children.iter().map(|c| c.id.clone()).collect());
+        }
+        node.children.iter().find_map(|c| find(c, id))
+    }
+    ir.pages
+        .iter()
+        .find_map(|p| find(&p.root, parent_id))
+        .unwrap_or_default()
+}
+
 fn parent_map(ir: &ProjectIr) -> BTreeMap<String, (String, usize)> {
     fn walk(node: &Node, out: &mut BTreeMap<String, (String, usize)>) {
         for (i, child) in node.children.iter().enumerate() {
@@ -2089,12 +2102,24 @@ pub fn diff_ir(before: &ProjectIr, after: &ProjectIr) -> Vec<DiffEntry> {
     for (id, (parent, idx)) in &after_parents {
         if let Some((old_parent, old_idx)) = before_parents.get(id) {
             if (old_parent, old_idx) != (parent, idx) && before_nodes.contains_key(id) {
-                out.push(
-                    DiffEntry::new("changed", format!("nodes.{id}.position"), "جابه‌جایی جزء")
-                        .node(id)
-                        .before(format!("{old_parent}#{old_idx}"))
-                        .after(format!("{parent}#{idx}")),
-                );
+                let parent_changed = old_parent != parent;
+                let reorder_only = if !parent_changed {
+                    let mut b = children_of(before, old_parent);
+                    let mut a = children_of(after, parent);
+                    b.sort();
+                    a.sort();
+                    b == a
+                } else {
+                    false
+                };
+                if parent_changed || reorder_only {
+                    out.push(
+                        DiffEntry::new("changed", format!("nodes.{id}.position"), "جابه‌جایی جزء")
+                            .node(id)
+                            .before(format!("{old_parent}#{old_idx}"))
+                            .after(format!("{parent}#{idx}")),
+                    );
+                }
             }
         }
     }

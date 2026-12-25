@@ -242,6 +242,59 @@ test('مسیر کامل خرید در Play: سبد خالی تا ثبت سفار
   await expect(preview.getByText('سبدت هنوز خالی است')).toBeVisible();
 });
 
+test('ایجنت زنده: بنر تخفیف، Diff، چشم و برگشت + BYOK', async ({ page }) => {
+  await settle(page);
+  const preview = page.locator('[data-testid="preview-ir"]');
+  await page.getByTestId('agent-suggestion-0').click();
+  await expect(page.getByTestId('agent-plan')).toBeVisible();
+  await expect(page.getByTestId('agent-stop')).toBeVisible();
+  await expect(page.locator('[data-testid="agent-step"][data-status="done"]')).toHaveCount(2, { timeout: 9000 });
+  await expect(preview.getByText('امروز ۱۰٪ تخفیف روی همه‌ی کالاها')).toBeVisible();
+  await expect(page.getByTestId('agent-plan')).toHaveClass(/agent-plan/);
+  await expect(page.getByTestId('agent-diff')).toBeVisible();
+  await expect(page.getByTestId('agent-eye')).toBeVisible({ timeout: 9000 });
+  await expect(page.getByTestId('agent-eye-shot')).toBeVisible({ timeout: 9000 });
+  await expect(page.getByTestId('agent-eye')).toContainText('درخت UI:');
+  await page.waitForTimeout(200);
+  await expect(page).toHaveScreenshot('agent-action.png', { fullPage: false });
+
+  await page.getByTestId('agent-revert').click();
+  await expect(preview.getByText('امروز ۱۰٪ تخفیف روی همه‌ی کالاها')).toHaveCount(0);
+  await expect(page.getByTestId('undo')).toBeDisabled();
+  await expect(page.getByTestId('agent-messages')).toContainText('برگشت داده شد');
+
+  // BYOK: کلید فقط ماسک‌شده دیده می‌شود
+  await page.getByTestId('agent-key-button').click();
+  await expect(page.getByTestId('key-box')).toContainText('کلید ذخیره نشده');
+  const secret = 'sk-demo-secret-1234567890abcd';
+  await page.getByTestId('key-input').fill(secret);
+  await page.getByTestId('key-save').click();
+  await expect(page.getByTestId('key-status')).toContainText('••••abcd');
+  await expect(page.locator('body')).not.toContainText(secret);
+  await page.getByTestId('key-clear').click();
+  await expect(page.getByTestId('key-status')).toContainText('کلید ذخیره نشده');
+  await page.getByTestId('key-box').getByRole('button', { name: 'بستن' }).click();
+  await expect(page.getByTestId('key-box')).toHaveCount(0);
+});
+
+test('توقف وسط کار ایجنت، دستور مخرب و ورودی آزاد', async ({ page }) => {
+  await settle(page);
+  await page.getByTestId('agent-suggestion-1').click();
+  await expect(page.locator('[data-testid="agent-step"][data-status="done"]')).toHaveCount(1, { timeout: 5000 });
+  await page.getByTestId('agent-stop').click();
+  await expect(page.getByTestId('agent-status')).toContainText('متوقف شد');
+  await expect(page.locator('[data-testid="agent-step"][data-status="stopped"]')).toHaveCount(1);
+  await expect(page.getByTestId('agent-revert')).toBeVisible();
+  await page.getByTestId('agent-revert').click();
+  await expect(page.getByTestId('undo')).toBeDisabled();
+
+  await page.getByTestId('agent-input').fill('همه‌ی کالاها را حذف کن');
+  await page.getByTestId('agent-send').click();
+  await expect(page.getByTestId('agent-messages')).toContainText('حذف و تغییر مخرب را خودم انجام نمی‌دهم');
+  await expect(page.getByTestId('agent-plan')).toHaveCount(0);
+  await expect(page.getByTestId('undo')).toBeDisabled();
+});
+
 test('اسکرین‌شات صفحه‌های فروشگاه: جزئیات، سبد، سفارش و موفقیت', async ({ page }) => {
   await settle(page);
   await play(page);

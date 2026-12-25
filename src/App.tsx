@@ -11,8 +11,9 @@ import { LazyMonaco } from './editor/LazyMonaco';
 import { fa } from './i18n/fa';
 import shopTemplateJson from './generated/shop-template.json';
 import { CommandBus } from './ir/bus';
-import type { Command, Json, ProjectIr } from './ir/types';
+import type { Command, Json, ProjectIr, Transaction } from './ir/types';
 import { BusError } from './ir/types';
+import type { AgentRunResponse } from './components/AgentPanel';
 import {
   PALETTE_ITEMS,
   defaultDropContainer,
@@ -300,6 +301,47 @@ export default function App() {
     addComponentAt(kind, currentPage.id, defaultDropContainer(currentPage), null);
   };
 
+  const runAgentTransaction = (tx: Transaction): AgentRunResponse => {
+    try {
+      const result = bus.applyTransaction(tx, { confirmed: false });
+      syncBus();
+      return { ok: true, result };
+    } catch (e) {
+      if (e instanceof BusError) {
+        const message = e.data.issues?.[0]?.message ?? e.data.message ?? e.data.kind;
+        return { ok: false, error: message };
+      }
+      return { ok: false, error: 'انجام نشد' };
+    }
+  };
+
+  const undoToDepth = (depth: number) => {
+    while (bus.undoDepth > depth) {
+      try {
+        bus.undo('human');
+      } catch {
+        break;
+      }
+    }
+    syncBus();
+  };
+
+  const focusFromAgent = (pageId?: string, nodeId?: string) => {
+    setMode('edit');
+    if (pageId && bus.state.pages.some((p) => p.id === pageId)) {
+      setEditingPageId(pageId);
+    }
+    if (nodeId) {
+      setSelectedNodeId(nodeId);
+      setHighlightIds([nodeId]);
+    }
+  };
+
+  const createAgentCheckpoint = (name: string) => {
+    bus.createCheckpoint(name, true);
+    syncBus();
+  };
+
   const inspectorHandlers = {
     onPropSet: (nodeId: string, key: string, value: Json) => {
       dispatch('تغییر ظاهر جزء', [
@@ -455,6 +497,14 @@ export default function App() {
           onCloseInspector={() => {
             setSelectedNodeId(null);
             setSideTab('agent');
+          }}
+          agent={{
+            ir,
+            undoDepth,
+            onRunTransaction: runAgentTransaction,
+            onUndoToDepth: undoToDepth,
+            onFocus: focusFromAgent,
+            onCheckpoint: createAgentCheckpoint,
           }}
           {...inspectorHandlers}
         />

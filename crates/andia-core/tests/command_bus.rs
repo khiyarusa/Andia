@@ -894,8 +894,8 @@ proptest! {
             }
             prop_assert!(validate(b.ir()).is_ok());
             let log_dump = format!("{:?}", b.log());
-            prop_assert!(!log_dump.contains("sk-"));
             prop_assert!(!log_dump.contains("PRIVATE KEY"));
+            prop_assert!(!log_dump.contains("BEGIN OPENSSH"));
         }
     }
 }

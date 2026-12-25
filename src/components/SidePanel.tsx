@@ -1,7 +1,7 @@
 import { fa } from '../i18n/fa';
 import type { Json, ProjectIr } from '../ir/types';
 import type { BehaviorActionSpec, BehaviorEvent } from '../lib/behavior';
-import { AgentPanel } from './AgentPanel';
+import { AgentPanel, type AgentPanelProps } from './AgentPanel';
 import { Icon } from './Icon';
 import { InspectorPanel } from './InspectorPanel';
 
@@ -21,6 +21,7 @@ export function SidePanel({
   onDuplicate,
   onDelete,
   onSetBehavior,
+  agent,
 }: {
   ir: ProjectIr;
   pageId: string;
@@ -35,6 +36,7 @@ export function SidePanel({
   onDuplicate: (nodeId: string) => void;
   onDelete: (nodeId: string) => void;
   onSetBehavior: (nodeId: string, event: BehaviorEvent, action: BehaviorActionSpec | null) => void;
+  agent: AgentPanelProps;
 }) {
   const page = ir.pages.find((p) => p.id === pageId) ?? ir.pages[0];
   const showInspector = activeTab === 'inspector' && selectedNodeId && page;
@@ -66,7 +68,14 @@ export function SidePanel({
         </button>
       </div>
       <div className="side-panel-body">
-        {showInspector && selectedNodeId ? (
+        <div
+          className="agent-slot"
+          style={{ display: showInspector ? 'none' : 'flex' }}
+          aria-hidden={showInspector ? true : undefined}
+        >
+          <AgentPanel {...agent} />
+        </div>
+        {showInspector && selectedNodeId && (
           <InspectorPanel
             ir={ir}
             page={page}
@@ -80,8 +89,6 @@ export function SidePanel({
             onDelete={onDelete}
             onSetBehavior={onSetBehavior}
           />
-        ) : (
-          <AgentPanel />
         )}
       </div>
     </aside>

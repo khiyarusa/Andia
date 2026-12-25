@@ -680,19 +680,44 @@ export function diffIr(before: ProjectIr, after: ProjectIr): DiffEntry[] {
     ir.pages.forEach((p) => walk(p.root));
     return map;
   };
+  const childrenOf = (ir: ProjectIr, parentId: string): string[] => {
+    let found: string[] | null = null;
+    const walk = (n: Node): string[] | null => {
+      if (n.id === parentId) return n.children.map((c) => c.id);
+      for (const c of n.children) {
+        const r = walk(c);
+        if (r) return r;
+      }
+      return null;
+    };
+    for (const p of ir.pages) {
+      const r = walk(p.root);
+      if (r) return r;
+    }
+    return found ?? [];
+  };
   const bPos = positionMap(before);
   const aPos = positionMap(after);
   for (const [id, pos] of aPos) {
     const oldPos = bPos.get(id);
     if (oldPos && (oldPos.parent !== pos.parent || oldPos.index !== pos.index) && bNodes.has(id)) {
-      push({
-        kind: 'changed',
-        path: `nodes.${id}.position`,
-        title: 'جابه‌جایی جزء',
-        nodeId: id,
-        before: `${oldPos.parent}#${oldPos.index}`,
-        after: `${pos.parent}#${pos.index}`,
-      });
+      const parentChanged = oldPos.parent !== pos.parent;
+      let reorderOnly = false;
+      if (!parentChanged) {
+        const b = childrenOf(before, oldPos.parent).slice().sort();
+        const a = childrenOf(after, pos.parent).slice().sort();
+        reorderOnly = b.length === a.length && b.every((v, i) => v === a[i]);
+      }
+      if (parentChanged || reorderOnly) {
+        push({
+          kind: 'changed',
+          path: `nodes.${id}.position`,
+          title: 'جابه‌جایی جزء',
+          nodeId: id,
+          before: `${oldPos.parent}#${oldPos.index}`,
+          after: `${pos.parent}#${pos.index}`,
+        });
+      }
     }
   }
 

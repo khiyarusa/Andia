@@ -35,6 +35,7 @@
 - proptest 1.12.0 — MIT/Apache-2.0 — تست ویژگی‌محور هسته.
 - Vazirmatn v33.003 — OFL-1.1 — فونت فارسی همراه رابط و اپ خروجی.
 - serde 1.0.230 / serde_json 1.0.157 / thiserror 2.0.24 / sha2 0.11.3 — MIT/Apache-2.0.
+- modern-screenshot 4.7.0 — MIT — تأیید از npm registry؛ فقط تنبل‌بارگذاری برای عکس چشم ایجنت.
 
 نسخه‌های اندروید (Kotlin/Gradle/AGP/Compose BOM/Build Tools) هنگام مرحله‌ی ۰۸ و ۰۹ از منبع رسمی بررسی و همان‌جا ثبت می‌شوند؛ تا آن وقت عدد قطعی برایشان ادعا نمی‌شود.
 

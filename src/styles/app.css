@@ -854,6 +854,11 @@
   display: flex;
   flex-direction: column;
 }
+.agent-slot {
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
 
 .panel-head {
   display: flex;
