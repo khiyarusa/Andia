@@ -1,0 +1,34 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  docs:
+    name: docs (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify documentation set
+        shell: bash
+        run: |
+          set -e
+          test -f README.md
+          test -f AGENTS.md
+          test -f MASTER-PROMPT.md
+          test -f PROGRESS.md
+          docs=$(ls docs/[0-9][0-9]-*.md | wc -l)
+          stages=$(ls docs/stages/stage-*.md | wc -l)
+          skills=$(ls skills/*/SKILL.md | wc -l)
+          echo "docs=$docs stages=$stages skills=$skills"
+          test "$docs" -eq 16
+          test "$stages" -eq 60
+          test "$skills" -eq 14
+          grep -q "Andia" README.md
+          grep -q "هیچ انتشار" AGENTS.md
+          grep -q "هزاران" MASTER-PROMPT.md
+          for f in docs/stages/stage-*.md; do grep -q "معیار قبول" "$f"; done
+          echo "documentation set OK"
