@@ -1209,7 +1209,7 @@ fn app_state_kt(ctx: &Ctx) -> String {
     out.push_str(
         "    fun navigate(pageId: String) {\n        backStack.add(currentPageId)\n        currentPageId = pageId\n        formErrors.clear()\n    }\n\n    fun goBack() {\n        currentPageId = backStack.removeLastOrNull() ?: startPageId\n        formErrors.clear()\n    }\n\n",
     );
-    out.push_str("    val formErrors = mutableStateMapOf<String, String>()\n    var toast by mutableStateOf<String?>(null)\n\n    fun clearError(fieldId: String) {\n        formErrors.remove(fieldId)\n    }\n\n    fun reportError(fieldId: String, message: String) {\n        if (!formErrors.containsKey(fieldId)) formErrors[fieldId] = message\n    }\n\n    fun showToast(message: String) {\n        if (message.isNotBlank()) toast = message\n    }\n\n");
+    out.push_str("    val formErrors = mutableStateMapOf<String, String>()\n    var toastRes by mutableStateOf<Int?>(null)\n\n    fun clearError(fieldId: String) {\n        formErrors.remove(fieldId)\n    }\n\n    fun reportError(fieldId: String, message: String) {\n        if (!formErrors.containsKey(fieldId)) formErrors[fieldId] = message\n    }\n\n    fun showToast(resId: Int) {\n        if (resId != 0) toastRes = resId\n    }\n\n");
     let product = product_table(ctx);
     for st in &ctx.ir.logic.app_state {
         let name = ctx.state_ident(&st.name);
@@ -1268,7 +1268,7 @@ fn app_state_kt(ctx: &Ctx) -> String {
         }
         let toast_key = toast_key_for_wf(ctx, wf);
         if toast_key.is_some() {
-            params.push("toastText: String = \"\"".into());
+            params.push("toastRes: Int = 0".into());
         }
         let _ = writeln!(out, "    fun {method}({}) {{", params.join(", "));
         for step in &wf.steps {
@@ -1506,24 +1506,16 @@ fn workflow_step_line(
                 lines.push_str("        clearCart()\n");
             }
             if toast_key.is_some() {
-                lines.push_str("        showToast(toastText)\n");
+                lines.push_str("        showToast(toastRes)\n");
             }
             lines
         }
         "toast" => {
             let key = s("messageKey").unwrap_or_default();
             if toast_key == Some(key.as_str()) {
-                "        showToast(toastText)\n".into()
+                "        showToast(toastRes)\n".into()
             } else {
-                let literal = ctx
-                    .ir
-                    .i18n
-                    .strings
-                    .get(&ctx.ir.i18n.default_locale)
-                    .and_then(|m| m.get(&key))
-                    .cloned()
-                    .unwrap_or(key.clone());
-                format!("        showToast({})\n", kt_string(&literal))
+                format!("        showToast({})\n", ctx.res(&key))
             }
         }
         "workflow.call" => {
@@ -1535,7 +1527,7 @@ fn workflow_step_line(
                     args.push("item".to_string());
                 }
                 if toast_key_for_wf(ctx, wf).is_some() {
-                    args.push("toastText".into());
+                    args.push("toastRes".into());
                 }
                 format!("        {method}({})\n", args.join(", "))
             } else {
@@ -2048,12 +2040,13 @@ fun CartSection(
 
 @Composable
 fun BoxScope.ToastHost(state: AppState) {
-    val toast = state.toast
-    if (toast != null) {
-        LaunchedEffect(toast) {
+    val toastRes = state.toastRes
+    if (toastRes != null) {
+        LaunchedEffect(toastRes) {
             delay(2600)
-            state.toast = null
+            state.toastRes = null
         }
+        val toast = stringResource(toastRes)
         val colors = LocalAndiaPalette.current
         Text(
             text = toast,
@@ -2129,15 +2122,7 @@ fn wf_call(ctx: &Ctx, wf_id: &str, env: &Env) -> String {
         args.push(env.row_var.clone().unwrap_or_else(|| "item".into()));
     }
     if let Some(key) = toast_key_for_wf(ctx, wf) {
-        let literal = ctx
-            .ir
-            .i18n
-            .strings
-            .get(&ctx.ir.i18n.default_locale)
-            .and_then(|m| m.get(&key))
-            .cloned()
-            .unwrap_or_else(|| key.clone());
-        args.push(kt_string(&literal));
+        args.push(ctx.res(&key));
     }
     format!("state.{}({})", wf_method_name(wf), args.join(", "))
 }
