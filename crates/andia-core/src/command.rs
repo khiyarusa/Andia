@@ -79,6 +79,12 @@ pub enum Command {
         node_id: String,
         key: String,
     },
+    BehaviorSet {
+        page_id: String,
+        node_id: String,
+        event: String,
+        action: Option<BehaviorAction>,
+    },
     TextSet {
         key: String,
         value: String,
@@ -96,6 +102,25 @@ pub enum Command {
         name_fa: Option<String>,
         name_en: Option<String>,
         version_name: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum BehaviorAction {
+    Navigate {
+        page_id: String,
+    },
+    AddToCart {
+        #[serde(default)]
+        product_id: Option<String>,
+    },
+    OpenProduct {
+        page_id: String,
     },
 }
 
@@ -1147,6 +1172,162 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
             }
             Ok(())
         }
+        Command::BehaviorSet {
+            page_id,
+            node_id,
+            event,
+            action,
+        } => {
+            if !matches!(event.as_str(), "tap" | "rowTap") {
+                return Err(err("event.unknown", "رویداد پشتیبانی نمی‌شود"));
+            }
+            let page_idx = ir
+                .pages
+                .iter()
+                .position(|p| &p.id == page_id)
+                .ok_or_else(|| err("page.notFound", format!("صفحه‌ی «{page_id}» پیدا نشد")))?;
+            let node = find_node(&ir.pages[page_idx].root, node_id)
+                .ok_or_else(|| err("node.notFound", format!("جزء «{node_id}» پیدا نشد")))?
+                .clone();
+            if event == "rowTap" && !matches!(node.kind.as_str(), "List" | "Grid") {
+                return Err(err(
+                    "event.rowTapKind",
+                    "رویداد rowTap فقط روی فهرست یا گرید مجاز است",
+                ));
+            }
+            if (node.kind == "List" || node.kind == "Grid") && event == "tap" {
+                return Err(err(
+                    "event.tapKind",
+                    "برای فهرست و گرید از رفتار ردیف استفاده کن",
+                ));
+            }
+            let old_wf_id = node.events.get(event).cloned();
+            let mut removed_old = false;
+            let new_wf_id = match action {
+                None => {
+                    if let Some(page) = ir.pages.get_mut(page_idx) {
+                        if let Some(n) = find_node_mut(&mut page.root, node_id) {
+                            n.events.remove(event);
+                        }
+                    }
+                    None
+                }
+                Some(action) => {
+                    let (title, steps) = match action {
+                        BehaviorAction::Navigate { page_id: target } => {
+                            let title = ir
+                                .pages
+                                .iter()
+                                .find(|p| &p.id == target)
+                                .map(|p| format!("رفتن به صفحه‌ی «{}»", p.title))
+                                .ok_or_else(|| {
+                                    err("behavior.pageBroken", "صفحه‌ی مقصد رفتار پیدا نشد")
+                                })?;
+                            (
+                                title,
+                                vec![WorkflowStep {
+                                    op: "navigate".into(),
+                                    params: BTreeMap::from([("pageId".into(), json!(target))]),
+                                }],
+                            )
+                        }
+                        BehaviorAction::AddToCart { product_id } => {
+                            let mut params = BTreeMap::new();
+                            if let Some(pid) = product_id {
+                                params.insert("productId".into(), json!(pid));
+                            }
+                            (
+                                "افزودن به سبد".to_string(),
+                                vec![WorkflowStep {
+                                    op: "cart.add".into(),
+                                    params,
+                                }],
+                            )
+                        }
+                        BehaviorAction::OpenProduct { page_id: target } => {
+                            let title = ir
+                                .pages
+                                .iter()
+                                .find(|p| &p.id == target)
+                                .map(|p| format!("انتخاب کالا و رفتن به «{}»", p.title))
+                                .ok_or_else(|| {
+                                    err("behavior.pageBroken", "صفحه‌ی مقصد رفتار پیدا نشد")
+                                })?;
+                            (
+                                title,
+                                vec![
+                                    WorkflowStep {
+                                        op: "selectProduct".into(),
+                                        params: BTreeMap::from([(
+                                            "productId".into(),
+                                            json!("$row"),
+                                        )]),
+                                    },
+                                    WorkflowStep {
+                                        op: "navigate".into(),
+                                        params: BTreeMap::from([("pageId".into(), json!(target))]),
+                                    },
+                                ],
+                            )
+                        }
+                    };
+                    let reusable = old_wf_id.as_ref().is_some_and(|id| {
+                        ir.logic.workflows.iter().any(|w| {
+                            &w.id == id
+                                && w.source_id.as_deref() == Some(node_id.as_str())
+                                && w.trigger == *event
+                        })
+                    });
+                    let wf_id = if reusable {
+                        old_wf_id.clone().unwrap_or_default()
+                    } else {
+                        let base = format!("wf_{node_id}_{}", event.to_lowercase());
+                        let existing: BTreeSet<String> =
+                            ir.logic.workflows.iter().map(|w| w.id.clone()).collect();
+                        let mut candidate = base.clone();
+                        let mut n = 2;
+                        while existing.contains(&candidate) {
+                            candidate = format!("{base}{n}");
+                            n += 1;
+                        }
+                        candidate
+                    };
+                    if reusable {
+                        if let Some(wf) = ir.logic.workflows.iter_mut().find(|w| w.id == wf_id) {
+                            wf.title = title;
+                            wf.steps = steps;
+                        }
+                    } else {
+                        ir.logic.workflows.push(Workflow {
+                            id: wf_id.clone(),
+                            title,
+                            trigger: event.clone(),
+                            source_id: Some(node_id.clone()),
+                            steps,
+                        });
+                        if old_wf_id.is_some() {
+                            removed_old = true;
+                        }
+                    }
+                    if let Some(page) = ir.pages.get_mut(page_idx) {
+                        if let Some(n) = find_node_mut(&mut page.root, node_id) {
+                            n.events.insert(event.clone(), wf_id.clone());
+                        }
+                    }
+                    Some(wf_id)
+                }
+            };
+            if let Some(old) = old_wf_id {
+                if removed_old || new_wf_id.as_deref() != Some(old.as_str()) {
+                    let still_used = all_nodes_ref_workflow(ir, &old, node_id, event);
+                    if !still_used {
+                        ir.logic.workflows.retain(|w| w.id != old);
+                        strip_workflow_refs(ir, &old);
+                    }
+                }
+            }
+            Ok(())
+        }
         Command::TextSet { key, value, locale } => {
             if key.trim().is_empty() {
                 return Err(err("text.emptyKey", "کلید متن خالی است"));
@@ -1238,6 +1419,42 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
             }
             Ok(())
         }
+    }
+}
+
+fn all_nodes_ref_workflow(
+    ir: &ProjectIr,
+    wf_id: &str,
+    exclude_node: &str,
+    exclude_event: &str,
+) -> bool {
+    fn walk(node: &Node, wf_id: &str, exclude_node: &str, exclude_event: &str) -> bool {
+        for (ev, v) in &node.events {
+            if node.id == exclude_node && ev == exclude_event {
+                continue;
+            }
+            if v == wf_id {
+                return true;
+            }
+        }
+        node.children
+            .iter()
+            .any(|c| walk(c, wf_id, exclude_node, exclude_event))
+    }
+    ir.pages
+        .iter()
+        .any(|p| walk(&p.root, wf_id, exclude_node, exclude_event))
+}
+
+fn strip_workflow_refs(ir: &mut ProjectIr, wf_id: &str) {
+    fn strip(node: &mut Node, wf_id: &str) {
+        node.events.retain(|_, v| v != wf_id);
+        for c in &mut node.children {
+            strip(c, wf_id);
+        }
+    }
+    for page in &mut ir.pages {
+        strip(&mut page.root, wf_id);
     }
 }
 
@@ -2069,6 +2286,7 @@ pub fn command_catalog() -> Vec<&'static str> {
         "component.duplicate",
         "component.prop.set",
         "component.prop.remove",
+        "component.behavior.set",
         "text.set",
         "theme.token.set",
         "theme.mode.set",

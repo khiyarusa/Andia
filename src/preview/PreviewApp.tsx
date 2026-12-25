@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, DragEvent, MouseEvent, ReactNode } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { translateKey } from '../ir/bus';
 import type { Json, Node, Page, ProjectIr } from '../ir/types';
+import { findNode, findParent, isContainerKind } from '../lib/componentFactory';
 import {
   cartTotal,
   createPreviewState,
@@ -20,6 +21,16 @@ import './preview-ir.css';
 
 export type PreviewScenario = 'normal' | 'empty' | 'loading' | 'error';
 
+export type DropPayload =
+  | { type: 'palette'; component: string }
+  | { type: 'move'; nodeId: string; pageId: string };
+
+export interface DropTarget {
+  pageId: string;
+  parentId: string;
+  index: number;
+}
+
 export interface PreviewAppProps {
   ir: ProjectIr;
   mode: 'edit' | 'play';
@@ -31,6 +42,8 @@ export interface PreviewAppProps {
   selectedNodeId: string | null;
   onSelectNode: (pageId: string, nodeId: string | null) => void;
   highlightIds?: string[];
+  onDropComponent?: (payload: DropPayload, target: DropTarget) => void;
+  onQuickAdd?: (kind: 'Text' | 'Button') => void;
 }
 
 interface RenderCtx {
@@ -44,6 +57,7 @@ interface RenderCtx {
   onScenarioChange: (s: PreviewScenario) => void;
   onSelectNode: (pageId: string, nodeId: string | null) => void;
   setState: (updater: (s: PreviewState) => PreviewState) => void;
+  dropTarget: { parentId: string; index: number } | null;
 }
 
 const ALIGN: Record<string, CSSProperties['alignItems']> = {
@@ -156,6 +170,7 @@ function nodeClass(node: Node, ctx: RenderCtx, base: string): string {
   const classes = ['pvc-node', base];
   if (ctx.selectedNodeId === node.id) classes.push('pv-selected');
   if (ctx.highlightIds.has(node.id)) classes.push('pv-highlight');
+  if (ctx.dropTarget?.parentId === node.id) classes.push('pv-drop-target');
   return classes.join(' ');
 }
 
@@ -197,6 +212,7 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
           style={containerStyle(node)}
           data-pnode={node.id}
           data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          data-drop-index={ctx.dropTarget?.parentId === node.id ? ctx.dropTarget.index : undefined}
           onClick={commonClick}
         >
           {node.children.map((child) => (
@@ -214,6 +230,7 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
           style={containerStyle(node)}
           data-pnode={node.id}
           data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          data-drop-index={ctx.dropTarget?.parentId === node.id ? ctx.dropTarget.index : undefined}
           onClick={commonClick}
         >
           {titleKey && <strong className="pvc-card-title">{tr(ctx.ir, titleKey, titleKey)}</strong>}
@@ -247,6 +264,7 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
           className={nodeClass(node, ctx, 'pvc-form')}
           style={containerStyle(node)}
           data-pnode={node.id}
+          data-drop-index={ctx.dropTarget?.parentId === node.id ? ctx.dropTarget.index : undefined}
           onClick={(e) => {
             if (editable) selectNode(ctx, e, node.id);
           }}
@@ -800,10 +818,13 @@ export function PreviewApp({
   selectedNodeId,
   onSelectNode,
   highlightIds = [],
+  onDropComponent,
+  onQuickAdd,
 }: PreviewAppProps) {
   const [session, setSession] = useState<PreviewState>(() =>
     createPreviewState(ir, mode === 'edit' ? editingPageId : undefined),
   );
+  const [dropTarget, setDropTarget] = useState<{ parentId: string; index: number } | null>(null);
   const prevMode = useRef(mode);
   const prevPageId = useRef(editingPageId ?? ir.app.startPageId);
 
@@ -856,7 +877,89 @@ export function PreviewApp({
     onScenarioChange,
     onSelectNode,
     setState: setSession,
+    dropTarget,
   };
+
+  const hasDragPayload = (e: DragEvent) => {
+    const types = Array.from(e.dataTransfer.types ?? []);
+    return types.includes('application/x-andia-component') || types.includes('application/x-andia-move');
+  };
+
+  const computeDrop = (e: DragEvent): DropTarget | null => {
+    const targetEl = (e.target as HTMLElement | null)?.closest?.('[data-pnode]') as HTMLElement | null;
+    if (!targetEl) return null;
+    if (targetEl.closest('.pvc-list-row')) return null;
+    let node = findNode(page.root, targetEl.dataset.pnode ?? '');
+    if (!node) return null;
+    let parent = findParent(page.root, node.id);
+    while (node && !isContainerKind(node.type)) {
+      node = parent;
+      parent = node ? findParent(page.root, node.id) : null;
+    }
+    if (!node || ['List', 'Grid'].includes(node.type)) return null;
+    const containerEl = document.querySelector<HTMLElement>(
+      `[data-page="${page.id}"] [data-pnode="${node.id}"]`,
+    );
+    if (!containerEl) return null;
+    if (['List', 'Grid'].includes(node.type)) return null;
+    const childEls = Array.from(containerEl.querySelectorAll<HTMLElement>(':scope > [data-pnode]'));
+    const rtl = getComputedStyle(containerEl).direction === 'rtl';
+    const horizontal = node.type === 'Row';
+    let index = childEls.length;
+    for (let i = 0; i < childEls.length; i += 1) {
+      const rect = childEls[i].getBoundingClientRect();
+      if (horizontal) {
+        const mid = rect.left + rect.width / 2;
+        if (rtl ? e.clientX > mid : e.clientX < mid) {
+          index = i;
+          break;
+        }
+      } else {
+        const mid = rect.top + rect.height / 2;
+        if (e.clientY < mid) {
+          index = i;
+          break;
+        }
+      }
+    }
+    return { pageId: page.id, parentId: node.id, index };
+  };
+
+  const onPageDragOver = (e: DragEvent) => {
+    if (mode !== 'edit' || !onDropComponent || !hasDragPayload(e)) return;
+    e.preventDefault();
+    const target = computeDrop(e);
+    if (!target) {
+      if (dropTarget) setDropTarget(null);
+      return;
+    }
+    if (!dropTarget || dropTarget.parentId !== target.parentId || dropTarget.index !== target.index) {
+      setDropTarget({ parentId: target.parentId, index: target.index });
+    }
+  };
+
+  const onPageDrop = (e: DragEvent) => {
+    if (mode !== 'edit' || !onDropComponent) return;
+    e.preventDefault();
+    const target = computeDrop(e);
+    const source = e.dataTransfer.getData('application/x-andia-component');
+    const move = e.dataTransfer.getData('application/x-andia-move');
+    setDropTarget(null);
+    if (!target) return;
+    if (source) {
+      onDropComponent({ type: 'palette', component: source }, target);
+    } else if (move) {
+      try {
+        const payload = JSON.parse(move) as { nodeId: string; pageId: string };
+        onDropComponent({ type: 'move', ...payload }, target);
+      } catch {
+        /* payload خراب نادیده گرفته می‌شود */
+      }
+    }
+  };
+
+  const contentChildren = page.root.children.filter((c) => c.type !== 'TopBar' && c.type !== 'BottomNav');
+  const isEmptyPage = contentChildren.length === 0 && page.root.type !== 'List' && page.root.type !== 'Grid';
 
   const style = {
     ...irPreviewStyle(ir, previewTheme),
@@ -874,8 +977,30 @@ export function PreviewApp({
       onClick={() => {
         if (mode === 'edit') onSelectNode(page.id, null);
       }}
+      onDragOver={onPageDragOver}
+      onDrop={onPageDrop}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDropTarget(null);
+      }}
     >
       <NodeView node={page.root} ctx={ctx} />
+      {mode === 'edit' && isEmptyPage && (
+        <div className="pv-empty-guide" data-testid="empty-page-guide" onClick={(e) => e.stopPropagation()}>
+          <span className="pv-empty-icon">
+            <Icon name="plus" size={22} />
+          </span>
+          <strong>این صفحه هنوز خالی است</strong>
+          <p>از پالت یک جزء بکش اینجا یا با یک کلیک شروع کن.</p>
+          <div className="pv-empty-actions">
+            <button type="button" className="pvc-btn pvc-btn-primary" onClick={() => onQuickAdd?.('Text')}>
+              افزودن متن
+            </button>
+            <button type="button" className="pvc-btn pvc-btn-secondary" onClick={() => onQuickAdd?.('Button')}>
+              افزودن دکمه
+            </button>
+          </div>
+        </div>
+      )}
       {session.toast && (
         <div className="pvc-toast" role="status" data-testid="preview-toast">
           {session.toast}

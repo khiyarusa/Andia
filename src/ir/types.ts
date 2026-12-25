@@ -184,6 +184,13 @@ export type Command =
   | { type: 'componentDuplicate'; pageId: string; nodeId: string }
   | { type: 'componentPropSet'; pageId: string; nodeId: string; key: string; value: Json }
   | { type: 'componentPropRemove'; pageId: string; nodeId: string; key: string }
+  | {
+      type: 'behaviorSet';
+      pageId: string;
+      nodeId: string;
+      event: string;
+      action: BehaviorAction | null;
+    }
   | { type: 'textSet'; key: string; value: string; locale?: string | null }
   | { type: 'themeTokenSet'; token: string; value: string; mode?: string | null }
   | { type: 'themeModeSet'; mode: string }
@@ -193,6 +200,11 @@ export type Command =
       nameEn?: string | null;
       versionName?: string | null;
     };
+
+export type BehaviorAction =
+  | { type: 'navigate'; pageId: string }
+  | { type: 'addToCart'; productId?: string | null }
+  | { type: 'openProduct'; pageId: string };
 
 export interface Transaction {
   id?: string | null;

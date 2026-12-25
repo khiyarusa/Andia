@@ -149,6 +149,30 @@ describe('رندر زنده‌ی IR در قاب گوشی', () => {
     expect(screen.queryByText('زعفران سرگل')).not.toBeInTheDocument();
     expect(screen.getByText('کالایی برای نمایش نیست')).toBeInTheDocument();
   });
+
+  it('صفحه‌ی خالی راهنمای قدم بعدی و افزودن سریع دارد', async () => {
+    const user = userEvent.setup();
+    const empty = JSON.parse(JSON.stringify(demo)) as ProjectIr;
+    empty.pages[0].root.children = [];
+    const onQuickAdd = vi.fn();
+    render(
+      <PreviewApp
+        ir={empty}
+        mode="edit"
+        previewTheme="light"
+        largeFont={false}
+        scenario="normal"
+        onScenarioChange={vi.fn()}
+        selectedNodeId={null}
+        onSelectNode={vi.fn()}
+        onQuickAdd={onQuickAdd}
+      />,
+    );
+    const guide = screen.getByTestId('empty-page-guide');
+    expect(guide).toHaveTextContent('این صفحه هنوز خالی است');
+    await user.click(within(guide).getByRole('button', { name: 'افزودن متن' }));
+    expect(onQuickAdd).toHaveBeenCalledWith('Text');
+  });
 });
 
 describe('قالب‌بندی و ارقام فارسی', () => {

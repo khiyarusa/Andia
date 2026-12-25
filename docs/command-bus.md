@@ -11,7 +11,7 @@
 ## فرمان‌های برش اول
 
 - صفحه: `pageCreate`، `pageDelete`، `pageRename`، `pageReorder`
-- جزء: `componentAdd`، `componentRemove`، `componentMove`، `componentDuplicate`، `componentPropSet`، `componentPropRemove`
+- جزء: `componentAdd`، `componentRemove`، `componentMove`، `componentDuplicate`، `componentPropSet`، `componentPropRemove`، `behaviorSet` (رفتار لمسی/ردیفی از میان رفتن به صفحه، افزودن به سبد و انتخاب کالا و رفتن به صفحه؛ ورک‌فلو‌ی منبع‌دار را می‌سازد، به‌روز می‌کند یا پاک می‌کند)
 - متن و تم و برنامه: `textSet`، `themeTokenSet`، `themeModeSet`، `appSettingsSet`
 
 ## قرارداد اجرایی
@@ -25,4 +25,4 @@
 
 ## تست‌ها
 
-- `crates/andia-core/tests/command_bus.rs`: ۱۲ تست قرارداد (اتمیک بودن، رول‌بک، تأیید حذف، چک‌پوینت خودکار، Undo/Redo، undoUntil، Diff، امنیت راز و…) و ۲ ویژگی proptest با ۵۱۲ حالت توالی تراکنش/خطا.
+- `crates/andia-core/tests/command_bus.rs`: ۱۳ تست قرارداد (اتمیک بودن، رول‌بک، تأیید حذف، چک‌پوینت خودکار، Undo/Redo، undoUntil، Diff، رفتار جزء، امنیت راز و…) و ۲ ویژگی proptest با ۵۱۲ حالت توالی تراکنش/خطا.

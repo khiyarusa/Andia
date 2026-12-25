@@ -1,0 +1,249 @@
+import type { Command, Json, Node, Page, ProjectIr } from '../ir/types';
+
+export type PaletteKind = 'Text' | 'Button' | 'Card' | 'Banner' | 'Image' | 'Spacer' | 'Divider';
+
+export interface PaletteItem {
+  kind: PaletteKind;
+  label: string;
+  icon: string;
+}
+
+export const PALETTE_ITEMS: PaletteItem[] = [
+  { kind: 'Text', label: 'متن', icon: 'text' },
+  { kind: 'Button', label: 'دکمه', icon: 'button' },
+  { kind: 'Card', label: 'کارت', icon: 'card' },
+  { kind: 'Banner', label: 'اعلان', icon: 'sparkles' },
+  { kind: 'Image', label: 'تصویر', icon: 'image' },
+  { kind: 'Spacer', label: 'فاصله', icon: 'safeArea' },
+  { kind: 'Divider', label: 'خط', icon: 'minus' },
+];
+
+export const KIND_LABELS: Record<string, string> = {
+  Column: 'ستون',
+  Row: 'ردیف',
+  Box: 'جعبه',
+  Card: 'کارت',
+  Text: 'متن',
+  Button: 'دکمه',
+  TextField: 'ورودی متن',
+  Select: 'انتخاب‌گر',
+  Image: 'تصویر',
+  List: 'فهرست',
+  Grid: 'گرید',
+  Badge: 'نشان',
+  Divider: 'جداکننده',
+  Spacer: 'فاصله',
+  TopBar: 'نوار بالا',
+  BottomNav: 'ناوبری پایین',
+  Form: 'فرم',
+  Banner: 'اعلان',
+  Cart: 'سبد خرید',
+};
+
+export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid'];
+
+export function allNodes(ir: ProjectIr): Map<string, Node> {
+  const map = new Map<string, Node>();
+  const walk = (n: Node) => {
+    map.set(n.id, n);
+    n.children.forEach(walk);
+  };
+  ir.pages.forEach((p) => walk(p.root));
+  return map;
+}
+
+export function findNode(root: Node, id: string): Node | null {
+  if (root.id === id) return root;
+  for (const c of root.children) {
+    const f = findNode(c, id);
+    if (f) return f;
+  }
+  return null;
+}
+
+export function findParent(root: Node, id: string): Node | null {
+  for (const c of root.children) {
+    if (c.id === id) return root;
+    const f = findParent(c, id);
+    if (f) return f;
+  }
+  return null;
+}
+
+export function isContainerKind(kind: string): boolean {
+  return CONTAINER_KINDS.includes(kind);
+}
+
+export function findPageOfNode(ir: ProjectIr, nodeId: string): Page | null {
+  for (const p of ir.pages) {
+    if (findNode(p.root, nodeId)) return p;
+  }
+  return null;
+}
+
+export function defaultDropContainer(page: Page): string {
+  const findScrollable = (n: Node): string | null => {
+    if (n.type === 'Column' && n.props.scroll === true) return n.id;
+    for (const c of n.children) {
+      const found = findScrollable(c);
+      if (found) return found;
+    }
+    return null;
+  };
+  return findScrollable(page.root) ?? page.root.id;
+}
+
+function nextNodeId(ir: ProjectIr, kind: PaletteKind): string {
+  const ids = setOfNodeIds(ir);
+  const base = `cmp_${kind.toLowerCase()}`;
+  let n = 1;
+  while (ids.has(`${base}_${n}`)) n += 1;
+  return `${base}_${n}`;
+}
+
+function setOfNodeIds(ir: ProjectIr): Set<string> {
+  return new Set(allNodes(ir).keys());
+}
+
+function nextTextKey(ir: ProjectIr, base: string): string {
+  const map = ir.i18n.strings[ir.i18n.defaultLocale] ?? {};
+  let n = 1;
+  while (Object.prototype.hasOwnProperty.call(map, `${base}_${n}`)) n += 1;
+  return `${base}_${n}`;
+}
+
+export function planAddComponent(
+  ir: ProjectIr,
+  kind: PaletteKind,
+  pageId: string,
+  parentId: string,
+  index?: number | null,
+): { commands: Command[]; nodeId: string; title: string } | { error: string } {
+  const page = ir.pages.find((p) => p.id === pageId);
+  if (!page) return { error: 'صفحه‌ی مقصد پیدا نشد' };
+  const parent = findNode(page.root, parentId);
+  if (!parent) return { error: 'ظرف مقصد پیدا نشد' };
+  if (!isContainerKind(parent.type)) return { error: 'فقط داخل ستون، ردیف، جعبه، کارت یا فرم می‌شود جزء گذاشت' };
+  if (['List', 'Grid'].includes(parent.type) && parent.children.length > 0) {
+    return { error: 'فهرست و گرید فقط یک قالب ردیف می‌پذیرند' };
+  }
+
+  const nodeId = nextNodeId(ir, kind);
+  const commands: Command[] = [];
+  let node: Node;
+  const label = PALETTE_ITEMS.find((i) => i.kind === kind)?.label ?? 'جزء';
+
+  switch (kind) {
+    case 'Text': {
+      const key = nextTextKey(ir, 'new_text');
+      const props: Record<string, Json> = {
+        textKey: key,
+        fontSize: 'md',
+        weight: 'regular',
+        color: 'ink',
+      };
+      commands.push({ type: 'textSet', key, value: 'متن تازه' });
+      node = { id: nodeId, type: 'Text', name: 'متن تازه', props, children: [], events: {} };
+      break;
+    }
+    case 'Button': {
+      const key = nextTextKey(ir, 'new_button');
+      commands.push({ type: 'textSet', key, value: 'دکمه‌ی تازه' });
+      node = {
+        id: nodeId,
+        type: 'Button',
+        name: 'دکمه‌ی تازه',
+        props: { labelKey: key, style: 'primary' },
+        children: [],
+        events: {},
+      };
+      break;
+    }
+    case 'Card': {
+      const key = nextTextKey(ir, 'new_card');
+      commands.push({ type: 'textSet', key, value: 'کارت تازه' });
+      node = {
+        id: nodeId,
+        type: 'Card',
+        name: 'کارت تازه',
+        props: { padding: 'md', gap: 'sm' },
+        children: [
+          {
+            id: `${nodeId}_title`,
+            type: 'Text',
+            name: 'عنوان کارت',
+            props: { textKey: key, fontSize: 'md', weight: 'semibold', color: 'ink' },
+            children: [],
+            events: {},
+          },
+        ],
+        events: {},
+      };
+      break;
+    }
+    case 'Banner': {
+      const key = nextTextKey(ir, 'new_banner');
+      commands.push({ type: 'textSet', key, value: 'پیام تازه' });
+      node = {
+        id: nodeId,
+        type: 'Banner',
+        name: 'اعلان تازه',
+        props: { textKey: key, tone: 'info' },
+        children: [],
+        events: {},
+      };
+      break;
+    }
+    case 'Image': {
+      const asset = ir.assets.find((a) => a.kind === 'image');
+      if (!asset) return { error: 'اول یک تصویر به پروژه اضافه کن' };
+      const key = nextTextKey(ir, 'new_image_alt');
+      commands.push({ type: 'textSet', key, value: 'تصویر تازه' });
+      node = {
+        id: nodeId,
+        type: 'Image',
+        name: 'تصویر تازه',
+        props: { assetId: asset.id, altKey: key, aspect: 1, radius: 'md' },
+        children: [],
+        events: {},
+      };
+      break;
+    }
+    case 'Spacer':
+      node = { id: nodeId, type: 'Spacer', name: 'فاصله', props: { size: 'md' }, children: [], events: {} };
+      break;
+    case 'Divider':
+      node = {
+        id: nodeId,
+        type: 'Divider',
+        name: 'جداکننده',
+        props: { color: 'outline', thickness: 1 },
+        children: [],
+        events: {},
+      };
+      break;
+  }
+
+  commands.push({
+    type: 'componentAdd',
+    pageId,
+    parentId,
+    index: index ?? parent.children.length,
+    node,
+  });
+  return { commands, nodeId, title: `افزودن ${label} به «${parent.name ?? KIND_LABELS[parent.type] ?? parent.type}»` };
+}
+
+export function cloneSuffixCandidates(nodeId: string): string[] {
+  return [`${nodeId}_copy`, `${nodeId}_copy2`, `${nodeId}_copy3`, `${nodeId}_copy4`];
+}
+
+export function nextCloneId(ir: ProjectIr, nodeId: string): string {
+  const ids = setOfNodeIds(ir);
+  for (const c of cloneSuffixCandidates(nodeId)) {
+    if (!ids.has(c)) return c;
+  }
+  let n = 5;
+  while (ids.has(`${nodeId}_copy${n}`)) n += 1;
+  return `${nodeId}_copy${n}`;
+}

@@ -1,5 +1,6 @@
 import type {
   Actor,
+  BehaviorAction,
   BusErrorData,
   Checkpoint,
   Command,
@@ -99,6 +100,16 @@ function removeNode(parent: Node, id: string): Node | null {
 function collectSubtree(node: Node, out: string[] = []): string[] {
   out.push(node.id);
   node.children.forEach((c) => collectSubtree(c, out));
+  return out;
+}
+
+function allNodesOfIr(root: Node): Node[] {
+  const out: Node[] = [];
+  const walk = (n: Node) => {
+    out.push(n);
+    n.children.forEach(walk);
+  };
+  walk(root);
   return out;
 }
 
@@ -368,6 +379,99 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       if (!node) throw err('node.notFound', `جزء «${cmd.nodeId}» پیدا نشد`);
       if (!(cmd.key in node.props)) throw err('prop.notFound', `ویژگی «${cmd.key}» روی این جزء نیست`);
       delete node.props[cmd.key];
+      return;
+    }
+    case 'behaviorSet': {
+      if (!['tap', 'rowTap'].includes(cmd.event)) throw err('event.unknown', 'رویداد پشتیبانی نمی‌شود');
+      const page = ir.pages.find((p) => p.id === cmd.pageId);
+      if (!page) throw err('page.notFound', `صفحه‌ی «${cmd.pageId}» پیدا نشد`);
+      const node = findNode(page.root, cmd.nodeId);
+      if (!node) throw err('node.notFound', `جزء «${cmd.nodeId}» پیدا نشد`);
+      if (cmd.event === 'rowTap' && !['List', 'Grid'].includes(node.type)) {
+        throw err('event.rowTapKind', 'رویداد rowTap فقط روی فهرست یا گرید مجاز است');
+      }
+      if ((node.type === 'List' || node.type === 'Grid') && cmd.event === 'tap') {
+        throw err('event.tapKind', 'برای فهرست و گرید از رفتار ردیف استفاده کن');
+      }
+      const oldWfId = node.events[cmd.event];
+      let removedOld = false;
+      let newWfId: string | null = null;
+      if (!cmd.action) {
+        delete node.events[cmd.event];
+      } else {
+        const action: BehaviorAction = cmd.action;
+        let title: string;
+        let steps: { op: string; params: Record<string, Json> }[];
+        if (action.type === 'navigate') {
+          const target = ir.pages.find((p) => p.id === action.pageId);
+          if (!target) throw err('behavior.pageBroken', 'صفحه‌ی مقصد رفتار پیدا نشد');
+          title = `رفتن به صفحه‌ی «${target.title}»`;
+          steps = [{ op: 'navigate', params: { pageId: action.pageId } }];
+        } else if (action.type === 'addToCart') {
+          const params: Record<string, Json> = {};
+          if (action.productId) params.productId = action.productId;
+          title = 'افزودن به سبد';
+          steps = [{ op: 'cart.add', params }];
+        } else {
+          const target = ir.pages.find((p) => p.id === action.pageId);
+          if (!target) throw err('behavior.pageBroken', 'صفحه‌ی مقصد رفتار پیدا نشد');
+          title = `انتخاب کالا و رفتن به «${target.title}»`;
+          steps = [
+            { op: 'selectProduct', params: { productId: '$row' } },
+            { op: 'navigate', params: { pageId: action.pageId } },
+          ];
+        }
+        const oldWf = oldWfId ? ir.logic.workflows.find((w) => w.id === oldWfId) : undefined;
+        const reusable = !!oldWf && oldWf.sourceId === cmd.nodeId && oldWf.trigger === cmd.event;
+        let wfId: string;
+        if (reusable && oldWfId) {
+          wfId = oldWfId;
+          oldWf.title = title;
+          oldWf.steps = steps;
+        } else {
+          const base = `wf_${cmd.nodeId}_${cmd.event.toLowerCase()}`;
+          const existing = new Set(ir.logic.workflows.map((w) => w.id));
+          let candidate = base;
+          let n = 2;
+          while (existing.has(candidate)) {
+            candidate = `${base}${n}`;
+            n += 1;
+          }
+          wfId = candidate;
+          ir.logic.workflows.push({
+            id: wfId,
+            title,
+            trigger: cmd.event,
+            sourceId: cmd.nodeId,
+            steps,
+          });
+          if (oldWfId) removedOld = true;
+        }
+        node.events[cmd.event] = wfId;
+        newWfId = wfId;
+      }
+      if (oldWfId && (removedOld || newWfId !== oldWfId)) {
+        let stillUsed = false;
+        for (const p of ir.pages) {
+          const nodes = allNodesOfIr(p.root);
+          for (const n of nodes) {
+            for (const [ev, v] of Object.entries(n.events)) {
+              if (n.id === cmd.nodeId && ev === cmd.event) continue;
+              if (v === oldWfId) stillUsed = true;
+            }
+          }
+        }
+        if (!stillUsed) {
+          ir.logic.workflows = ir.logic.workflows.filter((w) => w.id !== oldWfId);
+          for (const p of ir.pages) {
+            for (const n of allNodesOfIr(p.root)) {
+              for (const [ev, v] of Object.entries(n.events)) {
+                if (v === oldWfId) delete n.events[ev];
+              }
+            }
+          }
+        }
+      }
       return;
     }
     case 'textSet': {

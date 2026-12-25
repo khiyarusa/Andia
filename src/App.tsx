@@ -1,16 +1,29 @@
 import { useEffect, useState } from 'react';
-import { AgentPanel } from './components/AgentPanel';
+import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { Icon } from './components/Icon';
+import { PaletteDock } from './components/PaletteDock';
 import { PhoneFrame } from './components/PhoneFrame';
 import { RightRail, type RailSection } from './components/RightRail';
+import { SidePanel, type SideTab } from './components/SidePanel';
 import { StageToolbar, type DeviceSize, type PreviewScenario } from './components/StageToolbar';
 import { TopBar, type EditorMode, type ThemeMode } from './components/TopBar';
 import { LazyMonaco } from './editor/LazyMonaco';
+import demoIr from './generated/preview-demo-ir.json';
 import { fa } from './i18n/fa';
 import { CommandBus } from './ir/bus';
-import type { ProjectIr } from './ir/types';
-import demoIr from './generated/preview-demo-ir.json';
-import { PreviewApp } from './preview/PreviewApp';
+import type { Command, Json, ProjectIr } from './ir/types';
+import { BusError } from './ir/types';
+import {
+  PALETTE_ITEMS,
+  defaultDropContainer,
+  findNode,
+  isContainerKind,
+  nextCloneId,
+  planAddComponent,
+  type PaletteKind,
+} from './lib/componentFactory';
+import type { BehaviorActionSpec, BehaviorEvent } from './lib/behavior';
+import { PreviewApp, type DropPayload, type DropTarget } from './preview/PreviewApp';
 import { cssVars, previewTokens, uiTokens } from './theme/tokens';
 import './styles/app.css';
 
@@ -43,6 +56,17 @@ function initialScenario(): PreviewScenario {
   return value === 'empty' || value === 'loading' || value === 'error' ? value : 'normal';
 }
 
+interface AfterAction {
+  selectNodeId?: string | null;
+  highlight?: boolean;
+}
+
+interface PendingConfirm {
+  request: ConfirmRequest;
+  commands: Command[];
+  after?: AfterAction;
+}
+
 export default function App() {
   const [bus] = useState(() => new CommandBus(initialProject));
   const [ir, setIr] = useState<ProjectIr>(bus.state);
@@ -60,7 +84,9 @@ export default function App() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [highlightIds] = useState<string[]>([]);
+  const [sideTab, setSideTab] = useState<SideTab>('agent');
+  const [highlightIds, setHighlightIds] = useState<string[]>([]);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const [editingPageId, setEditingPageId] = useState<string>(() => {
     const wanted = param('page');
     if (wanted && initialProject.pages.some((p) => p.id === wanted)) return wanted;
@@ -86,10 +112,78 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
+    if (!highlightIds.length) return;
+    const timer = window.setTimeout(() => setHighlightIds([]), 1600);
+    return () => window.clearTimeout(timer);
+  }, [highlightIds]);
+
+  useEffect(() => {
     if (!ir.pages.some((p) => p.id === editingPageId)) {
       setEditingPageId(ir.app.startPageId);
     }
   }, [ir, editingPageId]);
+
+  useEffect(() => {
+    if (selectedNodeId && !ir.pages.some((p) => findNode(p.root, selectedNodeId))) {
+      setSelectedNodeId(null);
+      setSideTab('agent');
+    }
+  }, [ir, selectedNodeId]);
+
+  const applyAfter = (after?: AfterAction) => {
+    if (!after) return;
+    if (after.selectNodeId !== undefined) {
+      setSelectedNodeId(after.selectNodeId);
+      setSideTab(after.selectNodeId ? 'inspector' : 'agent');
+    }
+    if (after.highlight && after.selectNodeId) setHighlightIds([after.selectNodeId]);
+  };
+
+  const dispatch = (title: string, commands: Command[], after?: AfterAction): boolean => {
+    try {
+      bus.applyTransaction({ title, actor: 'human', commands }, { confirmed: false });
+      syncBus();
+      applyAfter(after);
+      return true;
+    } catch (e) {
+      if (e instanceof BusError) {
+        if (e.data.kind === 'confirmationRequired') {
+          setPendingConfirm({
+            request: {
+              title: e.data.title ?? title,
+              reasons: e.data.reasons ?? [],
+              diff: e.data.diff ?? [],
+            },
+            commands,
+            after,
+          });
+          return false;
+        }
+        const msg = e.data.issues?.[0]?.message ?? e.data.message ?? 'انجام نشد؛ ورودی را بررسی کن.';
+        setToast(msg);
+        return false;
+      }
+      setToast('انجام نشد؛ دوباره تلاش کن.');
+      return false;
+    }
+  };
+
+  const confirmPending = () => {
+    if (!pendingConfirm) return;
+    try {
+      bus.applyTransaction(
+        { title: pendingConfirm.request.title, actor: 'human', commands: pendingConfirm.commands },
+        { confirmed: true },
+      );
+      syncBus();
+      applyAfter(pendingConfirm.after);
+      setToast('انجام شد.');
+    } catch (e) {
+      const msg = e instanceof BusError ? e.data.issues?.[0]?.message ?? e.data.message ?? 'انجام نشد' : 'انجام نشد';
+      setToast(msg);
+    }
+    setPendingConfirm(null);
+  };
 
   const onRailSelect = (id: RailSection) => {
     setActiveRail(id);
@@ -130,9 +224,120 @@ export default function App() {
     if (nodeId) {
       setEditingPageId(pageId);
       setSelectedNodeId(nodeId);
+      setSideTab('inspector');
     } else {
       setSelectedNodeId(null);
+      setSideTab('agent');
     }
+  };
+
+  const currentPage = ir.pages.find((p) => p.id === editingPageId) ?? ir.pages[0];
+
+  const addComponentAt = (kind: PaletteKind, pageId: string, parentId: string, index?: number | null) => {
+    const plan = planAddComponent(ir, kind, pageId, parentId, index);
+    if ('error' in plan) {
+      setToast(plan.error);
+      return;
+    }
+    dispatch(plan.title, plan.commands, { selectNodeId: plan.nodeId, highlight: true });
+  };
+
+  const addKindToSelection = (kind: PaletteKind) => {
+    if (!currentPage) return;
+    let parentId = defaultDropContainer(currentPage);
+    if (selectedNodeId) {
+      const selected = findNode(currentPage.root, selectedNodeId);
+      if (selected && isContainerKind(selected.type) && !['List', 'Grid'].includes(selected.type)) {
+        parentId = selected.id;
+      } else {
+        // اگر جزء انتخاب‌شده برگ است، در همان ظرف والدش اضافه کن
+        let cursor = selected;
+        while (cursor) {
+          const parent = findParentNode(currentPage.root, cursor.id);
+          if (parent && isContainerKind(parent.type) && !['List', 'Grid'].includes(parent.type)) {
+            parentId = parent.id;
+            break;
+          }
+          cursor = parent;
+        }
+      }
+    }
+    addComponentAt(kind, currentPage.id, parentId, null);
+  };
+
+  const onDropComponent = (payload: DropPayload, target: DropTarget) => {
+    if (payload.type === 'palette') {
+      if (!PALETTE_ITEMS.some((i) => i.kind === payload.component)) return;
+      addComponentAt(payload.component as PaletteKind, target.pageId, target.parentId, target.index);
+      return;
+    }
+    if (payload.pageId !== target.pageId) {
+      setToast('جابه‌جایی جزء بین دو صفحه پشتیبانی نمی‌شود.');
+      return;
+    }
+    dispatch(
+      'جابه‌جایی جزء',
+      [
+        {
+          type: 'componentMove',
+          pageId: target.pageId,
+          nodeId: payload.nodeId,
+          newParentId: target.parentId,
+          index: target.index,
+        },
+      ],
+      { selectNodeId: payload.nodeId, highlight: true },
+    );
+  };
+
+  const onQuickAdd = (kind: 'Text' | 'Button') => {
+    if (!currentPage) return;
+    addComponentAt(kind, currentPage.id, defaultDropContainer(currentPage), null);
+  };
+
+  const inspectorHandlers = {
+    onPropSet: (nodeId: string, key: string, value: Json) => {
+      dispatch('تغییر ظاهر جزء', [
+        { type: 'componentPropSet', pageId: editingPageId, nodeId, key, value },
+      ]);
+    },
+    onPropRemove: (nodeId: string, key: string) => {
+      dispatch('حذف ویژگی جزء', [
+        { type: 'componentPropRemove', pageId: editingPageId, nodeId, key },
+      ]);
+    },
+    onTextSet: (key: string, value: string) => {
+      dispatch('ویرایش متن', [{ type: 'textSet', key, value, locale: null }]);
+    },
+    onMove: (nodeId: string, parentId: string, index: number) => {
+      dispatch(
+        'جابه‌جایی جزء',
+        [{ type: 'componentMove', pageId: editingPageId, nodeId, newParentId: parentId, index }],
+        { selectNodeId: nodeId, highlight: true },
+      );
+    },
+    onDuplicate: (nodeId: string) => {
+      const cloneId = nextCloneId(ir, nodeId);
+      dispatch(
+        'تکثیر جزء',
+        [{ type: 'componentDuplicate', pageId: editingPageId, nodeId }],
+        { selectNodeId: cloneId, highlight: true },
+      );
+    },
+    onDelete: (nodeId: string) => {
+      dispatch(
+        'حذف جزء',
+        [{ type: 'componentRemove', pageId: editingPageId, nodeId }],
+        { selectNodeId: null },
+      );
+    },
+    onSetBehavior: (nodeId: string, event: BehaviorEvent, action: BehaviorActionSpec | null) => {
+      dispatch(
+        'تنظیم رفتار جزء',
+        [{ type: 'behaviorSet', pageId: editingPageId, nodeId, event, action }],
+        { selectNodeId: nodeId },
+      );
+    },
   };
 
   const style = {
@@ -147,11 +352,12 @@ export default function App() {
         onModeChange={(m) => {
           setMode(m);
           if (m === 'edit') setSelectedNodeId(null);
+          setSideTab('agent');
         }}
         theme={theme}
         onThemeToggle={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenCode={() => setEditorOpen(true)}
-        onOpenHistory={() => setToast('تاریخچه‌ی فرمان‌ها در گام بوم و ایجنت کامل می‌شود.')}
+        onOpenHistory={() => setToast('تاریخچه‌ی فرمان‌ها در گام ایجنت کامل می‌شود.')}
         canUndo={undoDepth > 0}
         canRedo={redoDepth > 0}
         onUndo={onUndo}
@@ -188,20 +394,17 @@ export default function App() {
                   onClick={() => {
                     setEditingPageId(p.id);
                     setSelectedNodeId(null);
+                    setSideTab('agent');
                   }}
                   data-testid={`page-pill-${p.id}`}
                 >
                   {p.title}
                 </button>
               ))}
-              {selectedNodeId && (
-                <span className="selection-chip" data-testid="selection-chip">
-                  انتخاب: {ir.pages.flatMap((p) => p.root ? [p.root] : []).length ? selectedNodeId : ''}
-                </span>
-              )}
             </div>
           )}
           <div className="stage">
+            {mode === 'edit' && <PaletteDock onAdd={addKindToSelection} />}
             <PhoneFrame
               device={device}
               landscape={landscape}
@@ -220,6 +423,8 @@ export default function App() {
                 selectedNodeId={selectedNodeId}
                 onSelectNode={onSelectNode}
                 highlightIds={highlightIds}
+                onDropComponent={onDropComponent}
+                onQuickAdd={onQuickAdd}
               />
             </PhoneFrame>
           </div>
@@ -236,10 +441,37 @@ export default function App() {
           )}
         </main>
 
-        <AgentPanel />
+        <SidePanel
+          ir={ir}
+          pageId={editingPageId}
+          activeTab={sideTab}
+          onTab={setSideTab}
+          selectedNodeId={selectedNodeId}
+          onCloseInspector={() => {
+            setSelectedNodeId(null);
+            setSideTab('agent');
+          }}
+          {...inspectorHandlers}
+        />
       </div>
 
+      {pendingConfirm && (
+        <ConfirmDialog
+          request={pendingConfirm.request}
+          onConfirm={confirmPending}
+          onCancel={() => setPendingConfirm(null)}
+        />
+      )}
       {editorOpen && <LazyMonaco onClose={() => setEditorOpen(false)} />}
     </div>
   );
+}
+
+function findParentNode(root: ProjectIr['pages'][number]['root'], id: string): ProjectIr['pages'][number]['root'] | null {
+  for (const c of root.children) {
+    if (c.id === id) return root;
+    const found = findParentNode(c, id);
+    if (found) return found;
+  }
+  return null;
 }

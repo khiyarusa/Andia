@@ -646,6 +646,105 @@ fn invalid_transactions_are_rejected_with_structured_errors() {
 }
 
 #[test]
+fn behavior_set_creates_updates_and_removes_workflows() {
+    use andia_core::command::BehaviorAction;
+    let mut b = bus();
+    // Add a second page to navigate to.
+    let mut page = minimal_project().pages[0].clone();
+    page.id = "page_about".into();
+    page.route = "/about".into();
+    page.title = "درباره".into();
+    page.root.id = "root_about".into();
+    page.root.children = vec![];
+    b.apply_transaction(
+        &tx(
+            Actor::Human,
+            "افزودن صفحه",
+            vec![Command::PageCreate { page }],
+        ),
+        confirmed(),
+    )
+    .unwrap();
+
+    // Set navigate behavior on button
+    b.apply_transaction(
+        &tx(
+            Actor::Human,
+            "رفتار رفتن به درباره",
+            vec![Command::BehaviorSet {
+                page_id: "page_home".into(),
+                node_id: "btn_go".into(),
+                event: "tap".into(),
+                action: Some(BehaviorAction::Navigate {
+                    page_id: "page_about".into(),
+                }),
+            }],
+        ),
+        confirmed(),
+    )
+    .unwrap();
+    assert_eq!(
+        b.ir()
+            .node("btn_go")
+            .unwrap()
+            .events
+            .get("tap")
+            .map(String::as_str),
+        Some("wf_go")
+    );
+    let wf = b
+        .ir()
+        .logic
+        .workflows
+        .iter()
+        .find(|w| w.id == "wf_go")
+        .unwrap();
+    assert_eq!(wf.steps.len(), 1);
+    assert_eq!(wf.steps[0].op, "navigate");
+    assert_eq!(wf.steps[0].params.get("pageId"), Some(&json!("page_about")));
+    assert!(wf.title.contains("درباره"));
+
+    // Change to addToCart -> needs cart states -> fails atomically (no cartItems in minimal project)
+    let before = b.ir().clone();
+    let err = b
+        .apply_transaction(
+            &tx(
+                Actor::Human,
+                "سبد",
+                vec![Command::BehaviorSet {
+                    page_id: "page_home".into(),
+                    node_id: "btn_go".into(),
+                    event: "tap".into(),
+                    action: Some(BehaviorAction::AddToCart { product_id: None }),
+                }],
+            ),
+            confirmed(),
+        )
+        .unwrap_err();
+    assert!(matches!(err, BusError::InvalidAfterCommand { .. }));
+    assert_eq!(b.ir(), &before);
+
+    // Remove behavior -> event and orphan workflow removed
+    b.apply_transaction(
+        &tx(
+            Actor::Human,
+            "حذف رفتار",
+            vec![Command::BehaviorSet {
+                page_id: "page_home".into(),
+                node_id: "btn_go".into(),
+                event: "tap".into(),
+                action: None,
+            }],
+        ),
+        confirmed(),
+    )
+    .unwrap();
+    assert!(b.ir().node("btn_go").unwrap().events.is_empty());
+    assert!(b.ir().logic.workflows.iter().all(|w| w.id != "wf_go"));
+    assert!(validate(b.ir()).is_ok());
+}
+
+#[test]
 fn diff_is_empty_only_when_ir_is_same_and_marks_changes() {
     let mut b = bus();
     let fp = b.ir().fingerprint();

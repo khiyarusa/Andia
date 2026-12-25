@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 
 export function AgentPanel() {
   return (
-    <aside className="side-panel" aria-label={fa.agent.name}>
+    <div className="agent-panel-content">
       <header className="panel-head">
         <span className="agent-avatar" aria-hidden="true">
           <Icon name="sparkles" size={17} />
@@ -46,6 +46,6 @@ export function AgentPanel() {
           <Icon name="send" size={17} />
         </button>
       </form>
-    </aside>
+    </div>
   );
 }

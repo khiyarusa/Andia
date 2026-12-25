@@ -585,6 +585,70 @@
   font-weight: 700;
 }
 
+.pv-empty-guide {
+  position: absolute;
+  inset: 104px 16px 92px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
+  padding: 18px;
+  border-radius: var(--pv-radius-lg, 20px);
+  border: 1px dashed var(--pv-line);
+  background: color-mix(in srgb, var(--pv-bg) 92%, var(--pv-surface));
+  color: var(--pv-ink);
+}
+.pv-empty-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--pv-primary-soft, var(--pv-surface-2));
+  color: var(--pv-primary);
+  margin-bottom: 3px;
+}
+.pv-empty-guide strong {
+  font-size: calc(13px * var(--pv-font-scale, 1));
+  font-weight: 700;
+}
+.pv-empty-guide p {
+  margin: 0 0 6px;
+  font-size: calc(11px * var(--pv-font-scale, 1));
+  line-height: 1.8;
+  color: var(--pv-soft);
+}
+.pv-empty-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pv-drop-target {
+  position: relative;
+  outline: 2px dashed var(--pv-accent) !important;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.pv-drop-target::after {
+  content: 'اینجا رها کن';
+  position: absolute;
+  top: -9px;
+  inset-inline-start: 10px;
+  background: var(--pv-accent);
+  color: #3d2808;
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  z-index: 6;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .pvc-toast {
   position: absolute;
   bottom: 84px;

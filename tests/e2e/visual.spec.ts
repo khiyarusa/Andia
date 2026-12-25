@@ -119,6 +119,52 @@ test('حالت‌های خالی، بارگذاری و خطا در پیش‌نم
   await expect(toggle).toHaveAttribute('data-scenario', 'normal');
 });
 
+test('بازرس باز و پالت روی بوم', async ({ page }) => {
+  await settle(page);
+  await page.locator('[data-pnode="hero_title"]').click();
+  await expect(page.getByTestId('inspector-panel')).toBeVisible();
+  await expect(page.getByTestId('side-tab-inspector')).toHaveAttribute('aria-selected', 'true');
+  expect(await verticalTextOffenders(page)).toEqual([]);
+  await expect(page).toHaveScreenshot('builder-inspector.png', { fullPage: false });
+});
+
+test('کشیدن‌ورهاکردن، بازرس، حذف با تأیید و Undo', async ({ page }) => {
+  await settle(page);
+  const preview = page.locator('[data-testid="preview-ir"]');
+
+  // کشیدن متن از پالت روی جعبه‌ی هیرو
+  await page.getByTestId('palette-text').dragTo(page.locator('[data-pnode="hero"]'));
+  await expect(preview.getByText('متن تازه')).toBeVisible();
+  await expect(page.getByTestId('inspector-panel')).toContainText('cmp_text_1');
+  await page.getByTestId('undo').click();
+  await expect(preview.getByText('متن تازه')).toHaveCount(0);
+  await page.getByTestId('redo').click();
+  await expect(preview.getByText('متن تازه')).toBeVisible();
+
+  // ویرایش متن با بازرس
+  await page.getByTestId('page-pill-page_home').click();
+  await preview.locator('[data-pnode="hero_title"]').click();
+  const textArea = page.getByTestId('inspector-panel').getByRole('textbox', { name: 'متن', exact: true });
+  await textArea.fill('چای و خوراکی تازه');
+  await textArea.press('Enter');
+  await expect(preview.getByText('چای و خوراکی تازه')).toBeVisible();
+  await page.getByTestId('undo').click();
+  await expect(preview.getByText('چای و خوراکی‌های خانه')).toBeVisible();
+
+  // حذف با تأیید و برگشت
+  await preview.locator('[data-pnode="promo"]').click();
+  await page.getByTestId('insp-delete').click();
+  await expect(page.getByTestId('confirm-dialog')).toBeVisible();
+  await expect(page.getByTestId('confirm-dialog')).toContainText('حذف');
+  await page.getByTestId('confirm-cancel').click();
+  await expect(preview.getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).toBeVisible();
+  await page.getByTestId('insp-delete').click();
+  await page.getByTestId('confirm-ok').click();
+  await expect(preview.getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).toHaveCount(0);
+  await page.getByTestId('undo').click();
+  await expect(preview.getByText('ارسال رایگان برای سفارش‌های بالای ۵۰۰ هزار تومان')).toBeVisible();
+});
+
 test('کنترل‌ها، انتخاب جزء و مسیر Play فرم کار می‌کنند', async ({ page }) => {
   await settle(page);
   await page.getByTestId('device-small').click();
@@ -137,7 +183,9 @@ test('کنترل‌ها، انتخاب جزء و مسیر Play فرم کار م�
   await expect(page.locator('.pvc-grid .pvc-list-row')).toHaveCount(3);
   await page.getByTestId('page-pill-page_home').click();
   await page.locator('.pvc-topbar-title').click();
-  await expect(page.getByTestId('selection-chip')).toBeVisible();
+  await expect(page.getByTestId('inspector-panel')).toBeVisible();
+  await page.getByTestId('side-tab-agent').click();
+  await expect(page.getByRole('complementary', { name: 'ایجنت اندیا' })).toBeVisible();
 
   // اجرا: مسیر خرید تا فرم و اعتبارسنجی و ثبت
   await page.getByTestId('mode-play').click();

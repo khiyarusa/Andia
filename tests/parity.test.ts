@@ -56,6 +56,13 @@ describe.skipIf(!CLI)('برابری Command Bus Rust و آینه‌ی TypeScript
         { type: 'componentPropSet', pageId: 'page_home', nodeId: 'cmp_banner_note', key: 'maxLines', value: 1 },
         { type: 'componentMove', pageId: 'page_home', nodeId: 'cmp_banner_note', newParentId: 'home_content', index: 2 },
         { type: 'componentDuplicate', pageId: 'page_home', nodeId: 'btn_contact' },
+        {
+          type: 'behaviorSet',
+          pageId: 'page_home',
+          nodeId: 'btn_contact',
+          event: 'tap',
+          action: { type: 'navigate', pageId: 'page_products' },
+        },
         { type: 'appSettingsSet', nameFa: 'فروشگاه تازه', nameEn: 'Fresh Shop', versionName: '1.1.0' },
         { type: 'themeModeSet', mode: 'dark' },
       ];

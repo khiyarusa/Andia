@@ -10,8 +10,9 @@ pub mod migrate;
 pub mod validation;
 
 pub use command::{
-    command_catalog, diff_ir, Actor, BusError, Checkpoint, Command, CommandBus, DiffEntry,
-    ExecuteOptions, HistoryResult, LogEntry, PreviewResult, Transaction, TransactionResult,
+    command_catalog, diff_ir, Actor, BehaviorAction, BusError, Checkpoint, Command, CommandBus,
+    DiffEntry, ExecuteOptions, HistoryResult, LogEntry, PreviewResult, Transaction,
+    TransactionResult,
 };
 pub use ir::{ProjectIr, CURRENT_SCHEMA_VERSION};
 pub use migrate::{migrate_value, parse_and_validate, IrError};
