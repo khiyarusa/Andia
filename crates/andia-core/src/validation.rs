@@ -830,7 +830,7 @@ impl<'a> Ctx<'a> {
                     }
                 }
                 if let Some(width) = node.props.get("width") {
-                    if !width.as_f64().is_some_and(|n| n >= 16.0 && n <= 480.0) {
+                    if !width.as_f64().is_some_and(|n| (16.0..=480.0).contains(&n)) {
                         issues.push(mk(
                             "prop.type",
                             "عرض تصویر باید عددی بین ۱۶ و ۴۸۰ باشد".into(),
