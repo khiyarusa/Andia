@@ -10,7 +10,7 @@
 
 ## اجرای محلی
 
-نیازمندی‌ها: Rust 1.92.0 و Node.js 26 (نسخه‌ها در `rust-toolchain.toml` و `package-lock.json` قفل‌اند).
+نیازمندی‌ها: Rust 1.101.0 و Node.js 26 (نسخه‌ها در `rust-toolchain.toml` و `package-lock.json` قفل‌اند).
 
 ```bash
 npm ci

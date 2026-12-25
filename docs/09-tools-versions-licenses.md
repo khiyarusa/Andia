@@ -5,7 +5,7 @@
 ## جدول نسخه‌های بررسی‌شده
 
 - Tauri 2.13.1 — MIT/Apache — منبع: tauri.app/release/core — پوسته‌ی دسکتاپ و هسته‌ی Rust.
-- Rust خط جدید — نسخه‌ی دقیق هنگام قفل دوباره بررسی شود؛ حداقل خط Tauri حدود 1.92 — MIT/Apache — هسته‌ی سنگین.
+- Rust خط جدید — نسخه‌ی دقیق هنگام قفل دوباره بررسی شود؛ حداقل خط Tauri حدود 1.92؛ نسخه‌ی قفل‌شده‌ی پروژه هنگام build واقعی به 1.101.0 ارتقا یافت چون cargo-platform@0.3.5 دست‌کم 1.97 می‌خواهد — MIT/Apache — هسته‌ی سنگین.
 - React 19.3 — MIT — منبع: react.dev/versions — پچ دقیق بررسی نشده و هنگام قفل ثبت شود — رابط و پیش‌نمایش.
 - Vite 8.4.6 گزارش npm — MIT — تأیید رسمی هنگام قفل لازم است — بیلد رابط.
 - Monaco 0.58.0 — MIT — ویرایشگر محدود کد مستقیم و DSL.
@@ -31,7 +31,7 @@
 - Playwright 1.66.1 — Apache-2.0 — تست سرتاسری و اسکرین‌شات طلایی.
 - Monaco 0.58.0 — MIT — فقط با import تنبل و API پایه؛ همه‌ی زبان‌ها بارگذاری نمی‌شود.
 - Tauri 2.13.1 / tauri-build 2.8.1 / @tauri-apps/api 2.13.0 / @tauri-apps/cli 2.13.1 — MIT/Apache-2.0.
-- Rust 1.92.0 — MIT/Apache-2.0 — در `rust-toolchain.toml` قفل است.
+- Rust 1.101.0 — MIT/Apache-2.0 — در `rust-toolchain.toml` قفل است.
 - proptest 1.12.0 — MIT/Apache-2.0 — تست ویژگی‌محور هسته.
 - Vazirmatn v33.003 — OFL-1.1 — فونت فارسی همراه رابط و اپ خروجی.
 - serde 1.0.230 / serde_json 1.0.157 / thiserror 2.0.24 / sha2 0.11.3 — MIT/Apache-2.0.
