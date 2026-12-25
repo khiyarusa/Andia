@@ -42,9 +42,10 @@
 - AGP 9.5.3 — Apache-2.0 — آخرین پچ خط ۹.۵؛ حداقل Gradle 9.6.0، JDK 17، Build Tools 36.0.0؛ Kotlin داخلی (built-in) فعال است.
 - Gradle 9.8.1 — Apache-2.0 — سازگار با AGP 9.5 (حداقل 9.6.0) و در بازه‌ی سازگاری Kotlin 2.5.0 (تا 9.8.1)؛ 9.9.4 عمداً انتخاب نشد چون بیرون بازه‌ی Kotlin 2.5.0 است.
 - Kotlin 2.5.0 + افزونه‌ی Compose 2.5.0 — Apache-2.0.
-- Compose BOM 2026.12.00 — Apache-2.0 — ui/foundation/material3 از همین BOM می‌آیند.
+- Compose BOM 2026.12.00 — Apache-2.0 — ui/foundation/material3 نسخه‌های ۱.۱۳.۱ را می‌آورد و طبق بررسی متادیتای AAR، دست‌کم `compileSdk 37.2` می‌خواهد؛ به همین دلیل Platform 37.2 نصب و compileSdk روی 37.2 قفل شد (targetSdk همچنان 36).
+- Android SDK Platform 37.2 (package `platforms;android-37.2`) — Apache-2.0؛ minSdk 26 و targetSdk 36.
 - activity-compose 1.13.1 — Apache-2.0.
-- Android SDK Platform 36 و Build Tools 36.0.0 — Apache-2.0؛ minSdk 26 و targetSdk 36.
+- Build Tools 36.0.0 — Apache-2.0 — حداقل پیش‌فرض AGP 9.5.
 - JDK 17 (Temurin) — GPLv2 with Classpath Exception.
 
 ## قانون قفل نسخه

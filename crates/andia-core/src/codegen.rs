@@ -90,6 +90,9 @@ fn kt_string(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
+            c if c.is_control() || c == '\u{2028}' || c == '\u{2029}' => {
+                let _ = write!(out, "\\u{:04X}", c as u32);
+            }
             c => out.push(c),
         }
     }
@@ -97,8 +100,11 @@ fn kt_string(s: &str) -> String {
     out
 }
 
+/// فرار متن برای `strings.xml` اندروید: هم XML معتبر بماند و هم aapt2
+/// کاراکترهای ویژه و کنترلی را درست بخواند.
 fn xml_escape(s: &str) -> String {
     let mut out = String::new();
+    let mut first = true;
     for ch in s.chars() {
         match ch {
             '&' => out.push_str("&amp;"),
@@ -106,9 +112,20 @@ fn xml_escape(s: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("\\\""),
             '\'' => out.push_str("\\'"),
+            '\\' => out.push_str("\\\\"),
             '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '@' | '?' if first => {
+                out.push('\\');
+                out.push(ch);
+            }
+            c if c.is_control() || c == '\u{2028}' || c == '\u{2029}' => {
+                let _ = write!(out, "\\u{:04X}", c as u32);
+            }
             c => out.push(c),
         }
+        first = false;
     }
     out
 }
@@ -620,8 +637,8 @@ pub fn generate_android(ir: &ProjectIr) -> Result<GeneratedProject, CodegenError
 
 fn gradle_settings(ctx: &Ctx) -> String {
     format!(
-        "pluginManagement {{\n    repositories {{\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }}\n}}\n\ndependencyResolutionManagement {{\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {{\n        google()\n        mavenCentral()\n    }}\n}}\n\nrootProject.name = \"{}\"\ninclude(\":app\")\n",
-        kt_string(&ctx.ir.app.name_en).trim_matches('"')
+        "pluginManagement {{\n    repositories {{\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }}\n}}\n\ndependencyResolutionManagement {{\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {{\n        google()\n        mavenCentral()\n    }}\n}}\n\nrootProject.name = {name}\ninclude(\":app\")\n",
+        name = kt_string(&ctx.ir.app.name_en)
     )
 }
 
@@ -648,13 +665,12 @@ fn version_catalog(_ctx: &Ctx) -> String {
 fn app_gradle(ctx: &Ctx) -> String {
     let app = &ctx.ir.app;
     format!(
-        "plugins {{\n    alias(libs.plugins.android.application)\n    alias(libs.plugins.kotlin.compose)\n}}\n\nandroid {{\n    namespace = \"{pkg}\"\n    compileSdk {{ version = release({compile_sdk}) }}\n\n    defaultConfig {{\n        applicationId = \"{pkg}\"\n        minSdk {{ version = release({min_sdk}) }}\n        targetSdk {{ version = release({target_sdk}) }}\n        versionCode = {version_code}\n        versionName = \"{version_name}\"\n    }}\n\n    buildTypes {{\n        release {{\n            isMinifyEnabled = false\n            proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n        }}\n    }}\n\n    compileOptions {{\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }}\n\n    buildFeatures {{\n        compose = true\n    }}\n}}\n\ndependencies {{\n    implementation(platform(libs.androidx.compose.bom))\n    implementation(libs.androidx.activity.compose)\n    implementation(libs.androidx.compose.ui)\n    implementation(libs.androidx.compose.foundation)\n    implementation(libs.androidx.compose.material3)\n}}\n",
+        "plugins {{\n    alias(libs.plugins.android.application)\n    alias(libs.plugins.kotlin.compose)\n}}\n\nandroid {{\n    namespace = \"{pkg}\"\n    compileSdk {{\n        version = release(37) {{\n            minorApiLevel = 2\n        }}\n    }}\n\n    defaultConfig {{\n        applicationId = \"{pkg}\"\n        minSdk {{ version = release({min_sdk}) }}\n        targetSdk {{ version = release({target_sdk}) }}\n        versionCode = {version_code}\n        versionName = {version_name}\n    }}\n\n    buildTypes {{\n        release {{\n            isMinifyEnabled = false\n            proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n        }}\n    }}\n\n    compileOptions {{\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }}\n\n    buildFeatures {{\n        compose = true\n    }}\n}}\n\ndependencies {{\n    implementation(platform(libs.androidx.compose.bom))\n    implementation(libs.androidx.activity.compose)\n    implementation(libs.androidx.compose.ui)\n    implementation(libs.androidx.compose.foundation)\n    implementation(libs.androidx.compose.material3)\n}}\n",
         pkg = ctx.package,
-        compile_sdk = 36,
         min_sdk = app.min_sdk,
         target_sdk = app.target_sdk,
         version_code = app.version_code,
-        version_name = app.version_name,
+        version_name = kt_string(&app.version_name),
     )
 }
 
@@ -680,7 +696,7 @@ fn strings_xml(ctx: &Ctx) -> String {
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n");
     let _ = writeln!(
         out,
-        "    <string name=\"app_name\">{}</string>",
+        "    <string name=\"app_name\" formatted=\"false\">{}</string>",
         xml_escape(&ctx.ir.app.name_fa)
     );
     let default_map = ctx
@@ -694,7 +710,7 @@ fn strings_xml(ctx: &Ctx) -> String {
         if let Some(res) = ctx.res_names.get(key) {
             let _ = writeln!(
                 out,
-                "    <string name=\"{res}\">{}</string>",
+                "    <string name=\"{res}\" formatted=\"false\">{}</string>",
                 xml_escape(value)
             );
         }
@@ -746,7 +762,7 @@ fn project_readme(ctx: &Ctx) -> String {
     )
 }
 fn theme_kt(ctx: &Ctx) -> String {
-    let mk_palette = |colors: &BTreeMap<String, String>| -> String {
+    let palette_fields = |colors: &BTreeMap<String, String>, with_decl: bool| -> String {
         let mut fields = String::new();
         for (i, token) in COLOR_TOKENS.iter().enumerate() {
             let value = colors
@@ -756,7 +772,11 @@ fn theme_kt(ctx: &Ctx) -> String {
             if i > 0 {
                 fields.push_str(",\n    ");
             }
-            let _ = write!(fields, "val {token}: Color = {value}");
+            if with_decl {
+                let _ = write!(fields, "val {token}: Color = {value}");
+            } else {
+                fields.push_str(&value);
+            }
         }
         fields
     };
@@ -793,11 +813,11 @@ val Vazirmatn = FontFamily(
 )
 
 val LightPalette = AndiaPalette(
-    {light_values}
+    {light_ctor}
 )
 
 val DarkPalette = AndiaPalette(
-    {dark_values}
+    {dark_ctor}
 )
 
 private val AndiaTypography = Typography(
@@ -852,8 +872,9 @@ fun AndiaTheme(themeMode: String, content: @Composable () -> Unit) {{
 }}
 "#,
         pkg = ctx.package,
-        light_values = mk_palette(&ctx.ir.theme.colors.light),
-        dark_values = mk_palette(&ctx.ir.theme.colors.dark),
+        light_values = palette_fields(&ctx.ir.theme.colors.light, true),
+        light_ctor = palette_fields(&ctx.ir.theme.colors.light, false),
+        dark_ctor = palette_fields(&ctx.ir.theme.colors.dark, false),
     )
 }
 

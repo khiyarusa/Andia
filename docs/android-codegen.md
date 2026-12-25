@@ -28,7 +28,7 @@
 
 ## نسخه‌های قفل‌شده (جزئیات در سند ۰۹)
 
-Gradle 9.8.1، AGP 9.5.3، Kotlin/Compose plugin 2.5.0، Compose BOM 2026.12.00، activity-compose 1.13.1، JDK 17، compileSdk 36، minSdk 26، targetSdk 36.
+Gradle 9.8.1، AGP 9.5.3 (حداکثر API 37)، Kotlin/Compose plugin 2.5.0، Compose BOM 2026.12.00، activity-compose 1.13.1، JDK 17، compileSdk 37.2 (به‌خاطر الزام متادیتای AAR کامپوز ۱.۱۳.۱)، minSdk 26، targetSdk 36 و Build Tools 36.0.0.
 
 ## تست و بیلد
 
