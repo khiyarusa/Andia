@@ -1659,10 +1659,10 @@ fn database_kt(ctx: &Ctx) -> String {
             table.name,
             cols.join(", ")
         );
-        let _ = writeln!(creates, "        {}.", kt_string(&sql));
+        let _ = writeln!(creates, "        db.execSQL({})", kt_string(&sql));
         let _ = writeln!(
             constants,
-            "    const val {} = {}",
+            "        const val {} = {}",
             table.name.to_uppercase(),
             kt_string(&table.name)
         );
@@ -1670,7 +1670,7 @@ fn database_kt(ctx: &Ctx) -> String {
             if col.data_type == "relation" || col.data_type == "money" || col.data_type == "date" {
                 let _ = writeln!(
                     creates,
-                    "        {}.",
+                    "        db.execSQL({})",
                     kt_string(&format!(
                         "CREATE INDEX IF NOT EXISTS idx_{}_{} ON {}({})",
                         table.name, col.name, table.name, col.name
@@ -1692,7 +1692,7 @@ fn database_kt(ctx: &Ctx) -> String {
                 names.join(", "),
                 vals.join(", ")
             );
-            let _ = writeln!(seeds, "        {}.", kt_string(&sql));
+            let _ = writeln!(seeds, "        db.execSQL({})", kt_string(&sql));
         }
         for step in &table.migration.steps {
             let _ = writeln!(
@@ -3143,6 +3143,18 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
             format!(
                 "{pad}AndiaButton(label = {label}, onClick = {{ {lambda} }}, modifier = Modifier.fillMaxWidth(){tag}, style = ButtonStyle.Secondary, icon = AndiaIcons.{icon}, enabled = true)\n"
             )
+        }
+        "LocationMap" => {
+            let title = prop_str(node, "titleKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            format!("{pad}Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surfaceVariant).padding(12.dp){tag}, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Text(text = {title}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Box(modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(12.dp)).background(colors.primarySoft), contentAlignment = Alignment.Center) {{ Icon(imageVector = AndiaIcons.Location, contentDescription = null, tint = colors.primary, modifier = Modifier.size(30.dp)) }}\n{pad}}}\n")
+        }
+        "SensorMonitor" => {
+            let title = prop_str(node, "titleKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            format!("{pad}Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface).border(1.dp, colors.outline, RoundedCornerShape(16.dp)).padding(12.dp){tag}, verticalArrangement = Arrangement.spacedBy(6.dp)) {{\n{inner_pad}Text(text = {title}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Text(text = \"باتری، شبکه، نور و حرکت\", color = colors.inkSoft, fontSize = 12.sp)\n{pad}}}\n")
         }
         "Cart" => {
             let title = prop_str(node, "titleKey")

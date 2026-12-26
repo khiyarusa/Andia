@@ -370,6 +370,72 @@ fn assert_valid_generated(ir: &ProjectIr, project: &andia_core::codegen::Generat
     assert!(!all_kotlin.contains("ir.json"));
     assert!(!lower.contains("interpreter"));
     assert!(!all_kotlin.contains(&["-----BEGIN ", "PRIVATE KEY-----"].concat()));
+
+    // Database codegen must emit real db.execSQL(...) calls, never bare string literals.
+    let pkg_path = ir.app.package_id.replace('.', "/");
+    let db_file = project
+        .file_text(&format!(
+            "app/src/main/java/{pkg_path}/generated/AndiaDatabase.kt"
+        ))
+        .expect("AndiaDatabase.kt");
+    assert_database_kotlin_statements(&db_file, !ir.data.tables.is_empty(), ir
+        .data
+        .tables
+        .iter()
+        .flat_map(|t| t.columns.iter())
+        .any(|c| matches!(c.data_type.as_str(), "relation" | "money" | "date")));
+}
+
+fn assert_database_kotlin_statements(source: &str, has_tables: bool, has_index: bool) {
+    for (idx, raw) in source.lines().enumerate() {
+        let line = raw.trim();
+        if line.starts_with("//") || line.is_empty() {
+            continue;
+        }
+        assert!(
+            !(line.starts_with('"') && line.ends_with("\".")),
+            "line {} is a bare Kotlin string selector: {line}",
+            idx + 1
+        );
+        for marker in [
+            "CREATE TABLE IF NOT EXISTS",
+            "CREATE INDEX IF NOT EXISTS",
+            "INSERT OR REPLACE INTO",
+        ] {
+            if line.contains(marker) {
+                assert!(
+                    line.starts_with("db.execSQL(\"") && line.ends_with("\")"),
+                    "line {} SQL marker `{marker}` is not wrapped in db.execSQL(...): {line}",
+                    idx + 1
+                );
+                // Escaped quotes must be balanced inside the Kotlin string literal.
+                let inner = &line["db.execSQL(\"".len()..line.len() - 2];
+                let mut escaped = false;
+                let mut quotes = 0usize;
+                for ch in inner.chars() {
+                    if escaped {
+                        escaped = false;
+                    } else if ch == '\\' {
+                        escaped = true;
+                    } else if ch == '"' {
+                        quotes += 1;
+                    }
+                }
+                assert!(
+                    quotes == 0,
+                    "line {} has an unescaped quote inside Kotlin string literal: {line}",
+                    idx + 1
+                );
+            }
+        }
+    }
+    if has_tables {
+        assert!(source.contains("db.execSQL(\"CREATE TABLE IF NOT EXISTS"));
+        assert!(source.contains("db.execSQL(\"INSERT OR REPLACE INTO"));
+    }
+    if has_index {
+        assert!(source.contains("db.execSQL(\"CREATE INDEX IF NOT EXISTS"));
+    }
     assert!(!all_kotlin.contains("BEGIN OPENSSH"));
     for (path, bytes) in &project.files {
         if path.ends_with(".kt") || path.ends_with(".kts") || path.ends_with(".xml") {

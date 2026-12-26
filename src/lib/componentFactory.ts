@@ -6,7 +6,8 @@ export type PaletteKind =
   | 'Section' | 'Stack' | 'Skeleton' | 'EmptyState' | 'ErrorState'
   | 'NumberField' | 'DateField' | 'Toggle' | 'Slider' | 'RadioGroup' | 'FileField'
   | 'Video' | 'Audio' | 'Chart' | 'Calendar'
-  | 'CameraCapture' | 'GalleryPicker' | 'FilePicker' | 'ShareButton';
+  | 'CameraCapture' | 'GalleryPicker' | 'FilePicker' | 'ShareButton'
+  | 'LocationMap' | 'SensorMonitor';
 
 export interface PaletteItem {
   kind: PaletteKind;
@@ -63,6 +64,8 @@ export const KIND_LABELS: Record<string, string> = {
   GalleryPicker: 'انتخاب از گالری',
   FilePicker: 'انتخاب فایل',
   ShareButton: 'اشتراک‌گذاری',
+  LocationMap: 'نقشه و موقعیت',
+  SensorMonitor: 'حسگرها',
 };
 
 export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid', 'Section', 'Stack'];
@@ -418,6 +421,18 @@ export function planAddComponent(
         children: [],
         events: {},
       };
+      break;
+    }
+    case 'LocationMap':
+    case 'SensorMonitor': {
+      const key = nextTextKey(ir, `new_${kind.toLowerCase()}_title`);
+      const labels: Record<string, string> = { LocationMap: 'موقعیت فروشگاه', SensorMonitor: 'وضعیت حسگرها' };
+      commands.push({ type: 'textSet', key, value: labels[kind] });
+      const needKind = kind === 'LocationMap' ? 'location' : 'sensor';
+      if (!ir.native.capabilities.some((c) => c.enabled && c.kind === needKind)) {
+        commands.push({ type: 'nativeCapabilitySet', capability: makeCapability(needKind) });
+      }
+      node = { id: nodeId, type: kind, name: labels[kind], props: { titleKey: key }, children: [], events: {} };
       break;
     }
   }

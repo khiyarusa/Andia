@@ -21,6 +21,7 @@ import {
   type PreviewState,
 } from './runtime';
 import { irColorVar, irPreviewStyle } from './theme';
+import { buildOfflineMap, formatDistance, haversineMeters, readSensors } from '../native/location';
 import './preview-ir.css';
 
 export type PreviewScenario = 'normal' | 'empty' | 'loading' | 'error';
@@ -1380,6 +1381,53 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
           </button>
           {picked && <span className="pvc-native-picked" dir="ltr"><Icon name="check" size={14} /> {picked}</span>}
           {!cap && <span className="pvc-native-note">{tr(ctx.ir, 'native.fallback', 'دسترسی نیست؛ حالت جایگزین فعال است.')}</span>}
+        </div>
+      );
+    }
+    case 'LocationMap': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : undefined, 'موقعیت');
+      const hasLoc = ctx.ir.native.capabilities.some((c) => c.enabled && c.kind === 'location');
+      const marker = { lat: 35.7153, lng: 51.4043 };
+      const shop = { lat: 35.7219, lng: 51.4105 };
+      const map = buildOfflineMap(marker, hasLoc, tr(ctx.ir, 'location.city', 'تهران'));
+      return (
+        <div className="pvc-map" data-pnode={node.id} data-testid={typeof p.testId === 'string' ? p.testId : undefined} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          <strong className="pvc-map-title">{title}</strong>
+          {map.mode === 'unavailable' ? (
+            <div className="pvc-state-view" data-state="empty">
+              <span className="pvc-state-icon"><Icon name="location" size={20} /></span>
+              <strong>{map.message}</strong>
+            </div>
+          ) : (
+            <>
+              <div className="pvc-map-grid" role="img" aria-label="نقشه‌ی آفلاین">
+                {map.cells.map((cell) => (
+                  <span key={`${cell.row}-${cell.col}`} className={cell.row === 2 && cell.col === 2 ? 'pvc-map-cell marker' : 'pvc-map-cell'}>
+                    {cell.row === 2 && cell.col === 2 ? <Icon name="location" size={18} /> : cell.label ? cell.label : ''}
+                  </span>
+                ))}
+              </div>
+              <div className="pvc-map-meta">
+                <span>{map.message}</span>
+                <b>{formatDistance(haversineMeters(marker, shop))} تا فروشگاه</b>
+              </div>
+            </>
+          )}
+        </div>
+      );
+    }
+    case 'SensorMonitor': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : undefined, 'حسگرها');
+      const snap = readSensors({ batteryPercent: 82, charging: false, network: 'wifi', lightLux: 320, motion: 'still' });
+      return (
+        <div className="pvc-sensors" data-pnode={node.id} data-testid={typeof p.testId === 'string' ? p.testId : undefined} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          <strong>{title}</strong>
+          <div className="pvc-sensor-grid">
+            <span><b>{toPersianDigitsLocal(snap.batteryPercent)}٪</b> باتری</span>
+            <span><b>{snap.network === 'wifi' ? 'وای‌فای' : snap.network === 'cellular' ? 'داده' : 'آفلاین'}</b> شبکه</span>
+            <span><b>{toPersianDigitsLocal(snap.lightLux)}</b> نور (لوکس)</span>
+            <span><b>{snap.motion === 'still' ? 'ساکن' : snap.motion === 'walking' ? 'در راه' : 'متحرک'}</b> حرکت</span>
+          </div>
         </div>
       );
     }

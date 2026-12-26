@@ -111,3 +111,41 @@ fn contract_media_nodes_require_enabled_capability() {
         .unwrap();
     assert!(screens.contains(".testTag(\"cam1\")"));
 }
+
+#[test]
+fn contract_location_and_sensor_nodes() {
+    use andia_core::ir::Node;
+    use serde_json::json;
+    use std::collections::BTreeMap;
+    let locale = minimal_project().i18n.default_locale;
+    for (kind, cap_kind) in [("LocationMap", "location"), ("SensorMonitor", "sensor")] {
+        let mut ir = minimal_project();
+        ir.i18n
+            .strings
+            .get_mut(&locale)
+            .unwrap()
+            .insert("loc.t".into(), "موقعیت".into());
+        let props = BTreeMap::from([("titleKey".to_string(), json!("loc.t"))]);
+        ir.pages[0].root.children.push(Node {
+            id: format!("n_{kind}"),
+            kind: kind.into(),
+            name: None,
+            props,
+            children: vec![],
+            events: BTreeMap::new(),
+        });
+        assert!(validate(&ir).is_err());
+        ir.native
+            .capabilities
+            .push(cap(&format!("cap_{cap_kind}"), cap_kind, true));
+        validate(&ir).expect("valid with capability");
+        let project = andia_core::codegen::generate_android(&ir).unwrap();
+        let screens = project
+            .paths()
+            .into_iter()
+            .find(|p| p.ends_with("Screens.kt"))
+            .and_then(|p| project.file_text(p))
+            .unwrap();
+        assert!(screens.contains(&format!(".testTag(\"n_{kind}\")")));
+    }
+}

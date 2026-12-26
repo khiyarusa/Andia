@@ -70,6 +70,8 @@ export const NODE_KINDS = [
   'GalleryPicker',
   'FilePicker',
   'ShareButton',
+  'LocationMap',
+  'SensorMonitor',
 ];
 export const ICONS = [
   'home',
@@ -724,6 +726,16 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
           }
           const sk = propStr('stateKey');
           if (sk && !stateHas(sk)) add('binding.stateBroken', 'استیت جزء رسانه‌ای وجود ندارد', path);
+          noChildren();
+          break;
+        }
+        case 'LocationMap':
+        case 'SensorMonitor': {
+          if (propStr('titleKey')) checkKey(propStr('titleKey'), path);
+          const needKind = node.type === 'LocationMap' ? 'location' : 'sensor';
+          if (!ir.native.capabilities.some((c) => c.enabled && c.kind === needKind)) {
+            add('native.missingForNode', `جزء ${node.type} به قابلیت روشن «${needKind}» نیاز دارد`, path);
+          }
           noChildren();
           break;
         }

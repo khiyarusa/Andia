@@ -46,6 +46,8 @@ pub const NODE_KINDS: &[&str] = &[
     "GalleryPicker",
     "FilePicker",
     "ShareButton",
+    "LocationMap",
+    "SensorMonitor",
 ];
 
 pub const ICONS: &[&str] = &[

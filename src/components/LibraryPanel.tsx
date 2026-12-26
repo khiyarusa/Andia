@@ -42,6 +42,8 @@ export const NATIVE_LIBRARY: LibraryItem[] = [
   { kind: 'GalleryPicker', label: 'انتخاب از گالری', icon: 'image', hint: 'فقط عکس انتخاب‌شده با پیش‌نمایش', group: 'نیتیو و رسانه' },
   { kind: 'FilePicker', label: 'انتخاب فایل', icon: 'download', hint: 'دسترسی فقط به فایل انتخاب‌شده', group: 'نیتیو و رسانه' },
   { kind: 'ShareButton', label: 'اشتراک‌گذاری', icon: 'share', hint: 'فرستادن متن یا فایل به برنامه‌های دیگر', group: 'نیتیو و رسانه' },
+  { kind: 'LocationMap', label: 'نقشه و موقعیت', icon: 'location', hint: 'موقعیت فعلی، نشانگر، فاصله و نقشه‌ی آفلاین', group: 'نیتیو و رسانه' },
+  { kind: 'SensorMonitor', label: 'حسگرها', icon: 'phone', hint: 'باتری، شبکه، نور و حرکت با مصرف کمینه', group: 'نیتیو و رسانه' },
 ];
 
 export function LibraryPanel({
