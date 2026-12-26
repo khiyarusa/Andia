@@ -20,6 +20,7 @@ import type {
 import { BusError } from './types';
 import { COLOR_TOKENS, isNodeContainer, validateIr } from './validate';
 import { validateCustomComponent, validateCustomFile } from '../custom/custom';
+import { pluginManifest, validatePluginInstance, validatePluginSettings } from '../plugins/catalog';
 import shopTemplateJson from '../generated/shop-template.json';
 
 function clone<T>(value: T): T {
@@ -808,6 +809,39 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       ir.custom.components = ir.custom.components.filter((c) => c.id !== cmd.id);
       return;
     }
+    case 'pluginInstall': {
+      const errors = validatePluginInstance(cmd.plugin);
+      if (errors.length) throw err('plugin.invalid', errors[0]);
+      ir.plugins ??= [];
+      if (ir.plugins.some((p) => p.id === cmd.plugin.id)) throw err('plugin.alreadyInstalled', 'این افزونه از قبل نصب است');
+      ir.plugins.push(JSON.parse(JSON.stringify(cmd.plugin)));
+      return;
+    }
+    case 'pluginUpdate': {
+      const errors = validatePluginInstance(cmd.plugin);
+      if (errors.length) throw err('plugin.invalid', errors[0]);
+      const idx = ir.plugins?.findIndex((p) => p.id === cmd.plugin.id) ?? -1;
+      if (idx < 0) throw err('plugin.notInstalled', 'این افزونه نصب نیست');
+      ir.plugins![idx] = JSON.parse(JSON.stringify(cmd.plugin));
+      return;
+    }
+    case 'pluginRemove': {
+      if (!ir.plugins?.some((p) => p.id === cmd.id)) throw err('plugin.notFound', 'افزونه پیدا نشد');
+      ir.plugins = ir.plugins.filter((p) => p.id !== cmd.id);
+      return;
+    }
+    case 'pluginSettingSet': {
+      const plugin = ir.plugins?.find((p) => p.id === cmd.id);
+      if (!plugin) throw err('plugin.notFound', 'افزونه پیدا نشد');
+      const manifest = pluginManifest(plugin.id);
+      if (!manifest) throw err('plugin.unknown', 'افزونه شناخته نشد');
+      if (!manifest.settings.some((s) => s.key === cmd.key)) throw err('plugin.settingUnknown', 'این تنظیم در اعلام افزونه نیست');
+      const next = { ...plugin.settings, [cmd.key]: cmd.value };
+      const errors = validatePluginSettings(manifest, next);
+      if (errors.length) throw err('plugin.settingInvalid', errors[0]);
+      plugin.settings = next;
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);
@@ -1096,6 +1130,9 @@ export function diffIr(before: ProjectIr, after: ProjectIr): DiffEntry[] {
   if (JSON.stringify(before.custom ?? null) !== JSON.stringify(after.custom ?? null)) {
     push({ kind: 'changed', path: 'custom', title: 'کد و جزء سفارشی Kotlin/Compose' });
   }
+  if (JSON.stringify(before.plugins ?? null) !== JSON.stringify(after.plugins ?? null)) {
+    push({ kind: 'changed', path: 'plugins', title: 'افزونه‌های نصب‌شده' });
+  }
   return out;
 }
 
@@ -1199,6 +1236,12 @@ export class CommandBus {
         );
       } else if (cmd.type === 'projectReplace') {
         reasons.push(`جایگزینی کل پروژه با «${cmd.ir.app.nameFa}»`);
+      } else if (cmd.type === 'pluginInstall') {
+        reasons.push(`نصب افزونه‌ی «${cmd.plugin.id}» با دسترسی‌های اعلام‌شده`);
+      } else if (cmd.type === 'pluginUpdate') {
+        reasons.push(`به‌روزرسانی افزونه‌ی «${cmd.plugin.id}»`);
+      } else if (cmd.type === 'pluginRemove') {
+        reasons.push(`حذف افزونه‌ی «${cmd.id}»`);
       }
     }
     if (tx.commands.length > 8) {

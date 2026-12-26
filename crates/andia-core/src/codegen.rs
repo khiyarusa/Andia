@@ -706,6 +706,13 @@ fn manifest_xml(ctx: &Ctx) -> String {
             }
         }
     }
+    if let Some(plugins) = &ctx.ir.plugins {
+        for plugin in plugins.iter().filter(|p| p.enabled) {
+            for p in &plugin.permissions {
+                permissions.insert(p.clone());
+            }
+        }
+    }
     let mut perms = String::new();
     for p in permissions {
         let _ = writeln!(perms, "    <uses-permission android:name=\"{p}\" />");

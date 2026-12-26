@@ -1124,6 +1124,7 @@ pub fn shop_template() -> ProjectIr {
         api: None,
         auth: None,
         custom: None,
+        plugins: None,
         output: OutputConfig {
             output_type: "apk".into(),
             signing: "debug".into(),

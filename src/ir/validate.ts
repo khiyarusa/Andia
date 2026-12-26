@@ -1,5 +1,6 @@
 import type { Json, Node, Page, ProjectIr } from './types';
 import { customCapability, validateCustomComponent, validateCustomFile } from '../custom/custom';
+import { pluginManifest, validatePluginInstance } from '../plugins/catalog';
 
 export interface ValidationIssue {
   code: string;
@@ -1052,6 +1053,23 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
       if (composables.has(comp.composable)) add('custom.duplicateComposable', 'نام تابع Compose جزء سفارشی تکراری است', `${path}.composable`);
       composables.add(comp.composable);
       for (const message of validateCustomComponent(comp, ir)) add('custom.component', message, path);
+    }
+  }
+
+  // افزونه‌های سیستم (مرحله ۳۲)
+  if (ir.plugins) {
+    const ids = new Set<string>();
+    for (const [i, plugin] of ir.plugins.entries()) {
+      const path = `plugins[${i}]`;
+      if (!plugin.id.trim() || ids.has(plugin.id)) add('plugin.duplicateId', 'شناسه‌ی افزونه تکراری یا خالی است', `${path}.id`);
+      ids.add(plugin.id);
+      const manifest = pluginManifest(plugin.id);
+      if (!manifest) {
+        add('plugin.unknown', `افزونه‌ی «${plugin.id}» در کاتالوگ اعلام‌شده نیست`, `${path}.id`);
+        continue;
+      }
+      if (!/^\d+\.\d+\.\d+$/.test(plugin.version)) add('plugin.version', 'نسخه‌ی افزونه باید سه‌بخشی باشد', `${path}.version`);
+      for (const msg of validatePluginInstance(plugin)) add('plugin.invalid', msg, path);
     }
   }
 

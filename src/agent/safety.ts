@@ -86,7 +86,7 @@ export function checkPlanSafety(policy: SafetyPolicy, commands: Command[], categ
     reasons.push(sensitive.message);
   }
   for (const cmd of commands) {
-    if (cmd.type === 'pageDelete' || cmd.type === 'componentRemove' || cmd.type === 'templateApply' || cmd.type === 'projectReplace' || cmd.type === 'tableRemove') {
+    if (cmd.type === 'pageDelete' || cmd.type === 'componentRemove' || cmd.type === 'templateApply' || cmd.type === 'projectReplace' || cmd.type === 'tableRemove' || cmd.type === 'pluginInstall' || cmd.type === 'pluginUpdate' || cmd.type === 'pluginRemove') {
       requiresHumanConfirmation = true;
       if (!reasons.length) reasons.push('این تغییر حذف یا جایگزینی است و تأیید جدا می‌خواهد.');
     }

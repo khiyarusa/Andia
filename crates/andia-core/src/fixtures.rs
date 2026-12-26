@@ -678,6 +678,7 @@ pub fn preview_demo_project() -> ProjectIr {
         api: None,
         auth: None,
         custom: None,
+        plugins: None,
         output: OutputConfig {
             output_type: "apk".into(),
             signing: "debug".into(),
@@ -794,6 +795,7 @@ pub fn minimal_project() -> ProjectIr {
         api: None,
         auth: None,
         custom: None,
+        plugins: None,
         output: OutputConfig {
             output_type: "apk".into(),
             signing: "debug".into(),

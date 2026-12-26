@@ -138,6 +138,7 @@ impl<'a> Ctx<'a> {
         self.validate_auth(issues);
         self.validate_native(issues);
         self.validate_custom(issues);
+        self.validate_plugins(issues);
         self.validate_i18n(issues);
         self.validate_assets(issues);
         self.validate_output(issues);
@@ -2253,6 +2254,102 @@ impl<'a> Ctx<'a> {
                         "custom.componentTable",
                         format!("جدول «{table_id}» برای اتصال جزء سفارشی پیدا نشد"),
                         format!("{path}.tableId"),
+                    ));
+                }
+            }
+        }
+    }
+
+    fn validate_plugins(&mut self, issues: &mut Vec<ValidationIssue>) {
+        let Some(plugins) = &self.ir.plugins else {
+            return;
+        };
+        let mut ids = BTreeSet::new();
+        for (i, plugin) in plugins.iter().enumerate() {
+            let path = format!("plugins[{i}]");
+            if plugin.id.trim().is_empty() || !ids.insert(plugin.id.as_str()) {
+                issues.push(ValidationIssue::new(
+                    "plugin.duplicateId",
+                    "شناسه‌ی افزونه تکراری یا خالی است",
+                    format!("{path}.id"),
+                ));
+            }
+            let expected_permissions: Option<&[&str]> = match plugin.id.as_str() {
+                "payment-gateway" => Some(&[]),
+                "map-advanced" => Some(&["android.permission.ACCESS_FINE_LOCATION"]),
+                "chart-advanced" => Some(&[]),
+                _ => None,
+            };
+            let Some(expected) = expected_permissions else {
+                issues.push(ValidationIssue::new(
+                    "plugin.unknown",
+                    format!("افزونه‌ی «{}» در کاتالوگ اعلام‌شده نیست", plugin.id),
+                    format!("{path}.id"),
+                ));
+                continue;
+            };
+            let version_parts: Vec<&str> = plugin.version.split('.').collect();
+            if version_parts.len() != 3
+                || version_parts
+                    .iter()
+                    .any(|v| v.is_empty() || !v.chars().all(|c| c.is_ascii_digit()))
+            {
+                issues.push(ValidationIssue::new(
+                    "plugin.version",
+                    "نسخه‌ی افزونه باید سه‌بخشی باشد",
+                    format!("{path}.version"),
+                ));
+            }
+            let expected_set: BTreeSet<&str> = expected.iter().copied().collect();
+            let actual_set: BTreeSet<&str> =
+                plugin.permissions.iter().map(String::as_str).collect();
+            if expected_set != actual_set {
+                issues.push(ValidationIssue::new(
+                    "plugin.permissions",
+                    "دسترسی‌های افزونه باید دقیقاً همان دسترسی‌های اعلام‌شده باشد؛ دسترسی اعلام‌نشده مجاز نیست",
+                    format!("{path}.permissions"),
+                ));
+            }
+            let allowed_keys: &[&str] = match plugin.id.as_str() {
+                "payment-gateway" => &["gatewayUrl", "merchantName", "sandbox"],
+                "map-advanced" => &["provider", "cacheSizeMb"],
+                _ => &["palette", "animate", "maxPoints"],
+            };
+            for key in plugin.settings.keys() {
+                if !allowed_keys.contains(&key.as_str()) {
+                    issues.push(ValidationIssue::new(
+                        "plugin.settingUnknown",
+                        format!("تنظیم «{key}» در اعلام افزونه نیست"),
+                        format!("{path}.settings.{key}"),
+                    ));
+                }
+            }
+            if plugin.id == "payment-gateway" {
+                if let Some(v) = plugin.settings.get("gatewayUrl") {
+                    if !v.as_str().is_some_and(|s| s.starts_with("https://")) {
+                        issues.push(ValidationIssue::new(
+                            "plugin.settingInvalid",
+                            "آدرس درگاه باید با https شروع شود",
+                            format!("{path}.settings.gatewayUrl"),
+                        ));
+                    }
+                }
+            }
+            if let Some(v) = plugin.settings.get("cacheSizeMb") {
+                if !v.as_f64().is_some_and(|n| (10.0..=200.0).contains(&n)) {
+                    issues.push(ValidationIssue::new(
+                        "plugin.settingInvalid",
+                        "سقف کش نقشه باید بین ۱۰ تا ۲۰۰ مگابایت باشد",
+                        format!("{path}.settings.cacheSizeMb"),
+                    ));
+                }
+            }
+            if let Some(v) = plugin.settings.get("maxPoints") {
+                if !v.as_f64().is_some_and(|n| (10.0..=2000.0).contains(&n)) {
+                    issues.push(ValidationIssue::new(
+                        "plugin.settingInvalid",
+                        "حداکثر نقطه‌ی نمودار باید بین ۱۰ تا ۲۰۰۰ باشد",
+                        format!("{path}.settings.maxPoints"),
                     ));
                 }
             }

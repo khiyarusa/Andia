@@ -8,6 +8,7 @@ import { LibraryPanel, type LibraryItem } from './LibraryPanel';
 import { ThemePanel } from './ThemePanel';
 import { LogicPanel } from './LogicPanel';
 import { CustomCodePanel } from './CustomCodePanel';
+import { PluginPanel } from './PluginPanel';
 import { DataPanel } from './DataPanel';
 import { NativePanel } from './NativePanel';
 import type { PaletteKind } from '../lib/componentFactory';
@@ -41,6 +42,10 @@ export function SidePanel({
   onCustomRemoveFile,
   onCustomAddComponent,
   onCustomRemoveComponent,
+  onPluginInstall,
+  onPluginUpdate,
+  onPluginRemove,
+  onPluginSetting,
   trace,
   agent,
 }: {
@@ -70,6 +75,10 @@ export function SidePanel({
   onCustomRemoveFile?: (id: string) => void;
   onCustomAddComponent?: (component: import('../ir/types').CustomComponent) => void;
   onCustomRemoveComponent?: (id: string) => void;
+  onPluginInstall?: (plugin: import('../ir/types').PluginInstance) => void;
+  onPluginUpdate?: (plugin: import('../ir/types').PluginInstance) => void;
+  onPluginRemove?: (id: string) => void;
+  onPluginSetting?: (id: string, key: string, value: Json) => void;
   trace: any[];
   agent: AgentPanelProps;
 }) {
@@ -153,6 +162,15 @@ export function SidePanel({
                 onRemoveFile={onCustomRemoveFile}
                 onAddComponent={onCustomAddComponent}
                 onRemoveComponent={onCustomRemoveComponent}
+              />
+            )}
+            {onPluginInstall && onPluginUpdate && onPluginRemove && onPluginSetting && (
+              <PluginPanel
+                ir={ir}
+                onInstall={onPluginInstall}
+                onUpdate={onPluginUpdate}
+                onRemove={onPluginRemove}
+                onSetting={onPluginSetting}
               />
             )}
           </div>

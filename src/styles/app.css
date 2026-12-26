@@ -2089,3 +2089,30 @@
 }
 .custom-item div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .custom-item small { font-size: 11px; color: var(--ink-soft, #6b6458); word-break: break-word; }
+
+.plugin-panel { display: flex; flex-direction: column; gap: 8px; }
+.plugin-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.plugin-item {
+  border: 1px solid var(--outline, #d8d2c4);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--surface, #fffdf8);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plugin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.plugin-head div { display: flex; flex-direction: column; gap: 2px; }
+.plugin-head small { font-size: 11px; color: var(--ink-soft, #6b6458); }
+.plugin-perms { font-size: 11.5px; color: var(--ink-soft, #6b6458); }
+.plugin-settings { display: flex; flex-direction: column; gap: 6px; }
+.plugin-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.plugin-vacancies {
+  margin: 0;
+  padding: 7px 10px 7px 22px;
+  border-radius: 8px;
+  background: #fff5df;
+  border: 1px solid #d9a441;
+  font-size: 11.5px;
+}
+.plugin-settings-preview summary, .plugin-item details summary { cursor: pointer; font-size: 11.5px; }

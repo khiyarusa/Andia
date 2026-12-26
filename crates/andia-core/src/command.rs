@@ -216,6 +216,20 @@ pub enum Command {
     CustomComponentRemove {
         id: String,
     },
+    PluginInstall {
+        plugin: PluginInstance,
+    },
+    PluginUpdate {
+        plugin: PluginInstance,
+    },
+    PluginRemove {
+        id: String,
+    },
+    PluginSettingSet {
+        id: String,
+        key: String,
+        value: Value,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -905,6 +919,15 @@ fn confirmation_reasons(tx: &Transaction, ir: &ProjectIr) -> Vec<String> {
             }
             Command::ProjectReplace { ir: next } => {
                 reasons.push(format!("جایگزینی کل پروژه با «{}»", next.app.name_fa));
+            }
+            Command::PluginInstall { plugin } => {
+                reasons.push(format!("نصب افزونه‌ی «{}» با دسترسی‌های اعلام‌شده", plugin.id));
+            }
+            Command::PluginUpdate { plugin } => {
+                reasons.push(format!("به‌روزرسانی افزونه‌ی «{}»", plugin.id));
+            }
+            Command::PluginRemove { id } => {
+                reasons.push(format!("حذف افزونه‌ی «{id}»"));
             }
             _ => {}
         }
@@ -2201,6 +2224,57 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
             }
             Ok(())
         }
+        Command::PluginInstall { plugin } => {
+            let list = ir.plugins.get_or_insert_with(Vec::new);
+            if list.iter().any(|p| p.id == plugin.id) {
+                return Err(err("plugin.alreadyInstalled", "این افزونه از قبل نصب است"));
+            }
+            list.push(plugin.clone());
+            Ok(())
+        }
+        Command::PluginUpdate { plugin } => {
+            let Some(list) = ir.plugins.as_mut() else {
+                return Err(err("plugin.notInstalled", "این افزونه نصب نیست"));
+            };
+            let Some(slot) = list.iter_mut().find(|p| p.id == plugin.id) else {
+                return Err(err("plugin.notInstalled", "این افزونه نصب نیست"));
+            };
+            *slot = plugin.clone();
+            Ok(())
+        }
+        Command::PluginRemove { id } => {
+            let Some(list) = ir.plugins.as_mut() else {
+                return Err(err("plugin.notFound", "افزونه پیدا نشد"));
+            };
+            let before = list.len();
+            list.retain(|p| p.id != *id);
+            if list.len() == before {
+                return Err(err("plugin.notFound", "افزونه پیدا نشد"));
+            }
+            Ok(())
+        }
+        Command::PluginSettingSet { id, key, value } => {
+            let Some(list) = ir.plugins.as_mut() else {
+                return Err(err("plugin.notFound", "افزونه پیدا نشد"));
+            };
+            let Some(plugin) = list.iter_mut().find(|p| p.id == *id) else {
+                return Err(err("plugin.notFound", "افزونه پیدا نشد"));
+            };
+            let allowed = match plugin.id.as_str() {
+                "payment-gateway" => ["gatewayUrl", "merchantName", "sandbox"].as_slice(),
+                "map-advanced" => ["provider", "cacheSizeMb"].as_slice(),
+                "chart-advanced" => ["palette", "animate", "maxPoints"].as_slice(),
+                _ => [].as_slice(),
+            };
+            if !allowed.contains(&key.as_str()) {
+                return Err(err(
+                    "plugin.settingUnknown",
+                    "این تنظیم در اعلام افزونه نیست",
+                ));
+            }
+            plugin.settings.insert(key.clone(), value.clone());
+            Ok(())
+        }
     }
 }
 
@@ -3092,6 +3166,9 @@ pub fn diff_ir(before: &ProjectIr, after: &ProjectIr) -> Vec<DiffEntry> {
             "custom",
             "کد و جزء سفارشی Kotlin/Compose",
         ));
+    }
+    if before.plugins != after.plugins {
+        out.push(DiffEntry::new("changed", "plugins", "افزونه‌های نصب‌شده"));
     }
     out
 }

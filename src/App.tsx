@@ -632,6 +632,18 @@ export default function App() {
           onCustomRemoveComponent={(id) =>
             dispatch('حذف جزء سفارشی', [{ type: 'customComponentRemove', id }])
           }
+          onPluginInstall={(plugin) =>
+            dispatch('نصب افزونه', [{ type: 'pluginInstall', plugin }])
+          }
+          onPluginUpdate={(plugin) =>
+            dispatch('به‌روزرسانی افزونه', [{ type: 'pluginUpdate', plugin }])
+          }
+          onPluginRemove={(id) =>
+            dispatch('حذف افزونه', [{ type: 'pluginRemove', id }])
+          }
+          onPluginSetting={(id, key, value) =>
+            dispatch('تنظیم افزونه', [{ type: 'pluginSettingSet', id, key, value }])
+          }
           {...inspectorHandlers}
         />
       </div>

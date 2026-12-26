@@ -15,6 +15,15 @@ export interface ProjectIr {
   api?: ApiModel;
   auth?: AuthModel;
   custom?: CustomModel;
+  plugins?: PluginInstance[];
+}
+
+export interface PluginInstance {
+  id: string;
+  version: string;
+  enabled: boolean;
+  permissions: string[];
+  settings: Record<string, Json>;
 }
 
 export interface CustomModel {
@@ -277,7 +286,11 @@ export type Command =
   | { type: 'customCodeSet'; file: CustomFile }
   | { type: 'customCodeRemove'; id: string }
   | { type: 'customComponentSet'; component: CustomComponent }
-  | { type: 'customComponentRemove'; id: string };
+  | { type: 'customComponentRemove'; id: string }
+  | { type: 'pluginInstall'; plugin: PluginInstance }
+  | { type: 'pluginUpdate'; plugin: PluginInstance }
+  | { type: 'pluginRemove'; id: string }
+  | { type: 'pluginSettingSet'; id: string; key: string; value: Json };
 
 export interface AuthModel {
   enabled: boolean;
