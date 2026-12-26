@@ -107,6 +107,15 @@ fn contract_components_only_reference_generated_app_state_fields() {
         let icons = project
             .file_text(&format!("app/src/main/java/{pkg}/generated/Icons.kt"))
             .unwrap();
+        let screens = project
+            .file_text(&format!("app/src/main/java/{pkg}/generated/Screens.kt"))
+            .unwrap();
+        if screens.contains(".fillMaxHeight(") {
+            assert!(
+                screens.contains("import androidx.compose.foundation.layout.fillMaxHeight"),
+                "{path:?}: fillMaxHeight used without import"
+            );
+        }
         for file in project.files.values() {
             let text = String::from_utf8_lossy(file);
             let mut rest = text.as_ref();
