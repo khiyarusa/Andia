@@ -257,7 +257,11 @@ test('ایجنت زنده: بنر تخفیف، Diff، چشم و برگشت + BYO
   await expect(page.getByTestId('agent-plan')).toHaveClass(/agent-plan/);
   await expect(page.getByTestId('agent-diff')).toBeVisible();
   await expect(page.getByTestId('agent-eye')).toBeVisible({ timeout: 9000 });
-  await expect(page.getByTestId('agent-eye-shot')).toBeVisible({ timeout: 9000 });
+  const eyeShot = page.getByTestId('agent-eye-shot');
+  await expect(eyeShot).toBeVisible({ timeout: 9000 });
+  await expect
+    .poll(() => eyeShot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 9000 })
+    .toBe(true);
   await expect(page.getByTestId('agent-eye')).toContainText('درخت UI:');
   await page.waitForTimeout(200);
   await expect(page).toHaveScreenshot('agent-action.png', { fullPage: false });

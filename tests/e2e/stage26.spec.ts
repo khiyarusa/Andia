@@ -18,6 +18,11 @@ test('مرحله ۲۶: کتگوری صفحه از پنل ایجنت، تأیید
   await expect(page.getByTestId('agent-step').first()).toHaveAttribute('data-status', 'done', { timeout: 8000 });
   await expect(page.getByTestId('agent-selfcheck')).toHaveAttribute('data-ok', 'true');
   await expect(page.getByTestId('agent-eye')).toContainText('درخت UI:');
+  const eyeShot = page.getByTestId('agent-eye-shot');
+  await expect(eyeShot).toBeVisible({ timeout: 9000 });
+  await expect
+    .poll(() => eyeShot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 9000 })
+    .toBe(true);
   await page.waitForTimeout(250);
   await expect(page).toHaveScreenshot('stage-26-agent-categories.png', { fullPage: false });
 

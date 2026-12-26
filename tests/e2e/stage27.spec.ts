@@ -10,6 +10,15 @@ async function openAgent(page: Page) {
   await expect(page.getByTestId('agent-input')).toBeVisible();
 }
 
+async function waitEyeReady(page: Page) {
+  const shot = page.getByTestId('agent-eye-shot');
+  await expect(page.getByTestId('agent-eye')).toBeVisible({ timeout: 9000 });
+  await expect(shot).toBeVisible({ timeout: 9000 });
+  await expect
+    .poll(() => shot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 9000 })
+    .toBe(true);
+}
+
 test('مرحله ۲۷: الگوی آماده، تأیید حساس جدا و لاگ نشست', async ({ page }) => {
   await openAgent(page);
   const input = page.getByTestId('agent-input');
@@ -17,6 +26,7 @@ test('مرحله ۲۷: الگوی آماده، تأیید حساس جدا و ل�
   await input.press('Enter');
   await expect(page.getByTestId('agent-step').first()).toHaveAttribute('data-status', 'done', { timeout: 8000 });
   await expect(page.getByTestId('agent-selfcheck')).toHaveAttribute('data-ok', 'true');
+  await waitEyeReady(page);
   await page.waitForTimeout(220);
   await expect(page).toHaveScreenshot('stage-27-agent-example.png', { fullPage: false });
 
