@@ -62,6 +62,10 @@ export const NODE_KINDS = [
   'Slider',
   'RadioGroup',
   'FileField',
+  'Video',
+  'Audio',
+  'Chart',
+  'Calendar',
 ];
 export const ICONS = [
   'home',
@@ -667,6 +671,41 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
             if (!Array.isArray(opts) || opts.length < 2) add('radio.options', 'گروه رادیویی به دست‌کم دو گزینه نیاز دارد', path);
             else opts.forEach((o) => { if (o && typeof o === 'object' && typeof (o as any).labelKey === 'string') checkKey((o as any).labelKey, path); });
           }
+          noChildren();
+          break;
+        }
+        case 'Video':
+        case 'Audio': {
+          if (propStr('titleKey')) checkKey(propStr('titleKey'), path);
+          if (propStr('assetId') && !ir.assets.some((a) => a.id === propStr('assetId'))) {
+            add('media.assetBroken', 'فایل رسانه‌ای در دارایی‌ها نیست', path);
+          }
+          if (!propStr('assetId') && !propStr('titleKey')) {
+            add('media.empty', 'رسانه به فایل یا عنوان نیاز دارد', path);
+          }
+          noChildren();
+          break;
+        }
+        case 'Chart': {
+          if (propStr('titleKey')) checkKey(propStr('titleKey'), path);
+          const values = prop('values');
+          if (values !== undefined && (!Array.isArray(values) || values.some((v) => typeof v !== 'number'))) {
+            add('chart.values', 'مقادیر نمودار باید فهرست عدد باشد', path);
+          }
+          const ds = propStr('dataSource');
+          if (ds && !tables.has(ds)) add('chart.dataSourceBroken', 'جدول نمودار پیدا نشد', path);
+          if (!Array.isArray(values) && !ds) add('chart.empty', 'نمودار به مقادیر یا جدول داده نیاز دارد', path);
+          const kind = propStr('chartType') ?? 'bar';
+          if (!['bar', 'line'].includes(kind)) add('chart.kind', 'نوع نمودار باید bar یا line باشد', path);
+          noChildren();
+          break;
+        }
+        case 'Calendar': {
+          if (propStr('titleKey')) checkKey(propStr('titleKey'), path);
+          const cal = propStr('calendar') ?? 'jalali';
+          if (!['jalali', 'gregorian'].includes(cal)) add('calendar.kind', 'تقویم باید شمسی یا میلادی باشد', path);
+          const sk = propStr('stateKey');
+          if (sk && !stateHas(sk)) add('binding.stateBroken', 'استیت تاریخ تقویم وجود ندارد', path);
           noChildren();
           break;
         }

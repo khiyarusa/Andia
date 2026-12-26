@@ -201,6 +201,7 @@ function surfaceClasses(node: Node, row?: Record<string, Json>): string {
 
 function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record<string, Json> }) {
   const [formStep, setFormStep] = useState(0);
+  const [mediaPlaying, setMediaPlaying] = useState(false);
   useEffect(() => {
     if (node.type !== 'Form' || ctx.mode !== 'play' || node.props.multiStep !== true) return;
     const draft = loadFormDraft(node.id);
@@ -1179,6 +1180,172 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
             <span>{value || tr(ctx.ir, 'form.chooseFile', 'انتخاب فایل')}</span>
           </label>
           {ctx.state.errors[node.id] && <span className="pvc-field-error" role="alert">{ctx.state.errors[node.id]}</span>}
+        </div>
+      );
+    }
+    case 'Video': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : undefined, 'ویدیو');
+      const asset = p.assetId ? ctx.ir.assets.find((a) => a.id === p.assetId) : undefined;
+      const poster = asset?.kind === 'video' ? undefined : assetSrc(ctx.ir, asset?.id);
+      const dur = typeof p.duration === 'string' ? p.duration : '۰:۴۵';
+      return (
+        <div
+          className={`pvc-video${mediaPlaying ? ' playing' : ''}`}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={(e) => {
+            if (editable) selectNode(ctx, e, node.id);
+          }}
+        >
+          {poster && <img className="pvc-video-poster" src={poster} alt="" aria-hidden="true" />}
+          <div className="pvc-video-overlay">
+            <button
+              type="button"
+              className="pvc-media-play"
+              aria-label={mediaPlaying ? tr(ctx.ir, 'media.pause', 'توقف') : tr(ctx.ir, 'media.play', 'پخش')}
+              disabled={editable}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!editable) setMediaPlaying((v) => !v);
+              }}
+            >
+              <Icon name={mediaPlaying ? 'stop' : 'play'} size={20} />
+            </button>
+            <span className="pvc-media-title">{title}</span>
+            <span className="pvc-media-time">{dur}</span>
+          </div>
+          <div className="pvc-video-bar"><i style={{ width: mediaPlaying ? '38%' : '8%' }} /></div>
+        </div>
+      );
+    }
+    case 'Audio': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : undefined, 'صدا');
+      const dur = typeof p.duration === 'string' ? p.duration : '۲:۱۰';
+      return (
+        <div
+          className={`pvc-audio${mediaPlaying ? ' playing' : ''}`}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          onClick={(e) => {
+            if (editable) selectNode(ctx, e, node.id);
+          }}
+        >
+          <button
+            type="button"
+            className="pvc-media-play"
+            aria-label={mediaPlaying ? tr(ctx.ir, 'media.pause', 'توقف') : tr(ctx.ir, 'media.play', 'پخش')}
+            disabled={editable}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!editable) setMediaPlaying((v) => !v);
+            }}
+          >
+            <Icon name={mediaPlaying ? 'stop' : 'play'} size={17} />
+          </button>
+          <div className="pvc-audio-info">
+            <strong>{title}</strong>
+            <span className="pvc-audio-waves" aria-hidden="true">
+              {[8, 16, 24, 12, 20, 10, 18, 26, 14, 9, 22, 16].map((h, i) => (
+                <i key={i} style={{ height: h }} />
+              ))}
+            </span>
+          </div>
+          <span className="pvc-media-time">{dur}</span>
+        </div>
+      );
+    }
+    case 'Chart': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : undefined, '');
+      const ds = typeof p.dataSource === 'string' ? p.dataSource : '';
+      const table = ds ? ctx.ir.data.tables.find((t) => t.id === ds) : undefined;
+      const field = typeof p.valueField === 'string' ? p.valueField : undefined;
+      let values: number[] = Array.isArray(p.values) ? (p.values as Json[]).map((v) => Number(v) || 0) : [];
+      if (!values.length && table && field) {
+        values = table.rows.map((r) => Number(r[field]) || 0).slice(0, 12);
+      }
+      if (!values.length) values = [4, 8, 6, 10, 7];
+      const max = Math.max(1, ...values);
+      const chartType = p.chartType === 'line' ? 'line' : 'bar';
+      const w = 260;
+      const h = 110;
+      const points = values
+        .map((v, i) => {
+          const x = values.length === 1 ? w / 2 : (i / (values.length - 1)) * (w - 20) + 10;
+          const y = h - 12 - (v / max) * (h - 24);
+          return `${Math.round(x)},${Math.round(y)}`;
+        })
+        .join(' ');
+      return (
+        <div className="pvc-chart" data-pnode={node.id} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          {title && <strong className="pvc-chart-title">{title}</strong>}
+          {chartType === 'line' ? (
+            <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || 'نمودار'}>
+              <polyline points={points} fill="none" stroke="var(--pv-primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {values.map((v, i) => {
+                const x = values.length === 1 ? w / 2 : (i / (values.length - 1)) * (w - 20) + 10;
+                const y = h - 12 - (v / max) * (h - 24);
+                return <circle key={i} cx={x} cy={y} r="4" fill="var(--pv-surface)" stroke="var(--pv-primary)" strokeWidth="2.5" />;
+              })}
+            </svg>
+          ) : (
+            <div className="pvc-chart-bars" role="img" aria-label={title || 'نمودار'}>
+              {values.map((v, i) => (
+                <div key={i} className="pvc-chart-col" title={formatBound(v, 'number')}>
+                  <i style={{ height: `${Math.max(6, (v / max) * 100)}%` }} />
+                  <span>{toPersianDigitsLocal(v)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+    case 'Calendar': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : undefined, '');
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const selected = stateKey && typeof ctx.state.data[stateKey] === 'string' ? (ctx.state.data[stateKey] as string) : '';
+      const cal = p.calendar === 'gregorian' ? 'gregorian' : 'jalali';
+      const year = typeof p.year === 'number' ? p.year : cal === 'jalali' ? 1404 : 2026;
+      const month = typeof p.month === 'number' ? p.month : cal === 'jalali' ? 9 : 12;
+      const monthNames = cal === 'jalali'
+        ? ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
+        : ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'];
+      const days = cal === 'jalali' ? (month <= 6 ? 31 : month <= 11 ? 30 : 29) : [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][(month - 1 + 12) % 12];
+      const offset = typeof p.startWeekday === 'number' ? p.startWeekday : cal === 'jalali' ? 1 : 2;
+      const weekdays = cal === 'jalali' ? ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'] : ['س', 'م', 'ت', 'چ', 'پ', 'ج', 'ش'];
+      const cells: (number | null)[] = [...Array.from({ length: offset }, () => null), ...Array.from({ length: days }, (_, i) => i + 1)];
+      const pad2 = (n: number) => String(n).padStart(2, '0');
+      return (
+        <div className="pvc-calendar" data-pnode={node.id} data-testid={typeof p.testId === 'string' ? p.testId : undefined} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          {title && <strong className="pvc-calendar-title">{title}</strong>}
+          <div className="pvc-calendar-head">
+            <span>{monthNames[Math.max(0, Math.min(11, month - 1))]} {toPersianDigitsLocal(year)}</span>
+          </div>
+          <div className="pvc-calendar-grid" role="grid">
+            {weekdays.map((w, i) => <span key={`w${i}`} className="pvc-cal-weekday">{w}</span>)}
+            {cells.map((d, i) => {
+              if (d === null) return <span key={`e${i}`} />;
+              const value = cal === 'jalali' ? `${year}/${pad2(month)}/${pad2(d)}` : `${year}-${pad2(month)}-${pad2(d)}`;
+              const active = selected === value;
+              return (
+                <button
+                  key={`d${d}`}
+                  type="button"
+                  className={`pvc-cal-day${active ? ' active' : ''}`}
+                  disabled={editable}
+                  aria-pressed={active}
+                  aria-label={value}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (editable) return;
+                    if (stateKey) ctx.setState((s) => ({ ...s, data: { ...s.data, [stateKey]: value }, errors: { ...s.errors, [node.id]: '' } }));
+                  }}
+                >
+                  {toPersianDigitsLocal(d)}
+                </button>
+              );
+            })}
+          </div>
         </div>
       );
     }

@@ -29,6 +29,14 @@ export const INPUT_LIBRARY: LibraryItem[] = [
   { kind: 'FileField', label: 'انتخاب فایل', icon: 'download', hint: 'فقط فایل انتخاب‌شده با سقف حجم', group: 'ورودی و فرم' },
 ];
 
+export const MEDIA_LIBRARY: LibraryItem[] = [
+  { kind: 'Image', label: 'تصویر', icon: 'image', hint: 'اندازه‌ی نمایش، برش و کش با حالت خطای طراحی‌شده', group: 'نمایش و رسانه' },
+  { kind: 'Video', label: 'ویدیو', icon: 'play', hint: 'پخش با کنترل و پوستر', group: 'نمایش و رسانه' },
+  { kind: 'Audio', label: 'صدا', icon: 'send', hint: 'پخش صوت با موج و زمان', group: 'نمایش و رسانه' },
+  { kind: 'Chart', label: 'نمودار', icon: 'data', hint: 'نمودار میله‌ای یا خطی از داده یا مقدار', group: 'نمایش و رسانه' },
+  { kind: 'Calendar', label: 'تقویم شمسی', icon: 'receipt', hint: 'تقویم شمسی و میلادی با انتخاب روز', group: 'نمایش و رسانه' },
+];
+
 export function LibraryPanel({
   items,
   onAdd,

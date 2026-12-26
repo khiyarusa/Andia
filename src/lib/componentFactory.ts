@@ -3,7 +3,8 @@ import type { Command, Json, Node, Page, ProjectIr } from '../ir/types';
 export type PaletteKind =
   | 'Text' | 'Button' | 'Card' | 'Banner' | 'Image' | 'Spacer' | 'Divider'
   | 'Section' | 'Stack' | 'Skeleton' | 'EmptyState' | 'ErrorState'
-  | 'NumberField' | 'DateField' | 'Toggle' | 'Slider' | 'RadioGroup' | 'FileField';
+  | 'NumberField' | 'DateField' | 'Toggle' | 'Slider' | 'RadioGroup' | 'FileField'
+  | 'Video' | 'Audio' | 'Chart' | 'Calendar';
 
 export interface PaletteItem {
   kind: PaletteKind;
@@ -52,6 +53,10 @@ export const KIND_LABELS: Record<string, string> = {
   Slider: 'اسلایدر',
   RadioGroup: 'گروه رادیویی',
   FileField: 'انتخاب فایل',
+  Video: 'ویدیو',
+  Audio: 'صدا',
+  Chart: 'نمودار',
+  Calendar: 'تقویم',
 };
 
 export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid', 'Section', 'Stack'];
@@ -339,6 +344,46 @@ export function planAddComponent(
         props.maxSizeMb = 5;
       }
       node = { id: nodeId, type: kind, name: labels[kind], props, children: [], events: {} };
+      break;
+    }
+    case 'Video':
+    case 'Audio': {
+      const key = nextTextKey(ir, `new_${kind.toLowerCase()}_title`);
+      commands.push({ type: 'textSet', key, value: kind === 'Video' ? 'ویدیوی معرفی' : 'پیام صوتی' });
+      node = {
+        id: nodeId,
+        type: kind,
+        name: kind === 'Video' ? 'ویدیو' : 'صدا',
+        props: { titleKey: key, duration: kind === 'Video' ? '۰:۴۵' : '۲:۱۰', controls: true },
+        children: [],
+        events: {},
+      };
+      break;
+    }
+    case 'Chart': {
+      const key = nextTextKey(ir, 'new_chart_title');
+      commands.push({ type: 'textSet', key, value: 'نمودار فروش هفته' });
+      node = {
+        id: nodeId,
+        type: 'Chart',
+        name: 'نمودار',
+        props: { titleKey: key, chartType: 'bar', values: [4, 8, 6, 10, 7] },
+        children: [],
+        events: {},
+      };
+      break;
+    }
+    case 'Calendar': {
+      const key = nextTextKey(ir, 'new_calendar_title');
+      commands.push({ type: 'textSet', key, value: 'تقویم شمسی' });
+      node = {
+        id: nodeId,
+        type: 'Calendar',
+        name: 'تقویم',
+        props: { titleKey: key, calendar: 'jalali', year: 1404, month: 9 },
+        children: [],
+        events: {},
+      };
       break;
     }
   }

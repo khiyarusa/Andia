@@ -38,6 +38,10 @@ pub const NODE_KINDS: &[&str] = &[
     "Slider",
     "RadioGroup",
     "FileField",
+    "Video",
+    "Audio",
+    "Chart",
+    "Calendar",
 ];
 
 pub const ICONS: &[&str] = &[

@@ -965,6 +965,61 @@ impl<'a> Ctx<'a> {
                 }
                 self.no_children(node, &mk, issues);
             }
+            "Video" | "Audio" => {
+                if let Some(k) = node.prop_str("titleKey") {
+                    self.turn(k, &path, issues);
+                }
+                if let Some(aid) = node.prop_str("assetId") {
+                    if !self.ir.assets.iter().any(|a| a.id == aid) {
+                        issues.push(mk(
+                            "media.assetBroken",
+                            "فایل رسانه‌ای در دارایی‌ها نیست".into(),
+                        ));
+                    }
+                }
+                self.no_children(node, &mk, issues);
+            }
+            "Chart" => {
+                if let Some(k) = node.prop_str("titleKey") {
+                    self.turn(k, &path, issues);
+                }
+                if let Some(v) = node.props.get("values") {
+                    let ok = v
+                        .as_array()
+                        .is_some_and(|arr| arr.iter().all(|x| x.is_number()));
+                    if !ok {
+                        issues.push(mk(
+                            "chart.values",
+                            "مقادیر نمودار باید فهرست عدد باشد".into(),
+                        ));
+                    }
+                }
+                if let Some(kind) = node.prop_str("chartType") {
+                    if !matches!(kind, "bar" | "line") {
+                        issues.push(mk("chart.kind", "نوع نمودار باید bar یا line باشد".into()));
+                    }
+                }
+                self.no_children(node, &mk, issues);
+            }
+            "Calendar" => {
+                if let Some(k) = node.prop_str("titleKey") {
+                    self.turn(k, &path, issues);
+                }
+                if let Some(cal) = node.prop_str("calendar") {
+                    if !matches!(cal, "jalali" | "gregorian") {
+                        issues.push(mk("calendar.kind", "تقویم باید شمسی یا میلادی باشد".into()));
+                    }
+                }
+                if let Some(sk) = node.prop_str("stateKey") {
+                    if !self.state_vars.contains_key(sk) {
+                        issues.push(mk(
+                            "binding.stateBroken",
+                            "استیت تاریخ تقویم وجود ندارد".into(),
+                        ));
+                    }
+                }
+                self.no_children(node, &mk, issues);
+            }
             "Skeleton" => {
                 self.no_children(node, &mk, issues);
             }

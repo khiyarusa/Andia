@@ -2896,6 +2896,69 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
             );
             format!("{pad}Column(modifier = Modifier.fillMaxWidth().padding(16.dp){tag}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Icon(imageVector = {icon}, contentDescription = null, tint = colors.inkSoft, modifier = Modifier.size(28.dp))\n{inner_pad}Text(text = {text}, color = colors.inkSoft, fontSize = 14.sp, textAlign = TextAlign.Center)\n{pad}}}\n")
         }
+        "Video" | "Audio" => {
+            let title = prop_str(node, "titleKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let dur = prop_str(node, "duration").unwrap_or("0:00");
+            let dur_str = kt_string(dur);
+            let bg = if node.kind == "Video" {
+                "colors.primary"
+            } else {
+                "colors.surface"
+            };
+            let fg = if node.kind == "Video" {
+                "colors.onPrimary"
+            } else {
+                "colors.ink"
+            };
+            let h = if node.kind == "Video" { 180 } else { 64 };
+            format!(
+                "{pad}Row(modifier = Modifier.fillMaxWidth().height({h}.dp).clip(RoundedCornerShape(14.dp)).background({bg}).padding(12.dp){tag}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {{\n{inner_pad}Icon(imageVector = AndiaIcons.Play, contentDescription = null, tint = {fg}, modifier = Modifier.size(26.dp))\n{inner_pad}Column(modifier = Modifier.weight(1f)) {{ Text(text = {title}, color = {fg}, fontWeight = FontWeight.SemiBold); Text(text = {dur_str}, color = {fg}, fontSize = 11.sp) }}\n{pad}}}\n"
+            )
+        }
+        "Chart" => {
+            let title = prop_str(node, "titleKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let mut values: Vec<f64> = node
+                .props
+                .get("values")
+                .and_then(|v| v.as_array())
+                .map(|arr| arr.iter().filter_map(|x| x.as_f64()).collect())
+                .unwrap_or_default();
+            if values.is_empty() {
+                values = vec![4.0, 8.0, 6.0, 10.0, 7.0];
+            }
+            let max = values.iter().cloned().fold(1.0_f64, f64::max);
+            let mut bars = String::new();
+            for (i, v) in values.iter().enumerate() {
+                let frac = (v / max).clamp(0.05, 1.0);
+                let _ = writeln!(bars, "{inner_pad}    Box(modifier = Modifier.weight(1f).fillMaxHeight({frac:.2}f).clip(RoundedCornerShape(6.dp)).background(colors.primary).testTag({}_bar))", kt_string(&format!("{}_{}", node.id, i)));
+            }
+            format!("{pad}Column(modifier = Modifier.fillMaxWidth().padding(12.dp){tag}, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Text(text = {title}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Row(modifier = Modifier.fillMaxWidth().height(120.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {{\n{bars}{inner_pad}}}\n{pad}}}\n")
+        }
+        "Calendar" => {
+            let title = prop_str(node, "titleKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let sk = ctx.state_ident(prop_str(node, "stateKey").unwrap_or(""));
+            let year = prop_num(node, "year").unwrap_or(1404.0) as i64;
+            let month = prop_num(node, "month").unwrap_or(9.0) as i64;
+            let days = if month <= 6 {
+                31
+            } else if month <= 11 {
+                30
+            } else {
+                29
+            };
+            let mut cells = String::new();
+            for d in 1..=days {
+                let label = format!("{year}/{month:02}/{d:02}");
+                let _ = writeln!(cells, "{inner_pad}    Box(modifier = Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(if (state.{sk} == {}) colors.primary else colors.surfaceVariant).clickable {{ state.{sk} = {} }}.testTag({}), contentAlignment = Alignment.Center) {{ Text(text = {}, color = if (state.{sk} == {}) colors.onPrimary else colors.ink, fontSize = 12.sp) }}", kt_string(&label), kt_string(&label), kt_string(&format!("{}_d{d}", node.id)), kt_string(&label), kt_string(&label));
+            }
+            format!("{pad}Column(modifier = Modifier.fillMaxWidth().padding(12.dp){tag}, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Text(text = {title}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {{\n{cells}{inner_pad}}}\n{pad}}}\n")
+        }
         "Cart" => {
             let title = prop_str(node, "titleKey")
                 .map(|k| format!("stringResource({})", ctx.res(k)))
