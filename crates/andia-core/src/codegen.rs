@@ -237,6 +237,24 @@ fn num_str(value: f64) -> String {
     }
 }
 
+fn double_literal(value: f64) -> String {
+    let s = num_str(value);
+    if s.contains('.') {
+        s
+    } else {
+        format!("{s}.0")
+    }
+}
+
+fn state_kind<'a>(ctx: &'a Ctx, name: &str) -> Option<&'a str> {
+    ctx.ir
+        .logic
+        .app_state
+        .iter()
+        .find(|s| s.name == name)
+        .map(|s| s.kind.as_str())
+}
+
 fn color_literal(hex: &str) -> String {
     let clean = hex.trim_start_matches('#').to_uppercase();
     format!("Color(0xFF{clean})")
@@ -1357,7 +1375,11 @@ fn app_state_kt(ctx: &Ctx) -> String {
                 }
                 "number" => {
                     let v = st.initial.as_f64().unwrap_or(0.0);
-                    let _ = writeln!(out, "    var {name} by mutableStateOf({})", num_str(v));
+                    let _ = writeln!(
+                        out,
+                        "    var {name} by mutableStateOf({})",
+                        double_literal(v)
+                    );
                 }
                 _ => {
                     let v = st.initial.as_str().unwrap_or("").to_string();
@@ -1550,6 +1572,9 @@ fn workflow_step_line(
             }
             let literal = match value {
                 serde_json::Value::Bool(b) => b.to_string(),
+                serde_json::Value::Number(n) if state_kind(ctx, &name) == Some("number") => {
+                    double_literal(n.as_f64().unwrap_or(0.0))
+                }
                 serde_json::Value::Number(n) => num_str(n.as_f64().unwrap_or(0.0)),
                 serde_json::Value::String(v) => kt_string(&v),
                 _ => "\"\"".into(),
@@ -1658,13 +1683,13 @@ fn workflow_step_line(
         "state.add" => {
             let ident = ctx.state_ident(&s("name").unwrap_or_default());
             let delta = params.get("value").and_then(|v| v.as_f64()).unwrap_or(1.0);
-            format!("        {ident} = {ident} + {}\n", num_str(delta))
+            format!("        {ident} = {ident} + {}\n", double_literal(delta))
         }
         "state.calc" => {
             let target = ctx.state_ident(&s("target").or_else(|| s("name")).unwrap_or_default());
             let operand = |key: &str| -> String {
                 match params.get(key) {
-                    Some(serde_json::Value::Number(n)) => num_str(n.as_f64().unwrap_or(0.0)),
+                    Some(serde_json::Value::Number(n)) => double_literal(n.as_f64().unwrap_or(0.0)),
                     Some(serde_json::Value::String(v)) => ctx.state_ident(v),
                     _ => "0.0".into(),
                 }
@@ -2440,6 +2465,9 @@ fn visible_cond(ctx: &Ctx, node: &Node) -> Option<String> {
     let ident = ctx.state_ident(state);
     let literal = match equals {
         serde_json::Value::Bool(b) => b.to_string(),
+        serde_json::Value::Number(n) if state_kind(ctx, state) == Some("number") => {
+            double_literal(n.as_f64().unwrap_or(0.0))
+        }
         serde_json::Value::Number(n) => num_str(n.as_f64().unwrap_or(0.0)),
         serde_json::Value::String(s) => kt_string(s),
         _ => "\"\"".into(),
@@ -3206,7 +3234,7 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
             let mut bars = String::new();
             for (i, v) in values.iter().enumerate() {
                 let frac = (v / max).clamp(0.05, 1.0);
-                let _ = writeln!(bars, "{inner_pad}    Box(modifier = Modifier.weight(1f).fillMaxHeight({frac:.2}f).clip(RoundedCornerShape(6.dp)).background(colors.primary).testTag({}_bar))", kt_string(&format!("{}_{}", node.id, i)));
+                let _ = writeln!(bars, "{inner_pad}    Box(modifier = Modifier.weight(1f).fillMaxHeight({frac:.2}f).clip(RoundedCornerShape(6.dp)).background(colors.primary).testTag({}))", kt_string(&format!("{}_{}_bar", node.id, i)));
             }
             format!("{pad}Column(modifier = Modifier.fillMaxWidth().padding(12.dp){tag}, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Text(text = {title}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Row(modifier = Modifier.fillMaxWidth().height(120.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {{\n{bars}{inner_pad}}}\n{pad}}}\n")
         }

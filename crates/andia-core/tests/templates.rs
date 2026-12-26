@@ -79,6 +79,31 @@ fn contract_components_only_reference_generated_app_state_fields() {
                 "{path:?}: CartSection generated without cartItems state"
             );
         }
+        // شماره‌ی stateهای عددی باید Double باشد تا NumberField/Slider اعتبار نوع داشته باشند.
+        for st in &ir.logic.app_state {
+            if st.kind == "number" {
+                let ident = st.name.clone();
+                assert!(
+                    state.contains(&format!("var {ident} by mutableStateOf(")),
+                    "{path:?}: numeric state {ident} missing"
+                );
+                let line = state
+                    .lines()
+                    .find(|l| l.contains(&format!("var {ident} by mutableStateOf(")))
+                    .unwrap_or("");
+                assert!(
+                    line.contains(".0)") || line.contains('.'),
+                    "{path:?}: numeric state {ident} is not Double: {line}"
+                );
+            }
+        }
+        for file in project.files.values() {
+            let text = String::from_utf8_lossy(file);
+            assert!(
+                !text.contains("\"_bar)"),
+                "{path:?}: broken testTag string concatenation in generated Kotlin"
+            );
+        }
         let icons = project
             .file_text(&format!("app/src/main/java/{pkg}/generated/Icons.kt"))
             .unwrap();

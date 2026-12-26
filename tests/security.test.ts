@@ -98,6 +98,10 @@ describe('سخت‌سازی امنیت و حریم خصوصی (مرحله ۴۶)'
     expect(manifest).not.toMatch(/READ_SMS|RECORD_AUDIO|ACCESS_BACKGROUND_LOCATION/);
     const leaked = ['ghp', '_', 'a'.repeat(28)].join('');
     expect(scanArtifacts([{ path: 'build.log', text: `token=${leaked}` }]).length).toBe(1);
+    // ارجاع به متغیر محیطی راز نیست؛ مقدار واقعی نوشته‌شده هست.
+    expect(scanTextForSecrets('storePassword = System.getenv("ANDIA_KEYSTORE_PASSWORD")', 'app/build.gradle.kts')).toEqual([]);
+    expect(scanTextForSecrets('password: string', 'types.ts')).toEqual([]);
+    expect(scanTextForSecrets('storePassword = "hunter2secret"', 'app/build.gradle.kts').length).toBe(1);
   });
 
   it('ویژگی‌محور: ۵۱۲ راز تصادفی در متن/پروژه پیدا و ۵۱۲ متن پاک بی‌دلیل رد نمی‌شود', () => {

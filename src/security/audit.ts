@@ -38,7 +38,11 @@ const SECRET_PATTERNS: { kind: string; regex: RegExp; label: string }[] = [
   { kind: 'github', regex: /ghp_[A-Za-z0-9]{20,}/, label: 'توکن GitHub' },
   { kind: 'aws', regex: /AKIA[0-9A-Z]{16}/, label: 'کلید AWS' },
   { kind: 'private-key', regex: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, label: 'کلید خصوصی' },
-  { kind: 'password', regex: /(?:password|storepass|keypass|رمز)\s*[:=]\s*["']?[^\s"',;]{6,}/i, label: 'رمز نوشته‌شده' },
+  {
+    kind: 'password',
+    regex: /(?:password|storepass|keypass|رمز)\s*[:=]\s*["']?(?!(?:System\.getenv|process\.env|os\.environ|env\(|getenv\(|string|number|boolean)\b)[^\s"',;]{6,}/i,
+    label: 'رمز نوشته‌شده',
+  },
   { kind: 'bearer', regex: /Bearer\s+[A-Za-z0-9._-]{16,}/, label: 'توکن Bearer' },
   { kind: 'google', regex: /AIza[0-9A-Za-z_-]{30,}/, label: 'کلید Google' },
 ];
