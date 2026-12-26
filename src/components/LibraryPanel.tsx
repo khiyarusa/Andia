@@ -37,6 +37,13 @@ export const MEDIA_LIBRARY: LibraryItem[] = [
   { kind: 'Calendar', label: 'تقویم شمسی', icon: 'receipt', hint: 'تقویم شمسی و میلادی با انتخاب روز', group: 'نمایش و رسانه' },
 ];
 
+export const NATIVE_LIBRARY: LibraryItem[] = [
+  { kind: 'CameraCapture', label: 'گرفتن عکس', icon: 'image', hint: 'دوربین با فشرده‌سازی هوشمند و جایگزین گالری', group: 'نیتیو و رسانه' },
+  { kind: 'GalleryPicker', label: 'انتخاب از گالری', icon: 'image', hint: 'فقط عکس انتخاب‌شده با پیش‌نمایش', group: 'نیتیو و رسانه' },
+  { kind: 'FilePicker', label: 'انتخاب فایل', icon: 'download', hint: 'دسترسی فقط به فایل انتخاب‌شده', group: 'نیتیو و رسانه' },
+  { kind: 'ShareButton', label: 'اشتراک‌گذاری', icon: 'share', hint: 'فرستادن متن یا فایل به برنامه‌های دیگر', group: 'نیتیو و رسانه' },
+];
+
 export function LibraryPanel({
   items,
   onAdd,

@@ -1,10 +1,12 @@
 import type { Command, Json, Node, Page, ProjectIr } from '../ir/types';
+import { makeCapability } from '../native/capabilities';
 
 export type PaletteKind =
   | 'Text' | 'Button' | 'Card' | 'Banner' | 'Image' | 'Spacer' | 'Divider'
   | 'Section' | 'Stack' | 'Skeleton' | 'EmptyState' | 'ErrorState'
   | 'NumberField' | 'DateField' | 'Toggle' | 'Slider' | 'RadioGroup' | 'FileField'
-  | 'Video' | 'Audio' | 'Chart' | 'Calendar';
+  | 'Video' | 'Audio' | 'Chart' | 'Calendar'
+  | 'CameraCapture' | 'GalleryPicker' | 'FilePicker' | 'ShareButton';
 
 export interface PaletteItem {
   kind: PaletteKind;
@@ -57,6 +59,10 @@ export const KIND_LABELS: Record<string, string> = {
   Audio: 'صدا',
   Chart: 'نمودار',
   Calendar: 'تقویم',
+  CameraCapture: 'گرفتن عکس',
+  GalleryPicker: 'انتخاب از گالری',
+  FilePicker: 'انتخاب فایل',
+  ShareButton: 'اشتراک‌گذاری',
 };
 
 export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid', 'Section', 'Stack'];
@@ -381,6 +387,34 @@ export function planAddComponent(
         type: 'Calendar',
         name: 'تقویم',
         props: { titleKey: key, calendar: 'jalali', year: 1404, month: 9 },
+        children: [],
+        events: {},
+      };
+      break;
+    }
+    case 'CameraCapture':
+    case 'GalleryPicker':
+    case 'FilePicker':
+    case 'ShareButton': {
+      const base = kind.toLowerCase();
+      const labels: Record<string, string> = { CameraCapture: 'گرفتن عکس', GalleryPicker: 'انتخاب از گالری', FilePicker: 'انتخاب فایل', ShareButton: 'اشتراک‌گذاری' };
+      const key = nextTextKey(ir, `new_${base}_label`);
+      commands.push({ type: 'textSet', key, value: labels[kind] });
+      const needKind = kind === 'CameraCapture' ? 'camera' : kind === 'GalleryPicker' ? 'gallery' : kind === 'FilePicker' ? 'file' : 'share';
+      if (!ir.native.capabilities.some((c) => c.enabled && c.kind === needKind)) {
+        commands.push({ type: 'nativeCapabilitySet', capability: makeCapability(needKind) });
+      }
+      const taken = new Set([...ir.logic.appState, ...ir.pages.flatMap((p) => p.state)].map((st) => st.name));
+      let stateName = ''; let n = 1;
+      if (kind !== 'ShareButton') {
+        do { stateName = `media_${base}_${n}`; n += 1; } while (taken.has(stateName));
+        commands.push({ type: 'stateVarSet', scope: 'page', pageId, stateVar: { id: `st_${stateName}`, name: stateName, kind: 'string', initial: '' } });
+      }
+      node = {
+        id: nodeId,
+        type: kind,
+        name: labels[kind],
+        props: { labelKey: key, ...(stateName ? { stateKey: stateName } : {}) },
         children: [],
         events: {},
       };

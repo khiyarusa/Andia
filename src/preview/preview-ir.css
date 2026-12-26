@@ -1087,3 +1087,8 @@
 .pvc-cal-day:hover { background: var(--pv-surface-2); }
 .pvc-cal-day.active { background: var(--pv-primary); color: var(--pv-on-primary); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .pvc-audio.playing .pvc-audio-waves i { animation: none; } }
+
+/* جزءهای نیتیو (مرحله ۲۱) */
+.pvc-native { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.pvc-native-picked { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--pv-success); direction: ltr; }
+.pvc-native-note { font-size: 11px; color: var(--pv-soft); }

@@ -1350,6 +1350,39 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
         </div>
       );
     }
+    case 'CameraCapture':
+    case 'GalleryPicker':
+    case 'FilePicker':
+    case 'ShareButton': {
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const picked = stateKey && typeof ctx.state.data[stateKey] === 'string' ? (ctx.state.data[stateKey] as string) : '';
+      const capKind = node.type === 'CameraCapture' ? 'camera' : node.type === 'GalleryPicker' ? 'gallery' : node.type === 'FilePicker' ? 'file' : 'share';
+      const cap = ctx.ir.native.capabilities.find((c) => c.kind === capKind && c.enabled);
+      const simulate = () => {
+        if (editable) return;
+        if (!cap) {
+          ctx.setState((s) => ({ ...s, toast: 'این قابلیت روشن نیست؛ حالت جایگزین فعال است.' }));
+          return;
+        }
+        if (node.type === 'ShareButton') {
+          ctx.setState((s) => ({ ...s, toast: 'متن آماده‌ی اشتراک‌گذاری شد.' }));
+        } else {
+          const fake = node.type === 'CameraCapture' ? `photo_${Date.now() % 10000}.webp` : node.type === 'GalleryPicker' ? 'gallery_image.webp' : 'document.pdf';
+          ctx.setState((s) => ({ ...s, data: { ...s.data, [stateKey]: fake }, toast: 'انتخاب شد.' }));
+        }
+      };
+      return (
+        <div className="pvc-native" data-pnode={node.id} data-testid={typeof p.testId === 'string' ? p.testId : undefined}>
+          <button type="button" className="pvc-btn pvc-btn-secondary pvc-btn-full" disabled={editable} onClick={(e) => { e.stopPropagation(); simulate(); }}>
+            <Icon name={node.type === 'ShareButton' ? 'share' : node.type === 'CameraCapture' ? 'image' : node.type === 'GalleryPicker' ? 'image' : 'download'} size={17} />
+            <span>{label}</span>
+          </button>
+          {picked && <span className="pvc-native-picked" dir="ltr"><Icon name="check" size={14} /> {picked}</span>}
+          {!cap && <span className="pvc-native-note">{tr(ctx.ir, 'native.fallback', 'دسترسی نیست؛ حالت جایگزین فعال است.')}</span>}
+        </div>
+      );
+    }
     default:
       return null;
   }

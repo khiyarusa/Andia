@@ -1022,6 +1022,30 @@ impl<'a> Ctx<'a> {
                 }
                 self.no_children(node, &mk, issues);
             }
+            "CameraCapture" | "GalleryPicker" | "FilePicker" | "ShareButton" => {
+                if let Some(k) = node.prop_str("labelKey") {
+                    self.turn(k, &path, issues);
+                }
+                let need = match node.kind.as_str() {
+                    "CameraCapture" => "camera",
+                    "GalleryPicker" => "gallery",
+                    "FilePicker" => "file",
+                    _ => "share",
+                };
+                if !self
+                    .ir
+                    .native
+                    .capabilities
+                    .iter()
+                    .any(|c| c.enabled && c.kind == need)
+                {
+                    issues.push(mk(
+                        "native.missingForNode",
+                        format!("جزء {} به قابلیت روشن «{need}» نیاز دارد", node.kind),
+                    ));
+                }
+                self.no_children(node, &mk, issues);
+            }
             "Skeleton" => {
                 self.no_children(node, &mk, issues);
             }

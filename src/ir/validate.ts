@@ -66,6 +66,10 @@ export const NODE_KINDS = [
   'Audio',
   'Chart',
   'Calendar',
+  'CameraCapture',
+  'GalleryPicker',
+  'FilePicker',
+  'ShareButton',
 ];
 export const ICONS = [
   'home',
@@ -706,6 +710,20 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
           if (!['jalali', 'gregorian'].includes(cal)) add('calendar.kind', 'تقویم باید شمسی یا میلادی باشد', path);
           const sk = propStr('stateKey');
           if (sk && !stateHas(sk)) add('binding.stateBroken', 'استیت تاریخ تقویم وجود ندارد', path);
+          noChildren();
+          break;
+        }
+        case 'CameraCapture':
+        case 'GalleryPicker':
+        case 'FilePicker':
+        case 'ShareButton': {
+          if (propStr('labelKey')) checkKey(propStr('labelKey'), path);
+          const needKind = node.type === 'CameraCapture' ? 'camera' : node.type === 'GalleryPicker' ? 'gallery' : node.type === 'FilePicker' ? 'file' : 'share';
+          if (!ir.native.capabilities.some((c) => c.enabled && c.kind === needKind)) {
+            add('native.missingForNode', `جزء ${node.type} به قابلیت روشن «${needKind}» نیاز دارد`, path);
+          }
+          const sk = propStr('stateKey');
+          if (sk && !stateHas(sk)) add('binding.stateBroken', 'استیت جزء رسانه‌ای وجود ندارد', path);
           noChildren();
           break;
         }

@@ -71,3 +71,43 @@ fn contract_native_capability_commands() {
     )
     .is_err());
 }
+
+#[test]
+fn contract_media_nodes_require_enabled_capability() {
+    use andia_core::ir::Node;
+    use serde_json::json;
+    use std::collections::BTreeMap;
+    let mut ir = minimal_project();
+    let mut props = BTreeMap::new();
+    props.insert("labelKey".into(), json!("home.title"));
+    ir.pages[0].root.children.push(Node {
+        id: "cam1".into(),
+        kind: "CameraCapture".into(),
+        name: None,
+        props: props.clone(),
+        children: vec![],
+        events: BTreeMap::new(),
+    });
+    let issues = validate(&ir).unwrap_err();
+    assert!(issues.iter().any(|i| i.code == "native.missingForNode"));
+    // با قابلیت روشن معتبر می‌شود
+    let mut ir2 = minimal_project();
+    ir2.pages[0].root.children.push(Node {
+        id: "cam1".into(),
+        kind: "CameraCapture".into(),
+        name: None,
+        props,
+        children: vec![],
+        events: BTreeMap::new(),
+    });
+    ir2.native.capabilities.push(cap("cap_cam", "camera", true));
+    validate(&ir2).expect("with camera capability valid");
+    let project = andia_core::codegen::generate_android(&ir2).unwrap();
+    let screens = project
+        .paths()
+        .into_iter()
+        .find(|p| p.ends_with("Screens.kt"))
+        .and_then(|p| project.file_text(p))
+        .unwrap();
+    assert!(screens.contains(".testTag(\"cam1\")"));
+}

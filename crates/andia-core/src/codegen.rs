@@ -3130,6 +3130,20 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
             }
             format!("{pad}Column(modifier = Modifier.fillMaxWidth().padding(12.dp){tag}, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Text(text = {title}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {{\n{cells}{inner_pad}}}\n{pad}}}\n")
         }
+        "CameraCapture" | "GalleryPicker" | "FilePicker" | "ShareButton" => {
+            let label = prop_str(node, "labelKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let icon = match node.kind.as_str() {
+                "ShareButton" => "Share",
+                "FilePicker" => "Download",
+                _ => "Image",
+            };
+            let lambda = clickable_for(ctx, node, env).unwrap_or_else(|| "Unit".into());
+            format!(
+                "{pad}AndiaButton(label = {label}, onClick = {{ {lambda} }}, modifier = Modifier.fillMaxWidth(){tag}, style = ButtonStyle.Secondary, icon = AndiaIcons.{icon}, enabled = true)\n"
+            )
+        }
         "Cart" => {
             let title = prop_str(node, "titleKey")
                 .map(|k| format!("stringResource({})", ctx.res(k)))

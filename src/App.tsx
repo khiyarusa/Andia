@@ -3,7 +3,7 @@ import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { ExportDialog } from './components/ExportDialog';
 import { Icon } from './components/Icon';
 import { PaletteDock } from './components/PaletteDock';
-import { INPUT_LIBRARY, LAYOUT_LIBRARY, MEDIA_LIBRARY } from './components/LibraryPanel';
+import { INPUT_LIBRARY, LAYOUT_LIBRARY, MEDIA_LIBRARY, NATIVE_LIBRARY } from './components/LibraryPanel';
 import { ProjectDialog } from './components/ProjectDialog';
 import { PhoneFrame } from './components/PhoneFrame';
 import { RightRail, type RailSection } from './components/RightRail';
@@ -564,7 +564,7 @@ export default function App() {
             onCheckpoint: createAgentCheckpoint,
           }}
           onAddKind={addKindToSelection}
-          libraryItems={[...LAYOUT_LIBRARY, ...INPUT_LIBRARY, ...MEDIA_LIBRARY]}
+          libraryItems={[...LAYOUT_LIBRARY, ...INPUT_LIBRARY, ...MEDIA_LIBRARY, ...NATIVE_LIBRARY]}
           onApplyThemePreset={(presetId) => {
             const preset = themePreset(presetId);
             if (!preset) return;
