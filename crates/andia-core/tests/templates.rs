@@ -79,5 +79,23 @@ fn contract_components_only_reference_generated_app_state_fields() {
                 "{path:?}: CartSection generated without cartItems state"
             );
         }
+        let icons = project
+            .file_text(&format!("app/src/main/java/{pkg}/generated/Icons.kt"))
+            .unwrap();
+        for file in project.files.values() {
+            let text = String::from_utf8_lossy(file);
+            let mut rest = text.as_ref();
+            while let Some(idx) = rest.find("AndiaIcons.") {
+                rest = &rest[idx + "AndiaIcons.".len()..];
+                let name: String = rest
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric())
+                    .collect();
+                assert!(
+                    icons.contains(&format!("val {name}: ImageVector")),
+                    "{path:?}: AndiaIcons.{name} is referenced but not defined"
+                );
+            }
+        }
     }
 }

@@ -1130,6 +1130,18 @@ object AndiaIcons {
             moveTo(8.3f, 10.8f); lineTo(15.2f, 6.8f); moveTo(8.3f, 13.2f); lineTo(15.2f, 17.2f)
         }
     }
+    val Download: ImageVector by lazy {
+        strokeIcon {
+            moveTo(12f, 4f); lineTo(12f, 15f)
+            moveTo(7.5f, 10.5f); lineTo(12f, 15f); lineTo(16.5f, 10.5f)
+            moveTo(5f, 19.5f); lineTo(19f, 19.5f)
+        }
+    }
+    val Play: ImageVector by lazy {
+        strokeIcon {
+            moveTo(8f, 5f); lineTo(19f, 12f); lineTo(8f, 19f); close()
+        }
+    }
 }
 "#
     .to_string()
