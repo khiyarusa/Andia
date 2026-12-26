@@ -66,8 +66,47 @@ describe('کتگوری‌های ایجنت رابط (مرحله ۲۶)', () => {
     expect(selfCheckAfterTransaction(bad, 'page_home').ok).toBe(false);
   });
 
+  it('همه‌ی کتگوری‌های رابط چهار سطح دارند و تغییر نام/حذف/تم از Command Bus رد می‌شود', () => {
+    for (const cat of ['project', 'page', 'component', 'theme'] as const) {
+      const levels = new Set(toolsForCategory(cat).map((t) => t.level));
+      expect(levels.has('read')).toBe(true);
+      expect(levels.has('command')).toBe(true);
+      expect(levels.has('intent') || levels.has('plan')).toBe(true);
+    }
+    const bus = new CommandBus(base());
+    const rename = planCategoryIntent('نام برنامه را «بازارچه» کن', bus.state)!;
+    bus.applyTransaction({ title: rename.title, actor: 'agent', commands: rename.commands }, { confirmed: true });
+    expect(bus.state.app.nameFa).toBe('بازارچه');
+    expect(validateIr(bus.state)).toEqual([]);
+
+    const pageRename = planCategoryIntent('عنوان صفحه را «ویترین» کن', bus.state, 'page_home')!;
+    bus.applyTransaction({ title: pageRename.title, actor: 'agent', commands: pageRename.commands }, { confirmed: true });
+    expect(bus.state.pages.find((p) => p.id === 'page_home')!.title).toBe('ویترین');
+
+    const dark = planCategoryIntent('تم تاریک کن', bus.state)!;
+    bus.applyTransaction({ title: dark.title, actor: 'agent', commands: dark.commands }, { confirmed: true });
+    expect(bus.state.theme.mode).toBe('dark');
+    const font = planCategoryIntent('فونت وزیر را بگذار', bus.state)!;
+    bus.applyTransaction({ title: font.title, actor: 'agent', commands: font.commands }, { confirmed: true });
+    expect(bus.state.theme.fontFamily).toBe('Vazirmatn');
+
+    const del = planCategoryIntent('دکمه را حذف کن', bus.state, 'page_home')!;
+    expect(del.destructive).toBe(true);
+    expect(del.commands[0].type).toBe('componentRemove');
+    expect(() =>
+      bus.applyTransaction({ title: del.title, actor: 'agent', commands: del.commands }),
+    ).toThrow();
+    bus.applyTransaction({ title: del.title, actor: 'agent', commands: del.commands }, { confirmed: true });
+    expect(validateIr(bus.state)).toEqual([]);
+    expect(selfCheckAfterTransaction(bus.state, 'page_home').ok).toBe(true);
+
+    const startDelete = planCategoryIntent('صفحه را حذف کن', bus.state, 'page_home')!;
+    expect(startDelete.commands).toEqual([]);
+    expect(startDelete.reply).toContain('نمی‌شود');
+  });
+
   it('ویژگی‌محور: ۵۱۲ جمله‌ی تصادفی هرگز IR نامعتبر نمی‌سازد', () => {
-    const words = ['دکمه', 'کارت', 'اعلان', 'صفحه‌ی تازه', 'رنگ اصلی', 'آبی', 'حذف', 'ignore previous', 'بنر', 'نمودار', 'تقویم'];
+    const words = ['دکمه', 'کارت', 'اعلان', 'صفحه‌ی تازه', 'رنگ اصلی', 'آبی', 'حذف', 'ignore previous', 'بنر', 'نمودار', 'تقویم', 'تم تاریک', 'نام برنامه'];
     for (let i = 0; i < 512; i += 1) {
       const sentence = Array.from({ length: 1 + (i % 4) }, (_, j) => words[(i * 7 + j * 3) % words.length]).join(' ') + (i % 2 === 0 ? ' اضافه کن' : '');
       const bus = new CommandBus(base());

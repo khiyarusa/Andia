@@ -104,6 +104,44 @@ describe('ایجنت زنده روی بوم', () => {
     expect(screen.getByTestId('key-status')).toHaveTextContent('کلید ذخیره نشده');
   }, 12000);
 
+  it('کتگوری صفحه و تم از پنل ایجنت با تأیید حذف و خودبررسی می‌گذرد', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByTestId('rail-agent'));
+    const input = screen.getByTestId('agent-input');
+    await user.type(input, 'یک صفحه‌ی تازه بساز{Enter}');
+    await waitFor(
+      () => {
+        const steps = screen.getAllByTestId('agent-step');
+        expect(steps.every((s) => s.getAttribute('data-status') === 'done')).toBe(true);
+      },
+      { timeout: 6000 },
+    );
+    expect(screen.getByTestId('agent-selfcheck')).toHaveAttribute('data-ok', 'true');
+    expect(screen.getByTestId('agent-session-log')).toBeInTheDocument();
+    await user.click(screen.getByTestId('agent-export-log'));
+    expect(screen.getByTestId('agent-log-export')).toHaveTextContent('ساخت صفحه');
+    await waitFor(() => expect(screen.getByTestId('agent-status')).toHaveTextContent('آماده'), { timeout: 4000 });
+
+    await user.type(input, 'دکمه را حذف کن{Enter}');
+    expect(await screen.findByTestId('agent-confirm-box')).toBeInTheDocument();
+    expect(screen.getByTestId('agent-confirm')).toBeInTheDocument();
+    await user.click(screen.getByTestId('agent-reject'));
+    expect(screen.queryByTestId('agent-confirm-box')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('agent-plan')).not.toBeInTheDocument();
+    expect(screen.getByTestId('undo')).toBeEnabled();
+
+    await user.type(input, 'تم تاریک کن{Enter}');
+    await waitFor(
+      () => {
+        const steps = screen.getAllByTestId('agent-step');
+        expect(steps[steps.length - 1].getAttribute('data-status')).toBe('done');
+      },
+      { timeout: 6000 },
+    );
+    expect(screen.getByTestId('undo')).toBeEnabled();
+  }, 20000);
+
   it('پنل ایجنت در حین باز بودن بازرس از بین نمی‌رود', async () => {
     const user = userEvent.setup();
     render(<App />);

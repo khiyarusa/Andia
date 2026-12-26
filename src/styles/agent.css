@@ -297,3 +297,38 @@
     animation: none;
   }
 }
+
+.agent-confirm,
+.agent-selfcheck,
+.agent-log {
+  border: 1px solid var(--line, #d8d2c4);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  background: var(--surface, #fffdf8);
+  font-size: 12.5px;
+}
+.agent-confirm {
+  border-color: #d99a2b;
+  background: #fff8e8;
+}
+.agent-confirm ul {
+  margin: 6px 0;
+  padding-inline-start: 18px;
+}
+.agent-confirm button.danger {
+  background: #a23b2a;
+  color: #fff;
+}
+.agent-selfcheck[data-ok='false'] {
+  border-color: #a23b2a;
+}
+.agent-log pre {
+  max-height: 160px;
+  overflow: auto;
+  direction: ltr;
+  text-align: left;
+  font-size: 11px;
+  white-space: pre-wrap;
+  margin-top: 6px;
+}

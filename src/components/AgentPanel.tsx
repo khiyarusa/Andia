@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { planIntent, type AgentPlan, type PlannedTransaction } from '../agent/planner';
 import { inspectPreview, type UiTreeReport } from '../agent/eye';
+import { planCategoryIntent } from '../agent/categories';
+import { exportSessionLog, planDataTool } from '../agent/systemTools';
+import { CommandBus } from '../ir/bus';
 import { fa } from '../i18n/fa';
 import type { DiffEntry, ProjectIr, Transaction, TransactionResult } from '../ir/types';
 import {
@@ -17,15 +20,35 @@ export interface AgentRunResponse {
   ok: boolean;
   result?: TransactionResult;
   error?: string;
+  needsConfirmation?: boolean;
+  confirmTitle?: string;
+  reasons?: string[];
+  diff?: DiffEntry[];
+  selfCheck?: { ok: boolean; notes: string[] };
+}
+
+export interface AgentRunOptions {
+  confirmed?: boolean;
 }
 
 export interface AgentPanelProps {
   ir: ProjectIr;
   undoDepth: number;
-  onRunTransaction: (tx: Transaction, focus?: { pageId?: string; nodeId?: string }) => AgentRunResponse;
+  onRunTransaction: (
+    tx: Transaction,
+    focus?: { pageId?: string; nodeId?: string },
+    options?: AgentRunOptions,
+  ) => AgentRunResponse;
   onUndoToDepth: (depth: number) => void;
   onFocus: (pageId?: string, nodeId?: string) => void;
   onCheckpoint: (name: string) => void;
+}
+
+interface PendingConfirmation {
+  title: string;
+  reasons: string[];
+  diff: DiffEntry[];
+  sensitivePhrase?: string;
 }
 
 type StepStatus = 'pending' | 'running' | 'done' | 'stopped' | 'failed';
@@ -74,6 +97,12 @@ export function AgentPanel({
   const [reverted, setReverted] = useState(false);
   const [eye, setEye] = useState<EyeReport | null>(null);
   const [eyeLoading, setEyeLoading] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmation | null>(null);
+  const [sessionEntries, setSessionEntries] = useState<
+    { actor: string; title: string; status: string; diff: DiffEntry[] }[]
+  >([]);
+  const [logExportText, setLogExportText] = useState<string | null>(null);
+  const [lastSelfCheck, setLastSelfCheck] = useState<{ ok: boolean; notes: string[] } | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
   const [provider, setProvider] = useState(PROVIDERS[0].id);
   const [keyInput, setKeyInput] = useState('');
@@ -114,47 +143,58 @@ export function AgentPanel({
     });
   };
 
-  const send = async (raw: string) => {
-    const text = raw.trim();
-    if (!text || running) return;
-    setInput('');
-    setStopped(false);
-    setReverted(false);
-    setDiff([]);
-    setAppliedCount(0);
-    setEye(null);
-    setMessages((prev) => [...prev, { id: nextId('user'), role: 'user', text }]);
-
-    const nextPlan: AgentPlan = planIntent(text, ir);
-    setMessages((prev) => [...prev, { id: nextId('agent'), role: 'agent', text: nextPlan.reply }]);
-    if (nextPlan.transactions.length === 0) {
-      setPlan(null);
-      return;
+  const buildAgentPlan = (text: string): { reply: string; transactions: PlannedTransaction[]; sensitivePhrase?: string } => {
+    const local: AgentPlan = planIntent(text, ir);
+    if (local.transactions.length > 0) {
+      return { reply: local.reply, transactions: local.transactions };
     }
+    const category = planCategoryIntent(text, ir);
+    if (category && category.commands.length > 0) {
+      return {
+        reply: category.reply,
+        transactions: [
+          {
+            title: category.title,
+            commands: category.commands,
+            focusPageId: category.focusPageId,
+            focusNodeId: category.focusNodeId,
+          },
+        ],
+      };
+    }
+    const system = planDataTool(text, ir);
+    if (system && system.commands.length > 0) {
+      return {
+        reply: system.reply,
+        transactions: [{ title: system.title, commands: system.commands }],
+        sensitivePhrase: system.sensitive?.confirmationPhrase,
+      };
+    }
+    const reply = category && category.reply && (!system || system.commands.length === 0)
+      ? category.reply
+      : local.reply;
+    return { reply, transactions: [] };
+  };
 
-    setPlan({
-      intent: text,
-      reply: nextPlan.reply,
-      steps: nextPlan.transactions.map((t) => ({ title: t.title, status: 'pending' })),
-      transactions: nextPlan.transactions,
-    });
-
+  const executePlan = async (transactions: PlannedTransaction[], intentText: string, confirmed: boolean) => {
     const runId = runIdRef.current + 1;
     runIdRef.current = runId;
     stopRef.current = false;
     undoBeforeRef.current = undoDepth;
+    setPendingConfirm(null);
     setRunning(true);
-    onCheckpoint(`قبل از «${text.slice(0, 30)}»`);
+    setLastSelfCheck(null);
+    onCheckpoint(`قبل از «${intentText.slice(0, 30)}»`);
 
     let applied = 0;
     const collectedDiff: DiffEntry[] = [];
-    for (let i = 0; i < nextPlan.transactions.length; i += 1) {
+    for (let i = 0; i < transactions.length; i += 1) {
       if (runIdRef.current !== runId) return;
       if (stopRef.current) {
         updateStep(i, { status: 'stopped' }, runId);
         continue;
       }
-      const tx = nextPlan.transactions[i];
+      const tx = transactions[i];
       updateStep(i, { status: 'running' }, runId);
       await delay(260);
       if (runIdRef.current !== runId) return;
@@ -165,16 +205,15 @@ export function AgentPanel({
       if (tx.focusPageId || tx.focusNodeId) {
         onFocus(tx.focusPageId, tx.focusNodeId);
       }
-      const res = onRunTransaction(
-        { title: tx.title, actor: 'agent', commands: tx.commands },
-        { pageId: tx.focusPageId, nodeId: tx.focusNodeId },
-      );
+      const payload = { title: tx.title, actor: 'agent' as const, commands: tx.commands };
+      const res = onRunTransaction(payload, { pageId: tx.focusPageId, nodeId: tx.focusNodeId }, { confirmed });
       if (!res.ok) {
         updateStep(i, { status: 'failed', error: res.error ?? 'انجام نشد' }, runId);
         setMessages((prev) => [
           ...prev,
           { id: nextId('agent'), role: 'agent', text: `این قدم انجام نشد: ${res.error ?? 'خطای نامشخص'}` },
         ]);
+        setSessionEntries((prev) => [...prev, { actor: 'agent', title: tx.title, status: 'failed', diff: [] }]);
         break;
       }
       applied += 1;
@@ -183,6 +222,11 @@ export function AgentPanel({
         collectedDiff.push(...res.result.diff);
         setDiff([...collectedDiff]);
       }
+      if (res.selfCheck) setLastSelfCheck(res.selfCheck);
+      setSessionEntries((prev) => [
+        ...prev,
+        { actor: 'agent', title: tx.title, status: 'applied', diff: res.result?.diff ?? [] },
+      ]);
       updateStep(i, { status: 'done' }, runId);
       if (tx.focusPageId || tx.focusNodeId) onFocus(tx.focusPageId, tx.focusNodeId);
       await delay(120);
@@ -208,7 +252,7 @@ export function AgentPanel({
           text: applied > 0 ? 'وسط کار متوقف شدم؛ هر تغییر انجام‌شده را از همین‌جا می‌توانی برگردانی.' : 'قبل از تغییر چیزی متوقف شدم.',
         },
       ]);
-    } else if (nextPlan.transactions.length > 0) {
+    } else if (transactions.length > 0) {
       setMessages((prev) => [
         ...prev,
         {
@@ -219,6 +263,84 @@ export function AgentPanel({
       ]);
     }
     await refreshEye();
+  };
+
+  const send = async (raw: string) => {
+    const text = raw.trim();
+    if (!text || running) return;
+    setInput('');
+    setStopped(false);
+    setReverted(false);
+    setDiff([]);
+    setAppliedCount(0);
+    setEye(null);
+    setPendingConfirm(null);
+    setLastSelfCheck(null);
+    setMessages((prev) => [...prev, { id: nextId('user'), role: 'user', text }]);
+
+    const nextPlan = buildAgentPlan(text);
+    setMessages((prev) => [...prev, { id: nextId('agent'), role: 'agent', text: nextPlan.reply }]);
+    if (nextPlan.transactions.length === 0) {
+      setPlan(null);
+      return;
+    }
+
+    setPlan({
+      intent: text,
+      reply: nextPlan.reply,
+      steps: nextPlan.transactions.map((t) => ({ title: t.title, status: 'pending' })),
+      transactions: nextPlan.transactions,
+    });
+
+    const previewBus = new CommandBus(ir);
+    const reasons: string[] = [];
+    const previewDiff: DiffEntry[] = [];
+    for (const tx of nextPlan.transactions) {
+      const payload = { title: tx.title, actor: 'agent' as const, commands: tx.commands };
+      try {
+        const preview = previewBus.preview(payload);
+        if (preview.requiresConfirmation) reasons.push(...preview.reasons);
+        previewDiff.push(...preview.diff);
+        previewBus.applyTransaction(payload, { confirmed: true });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'پیش‌نمایش ناموفق بود';
+        setMessages((prev) => [
+          ...prev,
+          { id: nextId('agent'), role: 'agent', text: `این برنامه قابل اجرا نیست: ${message}` },
+        ]);
+        setPlan(null);
+        return;
+      }
+    }
+    if (reasons.length > 0 || nextPlan.sensitivePhrase) {
+      setPendingConfirm({
+        title: nextPlan.transactions[0].title,
+        reasons: reasons.length ? reasons : ['این تغییر حساس است و تأیید جدا می‌خواهد.'],
+        diff: previewDiff,
+        sensitivePhrase: nextPlan.sensitivePhrase,
+      });
+      return;
+    }
+    await executePlan(nextPlan.transactions, text, false);
+  };
+
+  const confirmPlan = () => {
+    if (!plan || !pendingConfirm) return;
+    void executePlan(plan.transactions, plan.intent, true);
+  };
+
+  const rejectPlan = () => {
+    setPendingConfirm(null);
+    setPlan(null);
+    setMessages((prev) => [
+      ...prev,
+      { id: nextId('agent'), role: 'agent', text: 'باشه؛ چیزی تغییر نکرد.' },
+    ]);
+  };
+
+  const exportLog = () => {
+    const out = exportSessionLog(ir, sessionEntries);
+    setLogExportText(out.text);
   };
 
   const stop = () => {
@@ -453,6 +575,48 @@ export function AgentPanel({
           </div>
         )}
 
+        {pendingConfirm && (
+          <div className="agent-confirm" role="alertdialog" aria-label="تأیید تغییر" data-testid="agent-confirm-box">
+            <strong>{pendingConfirm.sensitivePhrase ? 'تأیید حساس جدا لازم است' : 'تأیید تغییر گسترده'}</strong>
+            <ul>
+              {pendingConfirm.reasons.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+            {pendingConfirm.diff.length > 0 && (
+              <p className="insp-note">این تغییر {pendingConfirm.diff.length} مورد Diff دارد.</p>
+            )}
+            <div className="key-actions">
+              <button type="button" className="mini-btn danger" onClick={confirmPlan} data-testid="agent-confirm">
+                {pendingConfirm.sensitivePhrase ?? 'تأیید و اجرا'}
+              </button>
+              <button type="button" className="mini-btn" onClick={rejectPlan} data-testid="agent-reject">
+                نه، انجام نده
+              </button>
+            </div>
+          </div>
+        )}
+
+        {lastSelfCheck && (
+          <div className="agent-selfcheck" data-testid="agent-selfcheck" data-ok={lastSelfCheck.ok ? 'true' : 'false'}>
+            <strong>{lastSelfCheck.ok ? 'خودبررسی بعد از تغییر: سالم' : 'خودبررسی بعد از تغییر: نیاز به توجه'}</strong>
+            {lastSelfCheck.notes.length > 0 && <p>{lastSelfCheck.notes.join(' · ')}</p>}
+          </div>
+        )}
+
+        {sessionEntries.length > 0 && (
+          <div className="agent-log" data-testid="agent-session-log">
+            <button type="button" className="mini-btn" onClick={exportLog} data-testid="agent-export-log">
+              صدور لاگ نشست
+            </button>
+            {logExportText && (
+              <pre dir="ltr" data-testid="agent-log-export">
+                {logExportText}
+              </pre>
+            )}
+          </div>
+        )}
+
         {eye && (
           <div className="agent-eye" data-testid="agent-eye">
             <div className="eye-head">
@@ -461,7 +625,7 @@ export function AgentPanel({
               </span>
               <strong>چشم ایجنت</strong>
               <span className="eye-status">
-                {eye.tree.count > 0 ? 'سالم' : 'خالی'}
+                {eye.tree.count > 0 && (lastSelfCheck?.ok ?? true) ? 'سالم' : 'نیاز به توجه'}
               </span>
             </div>
             {eye.screenshotDataUrl ? (

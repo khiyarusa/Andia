@@ -22,6 +22,7 @@ import { colorsFromPrimary, themePreset, themePresetCommands } from './theme/pre
 import type { Command, Json, ProjectIr, Transaction } from './ir/types';
 import { BusError } from './ir/types';
 import type { AgentRunResponse } from './components/AgentPanel';
+import { selfCheckAfterTransaction } from './agent/categories';
 import {
   PALETTE_ITEMS,
   defaultDropContainer,
@@ -347,13 +348,28 @@ export default function App() {
     addComponentAt(kind, currentPage.id, defaultDropContainer(currentPage), null);
   };
 
-  const runAgentTransaction = (tx: Transaction): AgentRunResponse => {
+  const runAgentTransaction = (
+    tx: Transaction,
+    _focus?: { pageId?: string; nodeId?: string },
+    options?: { confirmed?: boolean },
+  ): AgentRunResponse => {
     try {
-      const result = bus.applyTransaction(tx, { confirmed: false });
+      const result = bus.applyTransaction(tx, { confirmed: Boolean(options?.confirmed) });
       syncBus();
-      return { ok: true, result };
+      const check = selfCheckAfterTransaction(bus.state);
+      return { ok: true, result, selfCheck: check };
     } catch (e) {
       if (e instanceof BusError) {
+        if (e.data.kind === 'confirmationRequired') {
+          return {
+            ok: false,
+            needsConfirmation: true,
+            confirmTitle: e.data.title,
+            reasons: e.data.reasons ?? [],
+            diff: e.data.diff ?? [],
+            error: 'این تغییر به تأیید جدا نیاز دارد.',
+          };
+        }
         const message = e.data.issues?.[0]?.message ?? e.data.message ?? e.data.kind;
         return { ok: false, error: message };
       }
