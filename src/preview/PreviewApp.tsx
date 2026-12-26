@@ -1431,6 +1431,23 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
         </div>
       );
     }
+    case 'NotificationPanel': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : undefined, 'اعلان‌ها');
+      const hasCap = ctx.ir.native.capabilities.some((c) => c.enabled && c.kind === 'notifications');
+      return (
+        <div className="pvc-notification" data-pnode={node.id} data-testid={typeof p.testId === 'string' ? p.testId : undefined} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          <strong>{title}</strong>
+          <div className="pvc-notif-card">
+            <span className="pvc-notif-icon"><Icon name="receipt" size={16} /></span>
+            <div>
+              <b>{tr(ctx.ir, 'notif.sampleTitle', 'سفارش شما آماده شد')}</b>
+              <small>{tr(ctx.ir, 'notif.sampleBody', 'برای دیدن جزئیات لمس کن')}</small>
+            </div>
+          </div>
+          {!hasCap && <span className="pvc-native-note">{tr(ctx.ir, 'notif.denied', 'اجازه‌ی اعلان نیست؛ یادآوری داخل برنامه نشان داده می‌شود.')}</span>}
+        </div>
+      );
+    }
     default:
       return null;
   }

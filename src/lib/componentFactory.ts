@@ -7,7 +7,7 @@ export type PaletteKind =
   | 'NumberField' | 'DateField' | 'Toggle' | 'Slider' | 'RadioGroup' | 'FileField'
   | 'Video' | 'Audio' | 'Chart' | 'Calendar'
   | 'CameraCapture' | 'GalleryPicker' | 'FilePicker' | 'ShareButton'
-  | 'LocationMap' | 'SensorMonitor';
+  | 'LocationMap' | 'SensorMonitor' | 'NotificationPanel';
 
 export interface PaletteItem {
   kind: PaletteKind;
@@ -66,6 +66,7 @@ export const KIND_LABELS: Record<string, string> = {
   ShareButton: 'اشتراک‌گذاری',
   LocationMap: 'نقشه و موقعیت',
   SensorMonitor: 'حسگرها',
+  NotificationPanel: 'اعلان و یادآوری',
 };
 
 export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid', 'Section', 'Stack'];
@@ -433,6 +434,15 @@ export function planAddComponent(
         commands.push({ type: 'nativeCapabilitySet', capability: makeCapability(needKind) });
       }
       node = { id: nodeId, type: kind, name: labels[kind], props: { titleKey: key }, children: [], events: {} };
+      break;
+    }
+    case 'NotificationPanel': {
+      const key = nextTextKey(ir, 'new_notif_title');
+      commands.push({ type: 'textSet', key, value: 'یادآوری سفارش' });
+      if (!ir.native.capabilities.some((c) => c.enabled && c.kind === 'notifications')) {
+        commands.push({ type: 'nativeCapabilitySet', capability: makeCapability('notifications') });
+      }
+      node = { id: nodeId, type: 'NotificationPanel', name: 'اعلان و یادآوری', props: { titleKey: key }, children: [], events: {} };
       break;
     }
   }

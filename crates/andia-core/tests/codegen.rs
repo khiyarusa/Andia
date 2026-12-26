@@ -378,12 +378,30 @@ fn assert_valid_generated(ir: &ProjectIr, project: &andia_core::codegen::Generat
             "app/src/main/java/{pkg_path}/generated/AndiaDatabase.kt"
         ))
         .expect("AndiaDatabase.kt");
-    assert_database_kotlin_statements(&db_file, !ir.data.tables.is_empty(), ir
-        .data
-        .tables
-        .iter()
-        .flat_map(|t| t.columns.iter())
-        .any(|c| matches!(c.data_type.as_str(), "relation" | "money" | "date")));
+    assert_database_kotlin_statements(
+        &db_file,
+        !ir.data.tables.is_empty(),
+        ir.data
+            .tables
+            .iter()
+            .flat_map(|t| t.columns.iter())
+            .any(|c| matches!(c.data_type.as_str(), "relation" | "money" | "date")),
+    );
+
+    assert!(!all_kotlin.contains("BEGIN OPENSSH"));
+    for (path, bytes) in &project.files {
+        if path.ends_with(".kt") || path.ends_with(".kts") || path.ends_with(".xml") {
+            let text = String::from_utf8_lossy(bytes);
+            for c in text.chars() {
+                if !matches!(c, '\n' | '\r' | '\t') {
+                    assert!(
+                        !c.is_control() && c != '\u{2028}' && c != '\u{2029}',
+                        "raw control char in {path}"
+                    );
+                }
+            }
+        }
+    }
 }
 
 fn assert_database_kotlin_statements(source: &str, has_tables: bool, has_index: bool) {
@@ -435,20 +453,6 @@ fn assert_database_kotlin_statements(source: &str, has_tables: bool, has_index: 
     }
     if has_index {
         assert!(source.contains("db.execSQL(\"CREATE INDEX IF NOT EXISTS"));
-    }
-    assert!(!all_kotlin.contains("BEGIN OPENSSH"));
-    for (path, bytes) in &project.files {
-        if path.ends_with(".kt") || path.ends_with(".kts") || path.ends_with(".xml") {
-            let text = String::from_utf8_lossy(bytes);
-            for c in text.chars() {
-                if !matches!(c, '\n' | '\r' | '\t') {
-                    assert!(
-                        !c.is_control() && c != '\u{2028}' && c != '\u{2029}',
-                        "raw control char in {path}"
-                    );
-                }
-            }
-        }
     }
 }
 
@@ -828,4 +832,78 @@ fn write_project_preserves_any_custom_files_and_is_repeatable() {
         .path()
         .join("app/src/main/java/ir/andia/shop/generated/Screens.kt.andia-tmp")
         .exists());
+}
+
+#[test]
+fn contract_database_codegen_wraps_every_statement_in_execsql() {
+    let ir = shop_template();
+    let project = generate_android(&ir).expect("shop codegen");
+    let db = project
+        .file_text("app/src/main/java/ir/andia/shop/generated/AndiaDatabase.kt")
+        .expect("AndiaDatabase.kt");
+    assert_database_kotlin_statements(&db, true, true);
+    assert!(db.contains("db.execSQL(\"CREATE TABLE IF NOT EXISTS products"));
+    assert!(db.contains("db.execSQL(\"INSERT OR REPLACE INTO products"));
+    assert!(db.contains("db.execSQL(\"CREATE INDEX IF NOT EXISTS idx_products_price"));
+    assert!(db.contains("        const val PRODUCTS = \"products\""));
+    // رگرسیون: هیچ خط دستور Kotlin به شکل «"..." .» بدون فراخوانی execSQL نباشد
+    for line in db.lines() {
+        let t = line.trim();
+        assert!(
+            !(t.starts_with('"') && t.ends_with("\".")),
+            "invalid bare string selector line: {t}"
+        );
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(512))]
+    #[test]
+    fn property_database_kotlin_stays_valid_for_hostile_data(
+        col_name in "[a-z0-9_]{1,8}",
+        table_suffix in "[a-z0-9_]{1,6}",
+        value in text_strategy(),
+        version in 1u32..20,
+        hostile_name in prop::collection::vec(text_fragment(), 1..=4).prop_map(|v| v.concat()),
+    ) {
+        let mut ir = shop_template();
+        if let Some(table) = ir.data.tables.iter_mut().find(|t| t.id == "t_products") {
+            let extra_col = format!("prop_{col_name}_{table_suffix}");
+            table.columns.push(andia_core::ir::DataColumn {
+                id: "c_note_prop".into(),
+                name: extra_col.clone(),
+                data_type: "text".into(),
+                display_name: "یادداشت".into(),
+                relation_table_id: None,
+            });
+            if !hostile_name.trim().is_empty() {
+                table.display_name = hostile_name.clone();
+            }
+            for row in table.rows.iter_mut() {
+                row.insert(extra_col.clone(), serde_json::Value::String(value.clone()));
+            }
+            table.migration.version = version;
+            table.migration.steps.push(format!("گام «{value}»"));
+        }
+        let project = generate_android(&ir).expect("hostile data should still generate");
+        let db = project
+            .file_text("app/src/main/java/ir/andia/shop/generated/AndiaDatabase.kt")
+            .expect("AndiaDatabase.kt");
+        assert_database_kotlin_statements(&db, true, true);
+        for line in db.lines() {
+            let t = line.trim();
+            prop_assert!(
+                !(t.starts_with('"') && t.ends_with("\".")),
+                "bare string selector generated: {}",
+                t
+            );
+            if t.contains("CREATE TABLE IF NOT EXISTS")
+                || t.contains("CREATE INDEX IF NOT EXISTS")
+                || t.contains("INSERT OR REPLACE INTO")
+            {
+                prop_assert!(t.starts_with("db.execSQL(\""), "unwrapped SQL: {}", t);
+                prop_assert!(t.ends_with("\")"), "unterminated SQL call: {}", t);
+            }
+        }
+    }
 }

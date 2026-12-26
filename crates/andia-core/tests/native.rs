@@ -149,3 +149,35 @@ fn contract_location_and_sensor_nodes() {
         assert!(screens.contains(&format!(".testTag(\"n_{kind}\")")));
     }
 }
+
+#[test]
+fn contract_notification_panel_requires_capability() {
+    use andia_core::ir::Node;
+    use serde_json::json;
+    use std::collections::BTreeMap;
+    let mut ir = minimal_project();
+    let locale = ir.i18n.default_locale.clone();
+    ir.i18n
+        .strings
+        .get_mut(&locale)
+        .unwrap()
+        .insert("notif.t".into(), "اعلان".into());
+    ir.pages[0].root.children.push(Node {
+        id: "np1".into(),
+        kind: "NotificationPanel".into(),
+        name: None,
+        props: BTreeMap::from([("titleKey".into(), json!("notif.t"))]),
+        children: vec![],
+        events: BTreeMap::new(),
+    });
+    assert!(validate(&ir).is_err());
+    let mut cap = cap("cap_n", "notifications", true);
+    cap.permissions = vec!["android.permission.POST_NOTIFICATIONS".into()];
+    ir.native.capabilities.push(cap);
+    validate(&ir).expect("valid");
+    let project = andia_core::codegen::generate_android(&ir).unwrap();
+    let manifest = project
+        .file_text("app/src/main/AndroidManifest.xml")
+        .unwrap();
+    assert!(manifest.contains("android.permission.POST_NOTIFICATIONS"));
+}
