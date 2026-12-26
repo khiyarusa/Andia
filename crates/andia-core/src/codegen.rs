@@ -47,13 +47,9 @@ impl GeneratedProject {
 /// (`app/src/main/java/<pkg>/custom`) را دست نمی‌زند. نوشتن هر فایل اتمیک است.
 pub fn write_android_project(ir: &ProjectIr, dir: &Path) -> Result<GeneratedProject, CodegenError> {
     let project = generate_android(ir)?;
-    let custom_code = format!(
-        "app/src/main/java/{}/custom/CustomCode.kt",
-        ir.app.package_id.replace('.', "/")
-    );
     for (rel, bytes) in &project.files {
         let path = dir.join(rel);
-        if rel == &custom_code && path.exists() {
+        if rel.contains("/custom/") && path.exists() {
             continue;
         }
         if let Some(parent) = path.parent() {
@@ -639,6 +635,18 @@ pub fn generate_android(ir: &ProjectIr) -> Result<GeneratedProject, CodegenError
             ctx.package
         ),
     );
+    if let Some(custom) = &ctx.ir.custom {
+        for file in &custom.files {
+            add(
+                &mut files,
+                &format!(
+                    "app/src/main/java/{}/custom/{}",
+                    ctx.package_path, file.file_name
+                ),
+                format!("package {}.custom\n\n{}\n", ctx.package, file.code),
+            );
+        }
+    }
 
     Ok(GeneratedProject { files })
 }
@@ -687,6 +695,13 @@ fn manifest_xml(ctx: &Ctx) -> String {
     for cap in &ctx.ir.native.capabilities {
         if cap.enabled {
             for p in &cap.permissions {
+                permissions.insert(p.clone());
+            }
+        }
+    }
+    if let Some(custom) = &ctx.ir.custom {
+        for file in &custom.files {
+            for p in &file.permissions {
                 permissions.insert(p.clone());
             }
         }

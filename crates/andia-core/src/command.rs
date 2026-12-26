@@ -204,6 +204,18 @@ pub enum Command {
     LocaleRemove {
         code: String,
     },
+    CustomCodeSet {
+        file: CustomFile,
+    },
+    CustomCodeRemove {
+        id: String,
+    },
+    CustomComponentSet {
+        component: CustomComponent,
+    },
+    CustomComponentRemove {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -2116,6 +2128,79 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
             }
             Ok(())
         }
+        Command::CustomCodeSet { file } => {
+            if file.id.trim().is_empty() {
+                return Err(err("custom.invalid", "شناسه‌ی فایل سفارشی خالی است"));
+            }
+            let custom = ir.custom.get_or_insert(CustomModel {
+                files: Vec::new(),
+                components: Vec::new(),
+            });
+            if custom
+                .files
+                .iter()
+                .any(|f| f.id != file.id && f.file_name.eq_ignore_ascii_case(&file.file_name))
+            {
+                return Err(err(
+                    "custom.duplicateFileName",
+                    "نام فایل سفارشی از قبل استفاده شده است",
+                ));
+            }
+            if let Some(idx) = custom.files.iter().position(|f| f.id == file.id) {
+                custom.files[idx] = file.clone();
+            } else {
+                custom.files.push(file.clone());
+            }
+            Ok(())
+        }
+        Command::CustomCodeRemove { id } => {
+            let Some(custom) = ir.custom.as_mut() else {
+                return Err(err("custom.notFound", "فایل سفارشی پیدا نشد"));
+            };
+            let before = custom.files.len();
+            custom.files.retain(|f| f.id != *id);
+            if custom.files.len() == before {
+                return Err(err("custom.notFound", "فایل سفارشی پیدا نشد"));
+            }
+            custom.components.retain(|c| c.file_id != *id);
+            Ok(())
+        }
+        Command::CustomComponentSet { component } => {
+            if component.id.trim().is_empty() {
+                return Err(err("custom.component", "شناسه‌ی جزء سفارشی خالی است"));
+            }
+            let custom = ir.custom.get_or_insert(CustomModel {
+                files: Vec::new(),
+                components: Vec::new(),
+            });
+            if custom
+                .components
+                .iter()
+                .any(|c| c.id != component.id && c.composable == component.composable)
+            {
+                return Err(err(
+                    "custom.duplicateComposable",
+                    "نام تابع Compose از قبل برای جزء دیگری استفاده شده",
+                ));
+            }
+            if let Some(idx) = custom.components.iter().position(|c| c.id == component.id) {
+                custom.components[idx] = component.clone();
+            } else {
+                custom.components.push(component.clone());
+            }
+            Ok(())
+        }
+        Command::CustomComponentRemove { id } => {
+            let Some(custom) = ir.custom.as_mut() else {
+                return Err(err("custom.componentNotFound", "جزء سفارشی پیدا نشد"));
+            };
+            let before = custom.components.len();
+            custom.components.retain(|c| c.id != *id);
+            if custom.components.len() == before {
+                return Err(err("custom.componentNotFound", "جزء سفارشی پیدا نشد"));
+            }
+            Ok(())
+        }
     }
 }
 
@@ -3000,6 +3085,13 @@ pub fn diff_ir(before: &ProjectIr, after: &ProjectIr) -> Vec<DiffEntry> {
     }
     if before.output != after.output {
         out.push(DiffEntry::new("changed", "output", "تنظیمات خروجی"));
+    }
+    if before.custom != after.custom {
+        out.push(DiffEntry::new(
+            "changed",
+            "custom",
+            "کد و جزء سفارشی Kotlin/Compose",
+        ));
     }
     out
 }

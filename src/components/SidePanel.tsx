@@ -7,6 +7,7 @@ import { InspectorPanel } from './InspectorPanel';
 import { LibraryPanel, type LibraryItem } from './LibraryPanel';
 import { ThemePanel } from './ThemePanel';
 import { LogicPanel } from './LogicPanel';
+import { CustomCodePanel } from './CustomCodePanel';
 import { DataPanel } from './DataPanel';
 import { NativePanel } from './NativePanel';
 import type { PaletteKind } from '../lib/componentFactory';
@@ -36,6 +37,10 @@ export function SidePanel({
   onApplyTemplate,
   onToggleNative,
   onOpenDsl,
+  onCustomAddFile,
+  onCustomRemoveFile,
+  onCustomAddComponent,
+  onCustomRemoveComponent,
   trace,
   agent,
 }: {
@@ -61,6 +66,10 @@ export function SidePanel({
   onApplyTemplate: (templateId: string) => void;
   onToggleNative: (kind: string, enabled: boolean) => void;
   onOpenDsl?: () => void;
+  onCustomAddFile?: (file: import('../ir/types').CustomFile) => void;
+  onCustomRemoveFile?: (id: string) => void;
+  onCustomAddComponent?: (component: import('../ir/types').CustomComponent) => void;
+  onCustomRemoveComponent?: (id: string) => void;
   trace: any[];
   agent: AgentPanelProps;
 }) {
@@ -137,6 +146,15 @@ export function SidePanel({
             <DataPanel ir={ir} />
             <NativePanel ir={ir} onToggle={onToggleNative} />
             <LogicPanel ir={ir} selectedNodeId={selectedNodeId} trace={trace ?? []} onApplyTemplate={onApplyTemplate} onOpenDsl={onOpenDsl} />
+            {onCustomAddFile && onCustomRemoveFile && onCustomAddComponent && onCustomRemoveComponent && (
+              <CustomCodePanel
+                ir={ir}
+                onAddFile={onCustomAddFile}
+                onRemoveFile={onCustomRemoveFile}
+                onAddComponent={onCustomAddComponent}
+                onRemoveComponent={onCustomRemoveComponent}
+              />
+            )}
           </div>
         )}
         {activeTab === 'theme' && (

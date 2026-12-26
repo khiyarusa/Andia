@@ -14,6 +14,30 @@ export interface ProjectIr {
   output: OutputConfig;
   api?: ApiModel;
   auth?: AuthModel;
+  custom?: CustomModel;
+}
+
+export interface CustomModel {
+  files: CustomFile[];
+  components: CustomComponent[];
+}
+
+export interface CustomFile {
+  id: string;
+  fileName: string;
+  code: string;
+  capability: string;
+  permissions: string[];
+  description: string;
+}
+
+export interface CustomComponent {
+  id: string;
+  name: string;
+  fileId: string;
+  composable: string;
+  stateKey?: string | null;
+  tableId?: string | null;
 }
 
 export interface ApiModel {
@@ -249,7 +273,11 @@ export type Command =
   | { type: 'nativeCapabilitySet'; capability: NativeCapability }
   | { type: 'nativeCapabilityRemove'; id: string }
   | { type: 'localeSet'; code: string; name: string; dir: 'rtl' | 'ltr' }
-  | { type: 'localeRemove'; code: string };
+  | { type: 'localeRemove'; code: string }
+  | { type: 'customCodeSet'; file: CustomFile }
+  | { type: 'customCodeRemove'; id: string }
+  | { type: 'customComponentSet'; component: CustomComponent }
+  | { type: 'customComponentRemove'; id: string };
 
 export interface AuthModel {
   enabled: boolean;

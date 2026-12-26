@@ -620,6 +620,18 @@ export default function App() {
           }}
           trace={traceEntries}
           onOpenDsl={() => setEditorOpen(true)}
+          onCustomAddFile={(file) =>
+            dispatch('افزودن کد سفارشی Kotlin/Compose', [{ type: 'customCodeSet', file }])
+          }
+          onCustomRemoveFile={(id) =>
+            dispatch('حذف فایل کد سفارشی', [{ type: 'customCodeRemove', id }])
+          }
+          onCustomAddComponent={(component) =>
+            dispatch('افزودن جزء سفارشی', [{ type: 'customComponentSet', component }])
+          }
+          onCustomRemoveComponent={(id) =>
+            dispatch('حذف جزء سفارشی', [{ type: 'customComponentRemove', id }])
+          }
           {...inspectorHandlers}
         />
       </div>

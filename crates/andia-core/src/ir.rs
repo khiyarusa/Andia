@@ -138,6 +138,44 @@ pub struct ProjectIr {
     pub api: Option<ApiModel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auth: Option<AuthModel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom: Option<CustomModel>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomModel {
+    #[serde(default)]
+    pub files: Vec<CustomFile>,
+    #[serde(default)]
+    pub components: Vec<CustomComponent>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomFile {
+    pub id: String,
+    pub file_name: String,
+    pub code: String,
+    #[serde(default)]
+    pub capability: String,
+    #[serde(default)]
+    pub permissions: Vec<String>,
+    #[serde(default)]
+    pub description: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomComponent {
+    pub id: String,
+    pub name: String,
+    pub file_id: String,
+    pub composable: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -19,6 +19,7 @@ import type {
 } from './types';
 import { BusError } from './types';
 import { COLOR_TOKENS, isNodeContainer, validateIr } from './validate';
+import { validateCustomComponent, validateCustomFile } from '../custom/custom';
 import shopTemplateJson from '../generated/shop-template.json';
 
 function clone<T>(value: T): T {
@@ -770,6 +771,43 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       delete ir.i18n.strings[cmd.code];
       return;
     }
+    case 'customCodeSet': {
+      ir.custom ??= { files: [], components: [] };
+      const file = JSON.parse(JSON.stringify(cmd.file)) as typeof cmd.file;
+      const errors = validateCustomFile(file);
+      if (errors.length) throw err('custom.invalid', errors[0]);
+      if (ir.custom.files.some((f) => f.id !== file.id && f.fileName.toLowerCase() === file.fileName.toLowerCase())) {
+        throw err('custom.duplicateFileName', 'نام فایل سفارشی از قبل استفاده شده است');
+      }
+      const idx = ir.custom.files.findIndex((f) => f.id === file.id);
+      if (idx >= 0) ir.custom.files[idx] = file;
+      else ir.custom.files.push(file);
+      return;
+    }
+    case 'customCodeRemove': {
+      if (!ir.custom?.files.some((f) => f.id === cmd.id)) throw err('custom.notFound', 'فایل سفارشی پیدا نشد');
+      ir.custom.files = ir.custom.files.filter((f) => f.id !== cmd.id);
+      ir.custom.components = ir.custom.components.filter((c) => c.fileId !== cmd.id);
+      return;
+    }
+    case 'customComponentSet': {
+      ir.custom ??= { files: [], components: [] };
+      const comp = JSON.parse(JSON.stringify(cmd.component)) as typeof cmd.component;
+      const errors = validateCustomComponent(comp, ir);
+      if (errors.length) throw err('custom.component', errors[0]);
+      if (ir.custom.components.some((c) => c.id !== comp.id && c.composable === comp.composable)) {
+        throw err('custom.duplicateComposable', 'نام تابع Compose از قبل برای جزء دیگری استفاده شده');
+      }
+      const idx = ir.custom.components.findIndex((c) => c.id === comp.id);
+      if (idx >= 0) ir.custom.components[idx] = comp;
+      else ir.custom.components.push(comp);
+      return;
+    }
+    case 'customComponentRemove': {
+      if (!ir.custom?.components.some((c) => c.id === cmd.id)) throw err('custom.componentNotFound', 'جزء سفارشی پیدا نشد');
+      ir.custom.components = ir.custom.components.filter((c) => c.id !== cmd.id);
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);
@@ -1054,6 +1092,9 @@ export function diffIr(before: ProjectIr, after: ProjectIr): DiffEntry[] {
   }
   if (JSON.stringify(before.navigation) !== JSON.stringify(after.navigation)) {
     push({ kind: 'changed', path: 'navigation', title: 'ناوبری برنامه' });
+  }
+  if (JSON.stringify(before.custom ?? null) !== JSON.stringify(after.custom ?? null)) {
+    push({ kind: 'changed', path: 'custom', title: 'کد و جزء سفارشی Kotlin/Compose' });
   }
   return out;
 }

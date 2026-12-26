@@ -677,6 +677,7 @@ pub fn preview_demo_project() -> ProjectIr {
         assets: demo_assets(),
         api: None,
         auth: None,
+        custom: None,
         output: OutputConfig {
             output_type: "apk".into(),
             signing: "debug".into(),
@@ -792,6 +793,7 @@ pub fn minimal_project() -> ProjectIr {
         assets: vec![],
         api: None,
         auth: None,
+        custom: None,
         output: OutputConfig {
             output_type: "apk".into(),
             signing: "debug".into(),

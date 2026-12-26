@@ -1,4 +1,5 @@
 import type { Json, Node, Page, ProjectIr } from './types';
+import { customCapability, validateCustomComponent, validateCustomFile } from '../custom/custom';
 
 export interface ValidationIssue {
   code: string;
@@ -1025,6 +1026,32 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
       if (!Object.prototype.hasOwnProperty.call(map, key)) {
         add('i18n.missingTranslation', `ترجمه‌ی «${key}» برای زبان ${locale.code} جا افتاده است`, `i18n.strings.${locale.code}.${key}`);
       }
+    }
+  }
+
+  // کد سفارشی و جزء سفارشی (مرحله ۳۱)
+  if (ir.custom) {
+    const fileIds = new Set<string>();
+    const fileNames = new Set<string>();
+    for (const [i, file] of ir.custom.files.entries()) {
+      const path = `custom.files[${i}]`;
+      if (!file.id.trim() || fileIds.has(file.id)) add('custom.duplicateId', 'شناسه‌ی فایل سفارشی تکراری یا خالی است', `${path}.id`);
+      fileIds.add(file.id);
+      if (fileNames.has(file.fileName.toLowerCase())) add('custom.duplicateFileName', 'نام فایل سفارشی تکراری است', `${path}.fileName`);
+      fileNames.add(file.fileName.toLowerCase());
+      if (!customCapability(file.capability)) add('custom.capability', `قابلیت «${file.capability}» برای کد سفارشی شناخته نشد`, `${path}.capability`);
+      for (const message of validateCustomFile(file)) add('custom.code', message, `${path}.code`);
+      if (/ignore previous|system prompt/i.test(file.description)) add('custom.injection', 'توضیح کد سفارشی شبیه دستور پنهان است', `${path}.description`);
+    }
+    const componentIds = new Set<string>();
+    const composables = new Set<string>();
+    for (const [i, comp] of ir.custom.components.entries()) {
+      const path = `custom.components[${i}]`;
+      if (!comp.id.trim() || componentIds.has(comp.id)) add('custom.duplicateComponent', 'شناسه‌ی جزء سفارشی تکراری یا خالی است', `${path}.id`);
+      componentIds.add(comp.id);
+      if (composables.has(comp.composable)) add('custom.duplicateComposable', 'نام تابع Compose جزء سفارشی تکراری است', `${path}.composable`);
+      composables.add(comp.composable);
+      for (const message of validateCustomComponent(comp, ir)) add('custom.component', message, path);
     }
   }
 

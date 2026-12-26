@@ -137,6 +137,7 @@ impl<'a> Ctx<'a> {
         self.validate_api(issues);
         self.validate_auth(issues);
         self.validate_native(issues);
+        self.validate_custom(issues);
         self.validate_i18n(issues);
         self.validate_assets(issues);
         self.validate_output(issues);
@@ -1992,6 +1993,267 @@ impl<'a> Ctx<'a> {
                             format!("{path}.permissions"),
                         ));
                     }
+                }
+            }
+        }
+    }
+
+    fn validate_custom(&mut self, issues: &mut Vec<ValidationIssue>) {
+        let Some(custom) = &self.ir.custom else {
+            return;
+        };
+        let state_names: BTreeSet<&str> = self
+            .ir
+            .logic
+            .app_state
+            .iter()
+            .chain(self.ir.pages.iter().flat_map(|p| p.state.iter()))
+            .map(|s| s.name.as_str())
+            .collect();
+        let table_ids: BTreeSet<&str> = self.ir.data.tables.iter().map(|t| t.id.as_str()).collect();
+        let mut file_ids = BTreeSet::new();
+        let mut file_names = BTreeSet::new();
+        for (i, file) in custom.files.iter().enumerate() {
+            let path = format!("custom.files[{i}]");
+            if file.id.trim().is_empty() || !file_ids.insert(file.id.as_str()) {
+                issues.push(ValidationIssue::new(
+                    "custom.duplicateId",
+                    "شناسه‌ی فایل سفارشی تکراری یا خالی است",
+                    format!("{path}.id"),
+                ));
+            }
+            if !file_names.insert(file.file_name.to_ascii_lowercase()) {
+                issues.push(ValidationIssue::new(
+                    "custom.duplicateFileName",
+                    "نام فایل سفارشی تکراری است",
+                    format!("{path}.fileName"),
+                ));
+            }
+            let valid_name = file.file_name.ends_with(".kt")
+                && file
+                    .file_name
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic())
+                && file.file_name[..file.file_name.len() - 3]
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_');
+            if !valid_name {
+                issues.push(ValidationIssue::new(
+                    "custom.fileName",
+                    "نام فایل سفارشی باید انگلیسی و با .kt تمام شود",
+                    format!("{path}.fileName"),
+                ));
+            }
+            if file.description.trim().is_empty() {
+                issues.push(ValidationIssue::new(
+                    "custom.description",
+                    "توضیح انسانی کد سفارشی خالی است",
+                    format!("{path}.description"),
+                ));
+            }
+            if file.code.trim().is_empty() || file.code.chars().count() > 120_000 {
+                issues.push(ValidationIssue::new(
+                    "custom.codeEmpty",
+                    "بدنه‌ی کد سفارشی خالی یا بیش از حد بزرگ است",
+                    format!("{path}.code"),
+                ));
+            }
+            for (needle, message) in [
+                (
+                    "android.webkit",
+                    "WebView در خروجی Andia مجاز نیست؛ رابط را با Compose بساز.",
+                ),
+                (
+                    "WebView",
+                    "WebView در خروجی Andia مجاز نیست؛ رابط را با Compose بساز.",
+                ),
+                (
+                    "DexClassLoader",
+                    "بارگذاری کد پویا و مفسر در خروجی مجاز نیست.",
+                ),
+                ("ProcessBuilder", "اجرای دستور سیستم از داخل اپ مجاز نیست."),
+                (
+                    "Runtime.getRuntime().exec",
+                    "اجرای دستور سیستم از داخل اپ مجاز نیست.",
+                ),
+            ] {
+                if file.code.contains(needle) {
+                    issues.push(ValidationIssue::new(
+                        "custom.forbidden",
+                        message,
+                        format!("{path}.code"),
+                    ));
+                }
+            }
+            if file
+                .code
+                .lines()
+                .any(|l| l.trim_start().starts_with("package "))
+            {
+                issues.push(ValidationIssue::new(
+                    "custom.package",
+                    "خط package را ننویس؛ Andia خودش بسته‌ی درست را اضافه می‌کند.",
+                    format!("{path}.code"),
+                ));
+            }
+            // توازن ساختاری ساده با در نظر گرفتن رشته و کامنت
+            let mut braces: i32 = 0;
+            let mut parens: i32 = 0;
+            let mut in_string = false;
+            let mut escaped = false;
+            let mut in_line_comment = false;
+            let mut in_block_comment = false;
+            let chars: Vec<char> = file.code.chars().collect();
+            let mut j = 0;
+            while j < chars.len() {
+                let ch = chars[j];
+                let next = chars.get(j + 1).copied().unwrap_or('\0');
+                if in_line_comment {
+                    if ch == '\n' {
+                        in_line_comment = false;
+                    }
+                } else if in_block_comment {
+                    if ch == '*' && next == '/' {
+                        in_block_comment = false;
+                        j += 1;
+                    }
+                } else if in_string {
+                    if escaped {
+                        escaped = false;
+                    } else if ch == '\\' {
+                        escaped = true;
+                    } else if ch == '"' {
+                        in_string = false;
+                    }
+                } else if ch == '/' && next == '/' {
+                    in_line_comment = true;
+                    j += 1;
+                } else if ch == '/' && next == '*' {
+                    in_block_comment = true;
+                    j += 1;
+                } else if ch == '"' {
+                    in_string = true;
+                } else if ch == '{' {
+                    braces += 1;
+                } else if ch == '}' {
+                    braces -= 1;
+                } else if ch == '(' {
+                    parens += 1;
+                } else if ch == ')' {
+                    parens -= 1;
+                }
+                if braces < 0 || parens < 0 {
+                    break;
+                }
+                j += 1;
+            }
+            if in_string || in_block_comment || braces != 0 || parens != 0 {
+                issues.push(ValidationIssue::new(
+                    "custom.syntax",
+                    "ساختار کد سفارشی نامتوازن است (آکولاد، پرانتز یا گیومه).",
+                    format!("{path}.code"),
+                ));
+            }
+            let required = if file.capability == "none" {
+                Some(&[][..])
+            } else {
+                required_permissions(&file.capability)
+            };
+            match required {
+                None => issues.push(ValidationIssue::new(
+                    "custom.capability",
+                    format!("قابلیت «{}» برای کد سفارشی شناخته نشد", file.capability),
+                    format!("{path}.capability"),
+                )),
+                Some(required) => {
+                    let expected: BTreeSet<&str> = required.iter().copied().collect();
+                    let actual: BTreeSet<&str> =
+                        file.permissions.iter().map(String::as_str).collect();
+                    if expected != actual {
+                        issues.push(ValidationIssue::new(
+                            "custom.permissions",
+                            "مجوزهای کد سفارشی باید دقیقاً مجوزهای کمینه‌ی همان قابلیت باشند",
+                            format!("{path}.permissions"),
+                        ));
+                    }
+                }
+            }
+        }
+        let mut component_ids = BTreeSet::new();
+        let mut composables = BTreeSet::new();
+        for (i, comp) in custom.components.iter().enumerate() {
+            let path = format!("custom.components[{i}]");
+            if comp.id.trim().is_empty() || !component_ids.insert(comp.id.as_str()) {
+                issues.push(ValidationIssue::new(
+                    "custom.duplicateComponent",
+                    "شناسه‌ی جزء سفارشی تکراری یا خالی است",
+                    format!("{path}.id"),
+                ));
+            }
+            if comp.name.trim().is_empty() {
+                issues.push(ValidationIssue::new(
+                    "custom.componentName",
+                    "نام جزء سفارشی خالی است",
+                    path.clone(),
+                ));
+            }
+            if !composables.insert(comp.composable.as_str()) {
+                issues.push(ValidationIssue::new(
+                    "custom.duplicateComposable",
+                    "نام تابع Compose جزء سفارشی تکراری است",
+                    format!("{path}.composable"),
+                ));
+            }
+            let valid_composable = comp
+                .composable
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphabetic())
+                && comp
+                    .composable
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_');
+            if !valid_composable {
+                issues.push(ValidationIssue::new(
+                    "custom.composable",
+                    "نام تابع Compose باید انگلیسی و معتبر باشد",
+                    format!("{path}.composable"),
+                ));
+            }
+            match custom.files.iter().find(|f| f.id == comp.file_id) {
+                None => issues.push(ValidationIssue::new(
+                    "custom.componentFile",
+                    "فایل کد جزء سفارشی پیدا نشد",
+                    format!("{path}.fileId"),
+                )),
+                Some(file) => {
+                    let needle = format!("fun {}(", comp.composable);
+                    if !file.code.contains(&needle) {
+                        issues.push(ValidationIssue::new(
+                            "custom.componentComposable",
+                            format!("تابع «{}» در فایل کد پیدا نشد", comp.composable),
+                            format!("{path}.composable"),
+                        ));
+                    }
+                }
+            }
+            if let Some(key) = &comp.state_key {
+                if !state_names.contains(key.as_str()) {
+                    issues.push(ValidationIssue::new(
+                        "custom.componentState",
+                        format!("استیت «{key}» برای اتصال جزء سفارشی پیدا نشد"),
+                        format!("{path}.stateKey"),
+                    ));
+                }
+            }
+            if let Some(table_id) = &comp.table_id {
+                if !table_ids.contains(table_id.as_str()) {
+                    issues.push(ValidationIssue::new(
+                        "custom.componentTable",
+                        format!("جدول «{table_id}» برای اتصال جزء سفارشی پیدا نشد"),
+                        format!("{path}.tableId"),
+                    ));
                 }
             }
         }
