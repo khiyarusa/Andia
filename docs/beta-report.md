@@ -17,6 +17,7 @@
 | ۹ | بیلد قالب مالی با `ASSIGNMENT_TYPE_MISMATCH` (Int در برابر Double) و `testTag("..."_bar)` شکست (CI `51949745539`) | stateهای عددی با `mutableStateOf(0)` به‌صورت Int ساخته می‌شدند ولی `NumberField`/`Slider` مقدار Double می‌دهند؛ رشته‌ی testTag نمودار جای `_bar` را اشتباه می‌گذاشت | تولید state عددی با `double_literal` (مثل `0.0`)، مقدارهای عددی state.set/add/calc/visibleWhen با Double و اصلاح testTag نمودار؛ تست‌های رگرسیون روی همه‌ی قالب‌ها |
 | ۱۰ | با تازه‌سازی `android-source.json` تست امنیت، `storePassword = System.getenv(...)` را «رمز نوشته‌شده» گرفت | الگوی رمز در `src/security/audit.ts` ارجاع متغیر محیطی و نوع TypeScript را از مقدار واقعی جدا نمی‌کرد | افزودن lookahead منفی برای `System.getenv`/`process.env`/`os.environ`/انواع؛ تست مثبت و منفی در `tests/security.test.ts` |
 | ۱۱ | بیلد قالب مالی در قدم بعد با `Unresolved reference 'fillMaxHeight'` شکست (CI `51952037228`) | نمودار از `fillMaxHeight` استفاده می‌کرد ولی `SCREEN_IMPORTS` این import را نداشت | افزودن import `fillMaxHeight` و تست رگرسیون وجود import هنگام استفاده در `Screens.kt` |
+| ۱۲ | بازبینی استاتیک قالب رزرو نشان داد stateهای سطح صفحه (`resService`، `resDate`، `resName`…) در `AppState.kt` تولید نمی‌شوند | کدجن فقط `logic.appState` را می‌خواند و `page.state` را نادیده می‌گرفت | افزودن stateهای صفحه به `state_idents`، تولید فیلدها در `AppState.kt` و پشتیبانی نوع عددی؛ تست رگرسیون روی همه‌ی stateهای صفحه‌ی همه‌ی قالب‌ها |
 
 ## ماتریس اجراشده
 

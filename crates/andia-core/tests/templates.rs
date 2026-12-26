@@ -80,7 +80,12 @@ fn contract_components_only_reference_generated_app_state_fields() {
             );
         }
         // شماره‌ی stateهای عددی باید Double باشد تا NumberField/Slider اعتبار نوع داشته باشند.
-        for st in &ir.logic.app_state {
+        for st in ir
+            .logic
+            .app_state
+            .iter()
+            .chain(ir.pages.iter().flat_map(|p| p.state.iter()))
+        {
             if st.kind == "number" {
                 let ident = st.name.clone();
                 assert!(
@@ -94,6 +99,16 @@ fn contract_components_only_reference_generated_app_state_fields() {
                 assert!(
                     line.contains(".0)") || line.contains('.'),
                     "{path:?}: numeric state {ident} is not Double: {line}"
+                );
+            }
+        }
+        for page in &ir.pages {
+            for st in &page.state {
+                assert!(
+                    state.contains(&format!("var {} by mutableStateOf(", st.name)),
+                    "{path:?}: page state {} of {} is not declared in AppState",
+                    st.name,
+                    page.id
                 );
             }
         }

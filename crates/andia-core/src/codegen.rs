@@ -251,8 +251,26 @@ fn state_kind<'a>(ctx: &'a Ctx, name: &str) -> Option<&'a str> {
         .logic
         .app_state
         .iter()
+        .chain(ctx.ir.pages.iter().flat_map(|p| p.state.iter()))
         .find(|s| s.name == name)
         .map(|s| s.kind.as_str())
+}
+
+fn all_state_vars<'a>(ctx: &'a Ctx) -> Vec<&'a crate::ir::StateVar> {
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::new();
+    for st in ctx
+        .ir
+        .logic
+        .app_state
+        .iter()
+        .chain(ctx.ir.pages.iter().flat_map(|p| p.state.iter()))
+    {
+        if seen.insert(st.name.as_str()) {
+            out.push(st);
+        }
+    }
+    out
 }
 
 fn color_literal(hex: &str) -> String {
@@ -434,6 +452,13 @@ fn prepare_ctx(ir: &ProjectIr) -> Ctx<'_> {
     let mut state_idents = BTreeMap::new();
     for st in &ir.logic.app_state {
         state_idents.insert(st.name.clone(), ident(&st.name));
+    }
+    for page in &ir.pages {
+        for st in &page.state {
+            state_idents
+                .entry(st.name.clone())
+                .or_insert_with(|| ident(&st.name));
+        }
     }
 
     let mut form_validators = BTreeMap::new();
@@ -1362,7 +1387,7 @@ fn app_state_kt(ctx: &Ctx) -> String {
     out.push_str(&nav_code);
     out.push_str("    val formErrors = mutableStateMapOf<String, String>()\n    var toastRes by mutableStateOf<Int?>(null)\n\n    fun clearError(fieldId: String) {\n        formErrors.remove(fieldId)\n    }\n\n    fun reportError(fieldId: String, message: String) {\n        if (!formErrors.containsKey(fieldId)) formErrors[fieldId] = message\n    }\n\n    fun showToast(resId: Int) {\n        if (resId != 0) toastRes = resId\n    }\n\n");
     let product = product_table(ctx);
-    for st in &ctx.ir.logic.app_state {
+    for st in all_state_vars(ctx) {
         let name = ctx.state_ident(&st.name);
         match st.name.as_str() {
             "cartItems" if product.is_some() => {
