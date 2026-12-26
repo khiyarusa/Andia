@@ -121,6 +121,8 @@ describe('ایجنت زنده روی بوم', () => {
     expect(screen.getByTestId('agent-session-log')).toBeInTheDocument();
     await user.click(screen.getByTestId('agent-export-log'));
     expect(screen.getByTestId('agent-log-export')).toHaveTextContent('ساخت صفحه');
+    expect(screen.getByTestId('agent-log-export')).toHaveTextContent('totalCostToman');
+    expect(screen.getByTestId('agent-log-export')).toHaveTextContent('selfCheckOk');
     await waitFor(() => expect(screen.getByTestId('agent-status')).toHaveTextContent('آماده'), { timeout: 4000 });
 
     await user.type(input, 'دکمه را حذف کن{Enter}');
