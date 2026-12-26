@@ -190,6 +190,12 @@ pub enum Command {
     AuthSet {
         auth: AuthModel,
     },
+    NativeCapabilitySet {
+        capability: NativeCapability,
+    },
+    NativeCapabilityRemove {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1811,6 +1817,36 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                 strip_events(&mut page.root, id);
             }
             ir.logic.workflows.retain(|w| w.id != *id);
+            Ok(())
+        }
+        Command::NativeCapabilitySet { capability } => {
+            if capability.id.trim().is_empty() || capability.kind.trim().is_empty() {
+                return Err(err(
+                    "native.invalid",
+                    "قابلیت نیتیو به شناسه و نوع نیاز دارد",
+                ));
+            }
+            if capability.reason.trim().is_empty() {
+                return Err(err("native.reason", "قابلیت به دلیل انسانی نیاز دارد"));
+            }
+            if let Some(existing) = ir
+                .native
+                .capabilities
+                .iter_mut()
+                .find(|c| c.id == capability.id)
+            {
+                *existing = capability.clone();
+            } else {
+                ir.native.capabilities.push(capability.clone());
+            }
+            Ok(())
+        }
+        Command::NativeCapabilityRemove { id } => {
+            let before = ir.native.capabilities.len();
+            ir.native.capabilities.retain(|c| c.id != *id);
+            if ir.native.capabilities.len() == before {
+                return Err(err("native.notFound", "قابلیت پیدا نشد"));
+            }
             Ok(())
         }
         Command::AuthSet { auth } => {

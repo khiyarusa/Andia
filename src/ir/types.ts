@@ -245,7 +245,9 @@ export type Command =
   | { type: 'tableMigrationSet'; tableId: string; version: number; steps: string[] }
   | { type: 'apiConnectorSet'; connector: ApiConnector }
   | { type: 'apiConnectorRemove'; id: string }
-  | { type: 'authSet'; auth: AuthModel };
+  | { type: 'authSet'; auth: AuthModel }
+  | { type: 'nativeCapabilitySet'; capability: NativeCapability }
+  | { type: 'nativeCapabilityRemove'; id: string };
 
 export interface AuthModel {
   enabled: boolean;

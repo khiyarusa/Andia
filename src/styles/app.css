@@ -2035,3 +2035,13 @@
 .data-columns { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 11px; }
 .data-columns li { padding: 6px 8px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.2)); border-radius: 8px; }
 .data-columns small { display: block; opacity: 0.65; font-size: 10px; }
+
+/* قابلیت‌های نیتیو (مرحله ۲۰) */
+.native-panel { display: flex; flex-direction: column; gap: 14px; padding: 0 14px 18px; width: 100%; }
+.native-list { display: flex; flex-direction: column; gap: 6px; }
+.native-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.2)); border-radius: 10px; }
+.native-item.on { border-color: var(--ui-primary); }
+.native-info { display: flex; flex-direction: column; gap: 2px; }
+.native-info strong { font-size: 12px; }
+.native-info small { font-size: 10px; opacity: 0.68; }
+.native-err { color: var(--ui-danger, #a63d35) !important; opacity: 1 !important; }

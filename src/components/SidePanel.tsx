@@ -8,6 +8,7 @@ import { LibraryPanel, type LibraryItem } from './LibraryPanel';
 import { ThemePanel } from './ThemePanel';
 import { LogicPanel } from './LogicPanel';
 import { DataPanel } from './DataPanel';
+import { NativePanel } from './NativePanel';
 import type { PaletteKind } from '../lib/componentFactory';
 
 export type SideTab = 'agent' | 'inspector' | 'library' | 'theme';
@@ -33,6 +34,7 @@ export function SidePanel({
   onApplyThemePreset,
   onSetFont,
   onApplyTemplate,
+  onToggleNative,
   trace,
   agent,
 }: {
@@ -56,6 +58,7 @@ export function SidePanel({
   onApplyThemePreset: (presetId: string) => void;
   onSetFont: (family: string) => void;
   onApplyTemplate: (templateId: string) => void;
+  onToggleNative: (kind: string, enabled: boolean) => void;
   trace: any[];
   agent: AgentPanelProps;
 }) {
@@ -130,6 +133,7 @@ export function SidePanel({
           <div className="library-scroll">
             <LibraryPanel items={libraryItems} onAdd={onAddKind} />
             <DataPanel ir={ir} />
+            <NativePanel ir={ir} onToggle={onToggleNative} />
             <LogicPanel ir={ir} selectedNodeId={selectedNodeId} trace={trace ?? []} onApplyTemplate={onApplyTemplate} />
           </div>
         )}

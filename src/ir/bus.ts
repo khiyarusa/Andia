@@ -737,6 +737,20 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       ir.auth = JSON.parse(JSON.stringify(a));
       return;
     }
+    case 'nativeCapabilitySet': {
+      const cap = cmd.capability;
+      if (!cap.id.trim() || !cap.kind.trim()) throw err('native.invalid', 'قابلیت نیتیو به شناسه و نوع نیاز دارد');
+      if (!cap.reason.trim()) throw err('native.reason', 'قابلیت به دلیل انسانی نیاز دارد');
+      const idx = ir.native.capabilities.findIndex((c) => c.id === cap.id);
+      if (idx >= 0) ir.native.capabilities[idx] = JSON.parse(JSON.stringify(cap));
+      else ir.native.capabilities.push(JSON.parse(JSON.stringify(cap)));
+      return;
+    }
+    case 'nativeCapabilityRemove': {
+      if (!ir.native.capabilities.some((c) => c.id === cmd.id)) throw err('native.notFound', 'قابلیت پیدا نشد');
+      ir.native.capabilities = ir.native.capabilities.filter((c) => c.id !== cmd.id);
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);

@@ -16,6 +16,7 @@ import shopTemplateJson from './generated/shop-template.json';
 import { CommandBus } from './ir/bus';
 import { ProjectStore, type ProjectMeta } from './project/store';
 import { templateById } from './logic/blocks';
+import { makeCapability, syncCapability } from './native/capabilities';
 import type { TraceEntry } from './logic/blocks';
 import { colorsFromPrimary, themePreset, themePresetCommands } from './theme/presets';
 import type { Command, Json, ProjectIr, Transaction } from './ir/types';
@@ -592,6 +593,14 @@ export default function App() {
             commands.push({ type: 'workflowSet', workflow: built.workflow });
             commands.push({ type: 'eventSet', pageId: editingPageId, nodeId: selectedNodeId, event: 'tap', workflowId: built.workflow.id });
             dispatch(`اعمال رفتار «${tpl.label}»`, commands, { selectNodeId: selectedNodeId, highlight: true });
+          }}
+          onToggleNative={(kind, enabled) => {
+            const existing = ir.native.capabilities.find((c) => c.kind === kind);
+            const capability = existing ? syncCapability(existing, enabled) : makeCapability(kind, undefined, enabled);
+            dispatch(
+              enabled ? `روشن کردن قابلیت نیتیو «${kind}»` : `خاموش کردن قابلیت نیتیو «${kind}»`,
+              [{ type: 'nativeCapabilitySet', capability }],
+            );
           }}
           trace={traceEntries}
           {...inspectorHandlers}
