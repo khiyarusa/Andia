@@ -637,6 +637,12 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       else throw err('theme.modeInvalid', 'حالت رنگ باید light، dark یا both باشد');
       return;
     }
+    case 'themeFontSet': {
+      const family = cmd.fontFamily.trim();
+      if (!family || !/^[A-Za-z0-9 -]{2,40}$/.test(family)) throw err('theme.font', 'نام فونت معتبر نیست');
+      ir.theme.fontFamily = family;
+      return;
+    }
     case 'themeModeSet': {
       if (!['light', 'dark', 'system'].includes(cmd.mode)) throw err('theme.modeInvalid', 'حالت تم معتبر نیست');
       ir.theme.mode = cmd.mode;

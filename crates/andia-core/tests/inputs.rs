@@ -152,3 +152,25 @@ fn contract_input_commands_and_validation() {
     let issues = validate(&ir).unwrap_err();
     assert!(issues.iter().any(|i| i.code == "binding.stateType"));
 }
+
+#[test]
+fn contract_theme_font_set_command() {
+    let mut bus = CommandBus::new(minimal_project()).unwrap();
+    apply(
+        &mut bus,
+        Command::ThemeFontSet {
+            font_family: "Shabnam".into(),
+        },
+    )
+    .unwrap();
+    assert_eq!(bus.ir().theme.font_family, "Shabnam");
+    validate(bus.ir()).unwrap();
+    assert!(apply(
+        &mut bus,
+        Command::ThemeFontSet {
+            font_family: "<bad>".into()
+        }
+    )
+    .is_err());
+    assert_eq!(bus.ir().theme.font_family, "Shabnam");
+}

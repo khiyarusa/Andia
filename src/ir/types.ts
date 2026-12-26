@@ -196,6 +196,7 @@ export type Command =
   | { type: 'textSet'; key: string; value: string; locale?: string | null }
   | { type: 'themeTokenSet'; token: string; value: string; mode?: string | null }
   | { type: 'themeModeSet'; mode: string }
+  | { type: 'themeFontSet'; fontFamily: string }
   | {
       type: 'appSettingsSet';
       nameFa?: string | null;

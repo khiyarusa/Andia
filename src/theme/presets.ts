@@ -66,7 +66,9 @@ export function bestOnColor(bg: string): string {
   const d = contrast(dark, bg) ?? 0;
   if (l >= d && l >= 4.5) return light;
   if (d >= 4.5) return dark;
-  return l > d ? light : dark;
+  const pureLight = contrast('#ffffff', bg) ?? 0;
+  const pureDark = contrast('#000000', bg) ?? 0;
+  return pureLight >= pureDark ? '#ffffff' : '#000000';
 }
 
 /** ساخت توکن‌های کامل روشن/تاریک از یک رنگ اصلی، با تضمین کنتراست. */

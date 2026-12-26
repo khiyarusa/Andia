@@ -1980,3 +1980,26 @@
 .library-card strong { font-size: 13px; }
 .library-card small { font-size: 10px; line-height: 1.5; opacity: 0.68; }
 .library-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--ui-surface-2, rgba(127,127,127,0.12)); }
+
+/* پنل تم (مرحله ۱۵) */
+.theme-panel { display: flex; flex-direction: column; gap: 16px; padding: 14px; overflow: auto; width: 100%; }
+.theme-preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.theme-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px; border-radius: 12px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.25)); background: var(--ui-surface, #fff); color: var(--ui-ink, inherit); font-family: inherit; text-align: right; cursor: pointer; }
+.theme-preset.active { border-color: var(--ui-primary); box-shadow: 0 0 0 2px var(--ui-primary-soft, rgba(23,101,79,0.15)); }
+.theme-preset strong { font-size: 12px; }
+.theme-preset small { font-size: 10px; opacity: 0.68; line-height: 1.4; }
+.theme-swatch { display: flex; align-items: flex-end; justify-content: flex-start; width: 100%; height: 34px; border-radius: 8px; padding: 5px; }
+.theme-swatch i { display: block; width: 18px; height: 18px; border-radius: 50%; }
+.theme-font-list { display: flex; flex-direction: column; gap: 6px; }
+.theme-font { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.25)); background: transparent; color: inherit; font-family: inherit; text-align: right; cursor: pointer; }
+.theme-font.active { border-color: var(--ui-primary); background: var(--ui-surface-2, rgba(127,127,127,0.08)); }
+.theme-font span { display: flex; flex-direction: column; gap: 2px; }
+.theme-font strong { font-size: 12px; }
+.theme-font small { font-size: 10px; opacity: 0.68; }
+.theme-assets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.theme-assets li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.2)); border-radius: 10px; font-size: 11px; }
+.theme-assets small { display: block; opacity: 0.65; font-size: 10px; margin-top: 2px; }
+.asset-badge { font-size: 10px; padding: 3px 7px; border-radius: 99px; background: var(--ui-surface-2, rgba(127,127,127,0.12)); white-space: nowrap; }
+.asset-compress .asset-badge, .asset-resize .asset-badge { background: var(--ui-accent-soft, #f9e7c6); color: var(--ui-accent-ink, #6b4510); }
+.asset-reject .asset-badge { background: var(--ui-danger-soft, #f6ded9); color: var(--ui-danger, #a63d35); }
+.theme-asset-note { margin: 0 0 6px; font-size: 11px; opacity: 0.75; }

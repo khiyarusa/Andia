@@ -15,6 +15,7 @@ import { fa } from './i18n/fa';
 import shopTemplateJson from './generated/shop-template.json';
 import { CommandBus } from './ir/bus';
 import { ProjectStore, type ProjectMeta } from './project/store';
+import { colorsFromPrimary, themePreset, themePresetCommands } from './theme/presets';
 import type { Command, Json, ProjectIr, Transaction } from './ir/types';
 import { BusError } from './ir/types';
 import type { AgentRunResponse } from './components/AgentPanel';
@@ -559,6 +560,18 @@ export default function App() {
           }}
           onAddKind={addKindToSelection}
           libraryItems={[...LAYOUT_LIBRARY, ...INPUT_LIBRARY, ...MEDIA_LIBRARY]}
+          onApplyThemePreset={(presetId) => {
+            const preset = themePreset(presetId);
+            if (!preset) return;
+            dispatch(
+              `اعمال تم «${preset.name}»`,
+              themePresetCommands(colorsFromPrimary(preset.seed)),
+              { selectNodeId: null },
+            );
+          }}
+          onSetFont={(family) => {
+            dispatch('تغییر فونت برنامه', [{ type: 'themeFontSet', fontFamily: family }]);
+          }}
           {...inspectorHandlers}
         />
       </div>

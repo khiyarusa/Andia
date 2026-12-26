@@ -5,9 +5,10 @@ import { AgentPanel, type AgentPanelProps } from './AgentPanel';
 import { Icon } from './Icon';
 import { InspectorPanel } from './InspectorPanel';
 import { LibraryPanel, type LibraryItem } from './LibraryPanel';
+import { ThemePanel } from './ThemePanel';
 import type { PaletteKind } from '../lib/componentFactory';
 
-export type SideTab = 'agent' | 'inspector' | 'library';
+export type SideTab = 'agent' | 'inspector' | 'library' | 'theme';
 
 export function SidePanel({
   ir,
@@ -27,6 +28,8 @@ export function SidePanel({
   onSetBehavior,
   onAddKind,
   libraryItems,
+  onApplyThemePreset,
+  onSetFont,
   agent,
 }: {
   ir: ProjectIr;
@@ -46,6 +49,8 @@ export function SidePanel({
   onSetBehavior: (nodeId: string, event: BehaviorEvent, action: BehaviorActionSpec | null) => void;
   onAddKind: (kind: PaletteKind) => void;
   libraryItems: LibraryItem[];
+  onApplyThemePreset: (presetId: string) => void;
+  onSetFont: (family: string) => void;
   agent: AgentPanelProps;
 }) {
   const page = ir.pages.find((p) => p.id === pageId) ?? ir.pages[0];
@@ -94,6 +99,17 @@ export function SidePanel({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'theme'}
+          className={activeTab === 'theme' ? 'side-tab active' : 'side-tab'}
+          onClick={() => onTab('theme')}
+          data-testid="side-tab-theme"
+        >
+          <Icon name="moon" size={14} />
+          تم
+        </button>
+        <button
+          type="button"
           className="icon-btn side-close"
           aria-label="بستن پنل"
           title="بستن پنل"
@@ -107,10 +123,13 @@ export function SidePanel({
         {activeTab === 'library' && (
           <LibraryPanel items={libraryItems} onAdd={onAddKind} />
         )}
+        {activeTab === 'theme' && (
+          <ThemePanel ir={ir} onApplyPreset={onApplyThemePreset} onSetFont={onSetFont} />
+        )}
         <div
           className="agent-slot"
-          style={{ display: showInspector || activeTab === 'library' ? 'none' : 'flex' }}
-          aria-hidden={showInspector || activeTab === 'library' ? true : undefined}
+          style={{ display: showInspector || activeTab === 'library' || activeTab === 'theme' ? 'none' : 'flex' }}
+          aria-hidden={showInspector || activeTab === 'library' || activeTab === 'theme' ? true : undefined}
         >
           <AgentPanel {...agent} />
         </div>

@@ -98,6 +98,9 @@ pub enum Command {
     ThemeModeSet {
         mode: String,
     },
+    ThemeFontSet {
+        font_family: String,
+    },
     AppSettingsSet {
         name_fa: Option<String>,
         name_en: Option<String>,
@@ -1443,6 +1446,19 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                 ));
             }
             ir.theme.mode = mode.clone();
+            Ok(())
+        }
+        Command::ThemeFontSet { font_family } => {
+            let family = font_family.trim();
+            if family.len() < 2
+                || family.len() > 40
+                || !family
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == ' ' || c == '-')
+            {
+                return Err(err("theme.font", "نام فونت معتبر نیست"));
+            }
+            ir.theme.font_family = family.to_string();
             Ok(())
         }
         Command::AppSettingsSet {
