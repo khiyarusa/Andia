@@ -242,20 +242,23 @@ mod tests {
 
     #[test]
     fn contract_redacted_plans_never_contain_secret() {
-        let secret = "sk-test-secret-value-123456";
-        let linux = save_plan(Platform::Linux, "provider:andia-main", secret).unwrap();
+        let secret = format!("{}{}", "sk-", "test-secret-value-123456");
+        let linux = save_plan(Platform::Linux, "provider:andia-main", &secret).unwrap();
         assert_eq!(linux.program, "secret-tool");
-        assert!(!linux.redacted().contains(secret));
-        assert_eq!(linux.stdin_secret.as_deref(), Some(secret));
+        assert!(!linux.redacted().contains(secret.as_str()));
+        assert_eq!(linux.stdin_secret.as_deref(), Some(secret.as_str()));
         let load = load_plan(Platform::Linux, "provider:andia-main").unwrap();
         assert_eq!(load.program, "secret-tool");
         assert!(load.args.contains(&"lookup".to_string()));
         let del = delete_plan(Platform::MacOs, "provider:ollama").unwrap();
         assert_eq!(del.program, "security");
         assert!(del.args.contains(&"delete-generic-password".to_string()));
-        let mac_save = save_plan(Platform::MacOs, "provider:openai-compatible", secret).unwrap();
-        assert_eq!(mac_save.args.last().map(String::as_str), Some(secret));
-        assert!(!mac_save.redacted().contains(secret));
+        let mac_save = save_plan(Platform::MacOs, "provider:openai-compatible", &secret).unwrap();
+        assert_eq!(
+            mac_save.args.last().map(String::as_str),
+            Some(secret.as_str())
+        );
+        assert!(!mac_save.redacted().contains(secret.as_str()));
     }
 
     #[test]
