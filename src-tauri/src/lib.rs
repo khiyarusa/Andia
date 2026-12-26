@@ -153,6 +153,24 @@ fn import_project_bundle(text: String) -> Result<Value, String> {
     Ok(json!({"ir": ir, "report": report}))
 }
 
+/// ذخیره‌ی کلید ارائه‌دهنده فقط در کی‌چین سیستم‌عامل؛ راز برنمی‌گردد و لاگ نمی‌شود.
+#[tauri::command]
+fn save_api_key(account: String, secret: String) -> Result<Value, String> {
+    andia_core::keychain::save_secret(&account, &secret)?;
+    Ok(json!({ "ok": true, "storage": "os-keychain" }))
+}
+
+#[tauri::command]
+fn load_api_key(account: String) -> Result<String, String> {
+    andia_core::keychain::load_secret(&account)
+}
+
+#[tauri::command]
+fn delete_api_key(account: String) -> Result<Value, String> {
+    andia_core::keychain::delete_secret(&account)?;
+    Ok(json!({ "ok": true }))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -169,7 +187,10 @@ pub fn run() {
             recover_project_dir,
             save_project_checkpoint,
             export_project_bundle,
-            import_project_bundle
+            import_project_bundle,
+            save_api_key,
+            load_api_key,
+            delete_api_key
         ])
         .run(tauri::generate_context!())
         .expect("راه‌اندازی Andia ناموفق بود");

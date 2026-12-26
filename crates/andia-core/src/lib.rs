@@ -8,6 +8,7 @@ pub mod codegen;
 pub mod command;
 pub mod fixtures;
 pub mod ir;
+pub mod keychain;
 pub mod migrate;
 pub mod project;
 pub mod template;

@@ -4,16 +4,35 @@ import { planIntent, type AgentPlan, type PlannedTransaction } from '../agent/pl
 import { inspectPreview, type UiTreeReport } from '../agent/eye';
 import { planCategoryIntent } from '../agent/categories';
 import { applyExample, exportSessionLog, planDataTool, searchExamples } from '../agent/systemTools';
+import { buildSessionAudit, type AuditRecord } from '../agent/safety';
 import { CommandBus } from '../ir/bus';
 import { fa } from '../i18n/fa';
+import { formatToman } from '../lib/format';
 import type { DiffEntry, ProjectIr, Transaction, TransactionResult } from '../ir/types';
 import {
-  PROVIDERS,
   apiKeyStatus,
-  clearApiKey,
-  saveApiKey,
+  clearApiKeySecure,
+  getApiKeyForRequest,
+  keyStorageMode,
+  saveApiKeySecure,
   type KeyStatus,
 } from '../lib/vault';
+import {
+  CostMeter,
+  DEFAULT_CONFIG,
+  PROVIDERS,
+  buildChatRequest,
+  estimatePromptTokens,
+  markProviderDown,
+  providerDef,
+  redactForLog,
+  testConnection,
+  validateConfig,
+  type Keychain,
+  type ProviderConfig,
+  type ProviderId,
+  type ProviderRequest,
+} from '../agent/providers';
 import '../styles/agent.css';
 
 export interface AgentRunResponse {
@@ -101,12 +120,21 @@ export function AgentPanel({
   const [sessionEntries, setSessionEntries] = useState<
     { actor: string; title: string; status: string; diff: DiffEntry[] }[]
   >([]);
+  const [auditRecords, setAuditRecords] = useState<AuditRecord[]>([]);
   const [logExportText, setLogExportText] = useState<string | null>(null);
   const [lastSelfCheck, setLastSelfCheck] = useState<{ ok: boolean; notes: string[] } | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
-  const [provider, setProvider] = useState(PROVIDERS[0].id);
+  const [provider, setProvider] = useState<ProviderId>(DEFAULT_CONFIG.provider);
+  const [cfg, setCfg] = useState<ProviderConfig>(DEFAULT_CONFIG);
   const [keyInput, setKeyInput] = useState('');
-  const [keyStatus, setKeyStatus] = useState<KeyStatus>(() => apiKeyStatus(PROVIDERS[0].id));
+  const [keyStatus, setKeyStatus] = useState<KeyStatus>(() => apiKeyStatus(DEFAULT_CONFIG.provider));
+  const [storageMode, setStorageMode] = useState(() => keyStorageMode(DEFAULT_CONFIG.provider));
+  const [connMessage, setConnMessage] = useState<string | null>(null);
+  const [connOk, setConnOk] = useState<boolean | null>(null);
+  const [payloadPreview, setPayloadPreview] = useState<string | null>(null);
+  const [providerDown, setProviderDown] = useState(false);
+  const meterRef = useRef(new CostMeter(DEFAULT_CONFIG.maxMonthlyCostToman));
+  const [costUsed, setCostUsed] = useState(0);
 
   const stopRef = useRef(false);
   const runIdRef = useRef(0);
@@ -228,10 +256,31 @@ export function AgentPanel({
           { id: nextId('agent'), role: 'agent', text: `این قدم انجام نشد: ${res.error ?? 'خطای نامشخص'}` },
         ]);
         setSessionEntries((prev) => [...prev, { actor: 'agent', title: tx.title, status: 'failed', diff: [] }]);
+        setAuditRecords((prev) => [
+          ...prev,
+          {
+            atMs: Date.now(),
+            intent: intentText,
+            plan: [tx.title],
+            commands: tx.commands.length,
+            diff: 0,
+            costToman: 0,
+            result: 'failed',
+            selfCheckOk: null,
+            actor: 'agent',
+          },
+        ]);
         break;
       }
       applied += 1;
       setAppliedCount(applied);
+      const usage = meterRef.current.record(cfg.model, {
+        inputTokens: estimatePromptTokens([{ role: 'user', content: intentText }]),
+        outputTokens: 160 + tx.commands.length * 80,
+        cachedTokens: 0,
+      });
+      setCostUsed(meterRef.current.usedToman);
+      if (usage.overCap) setConnMessage('سقف مصرف ماهانه پر شد؛ برای کار تازه سقف را در تنظیمات بالا ببر.');
       if (res.result) {
         collectedDiff.push(...res.result.diff);
         setDiff([...collectedDiff]);
@@ -240,6 +289,20 @@ export function AgentPanel({
       setSessionEntries((prev) => [
         ...prev,
         { actor: 'agent', title: tx.title, status: 'applied', diff: res.result?.diff ?? [] },
+      ]);
+      setAuditRecords((prev) => [
+        ...prev,
+        {
+          atMs: Date.now(),
+          intent: intentText,
+          plan: [tx.title],
+          commands: tx.commands.length,
+          diff: res.result?.diff.length ?? 0,
+          costToman: usage.costToman,
+          result: 'applied',
+          selfCheckOk: res.selfCheck?.ok ?? null,
+          actor: 'agent',
+        },
       ]);
       updateStep(i, { status: 'done' }, runId);
       if (tx.focusPageId || tx.focusNodeId) onFocus(tx.focusPageId, tx.focusNodeId);
@@ -299,6 +362,20 @@ export function AgentPanel({
       return;
     }
 
+    const estimate = meterRef.current.estimate(cfg.model, [{ role: 'user', content: text }], 800);
+    if (estimate.overCap) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextId('agent'),
+          role: 'agent',
+          text: `${estimate.message} سقف مصرف را در تنظیمات کلید بالا ببر یا کار را کوچک‌تر بخواه.`,
+        },
+      ]);
+      setPlan(null);
+      return;
+    }
+
     setPlan({
       intent: text,
       reply: nextPlan.reply,
@@ -353,7 +430,9 @@ export function AgentPanel({
   };
 
   const exportLog = () => {
-    const out = exportSessionLog(ir, sessionEntries);
+    const out = auditRecords.length > 0
+      ? buildSessionAudit(ir, auditRecords)
+      : exportSessionLog(ir, sessionEntries);
     setLogExportText(out.text);
   };
 
@@ -382,16 +461,135 @@ export function AgentPanel({
     ]);
   };
 
-  const handleSaveKey = () => {
-    const status = saveApiKey(provider, keyInput);
-    setKeyStatus(status);
+  const handleSaveKey = async () => {
+    const result = await saveApiKeySecure(provider, keyInput);
+    setKeyStatus(result.status);
+    setStorageMode(keyStorageMode(provider));
+    setConnMessage(result.message);
     setKeyInput('');
   };
 
-  const handleClearKey = () => {
-    const status = clearApiKey(provider);
+  const handleClearKey = async () => {
+    const status = await clearApiKeySecure(provider);
     setKeyStatus(status);
+    setStorageMode(null);
+    setConnMessage('کلید از حافظه و کی‌چین پاک شد.');
     setKeyInput('');
+  };
+
+  const vaultKeychain: Keychain = {
+    set(account: string, secret: string) {
+      if (account.startsWith('provider:')) {
+        const id = account.slice('provider:'.length) as ProviderId;
+        void saveApiKeySecure(id, secret);
+      }
+    },
+    get(account: string): string | null {
+      return account.startsWith('provider:') ? getApiKeyForRequest(account.slice('provider:'.length)) : null;
+    },
+    delete(account: string) {
+      if (account.startsWith('provider:')) void clearApiKeySecure(account.slice('provider:'.length));
+    },
+  };
+
+  const handleTestConnection = async () => {
+    setConnMessage(null);
+    setConnOk(null);
+    const errors = validateConfig(cfg);
+    if (errors.length) {
+      setConnMessage(errors[0]);
+      setConnOk(false);
+      return;
+    }
+    let req: ProviderRequest;
+    try {
+      req = buildChatRequest(cfg, [{ role: 'user', content: 'سلام' }], vaultKeychain);
+    } catch (e) {
+      setConnMessage((e as Error).message);
+      setConnOk(false);
+      setPayloadPreview(
+        JSON.stringify(
+          {
+            url: `${cfg.baseUrl.replace(/\/+$/, '')}/chat/completions`,
+            model: cfg.model,
+            messages: [{ role: 'user', content: 'سلام' }],
+            headers: { 'Content-Type': 'application/json' },
+            note: 'کلید در هدر Authorization می‌رود و هرگز نمایش داده یا لاگ نمی‌شود.',
+          },
+          null,
+          2,
+        ),
+      );
+      return;
+    }
+    setPayloadPreview(
+      JSON.stringify(
+        {
+          url: req.url,
+          model: req.body.model,
+          stream: req.body.stream,
+          messages: req.body.messages,
+          headers: {
+            ...req.headers,
+            ...(req.headers.Authorization ? { Authorization: 'Bearer ••••' } : {}),
+          },
+        },
+        null,
+        2,
+      ),
+    );
+    const fetcher = async (r: ProviderRequest) => {
+      if (typeof fetch !== 'function') throw new Error('شبکه در دسترس نیست');
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch(r.url, {
+          method: 'POST',
+          headers: r.headers,
+          body: JSON.stringify(r.body),
+          signal: controller.signal,
+        });
+        return { ok: res.ok, status: res.status };
+      } finally {
+        window.clearTimeout(timer);
+      }
+    };
+    const result = await testConnection(cfg, vaultKeychain, fetcher);
+    setConnMessage(result.message);
+    setConnOk(result.ok);
+    if (!result.ok) {
+      const down = markProviderDown({ config: cfg, lastError: result.message, manualToolsAvailable: true }, result.message);
+      setProviderDown(Boolean(down.lastError));
+    } else {
+      setProviderDown(false);
+    }
+  };
+
+  const handlePayloadPreview = () => {
+    if (payloadPreview) {
+      setPayloadPreview(null);
+      return;
+    }
+    const def = providerDef(cfg.provider);
+    setPayloadPreview(
+      redactForLog(
+        JSON.stringify(
+          {
+            provider: def?.label ?? cfg.provider,
+            url: `${cfg.baseUrl.replace(/\/+$/, '')}/chat/completions`,
+            model: cfg.model,
+            messages: [
+              { role: 'system', content: 'راهنمای کوتاه ابزار Andia؛ فقط خلاصه‌ی لازم پروژه.' },
+              { role: 'user', content: 'درخواست فعلی تو' },
+            ],
+            headers: { 'Content-Type': 'application/json' },
+            note: 'فقط متن درخواست و خلاصه‌ی لازم پروژه فرستاده می‌شود؛ کلید و داده‌ی شخصی کاربر نهایی هرگز.',
+          },
+          null,
+          2,
+        ),
+      ),
+    );
   };
 
   const statusLabel = running ? 'در حال کار' : stopped ? 'متوقف شد' : reverted ? 'برگشت داده شد' : fa.agent.ready;
@@ -435,9 +633,22 @@ export function AgentPanel({
               className="insp-input insp-select"
               value={provider}
               onChange={(e) => {
-                setProvider(e.target.value);
-                setKeyStatus(apiKeyStatus(e.target.value));
+                const id = e.target.value as ProviderId;
+                const def = providerDef(id);
+                setProvider(id);
+                setCfg((prev) => ({
+                  ...prev,
+                  provider: id,
+                  baseUrl: def?.defaultBaseUrl ?? prev.baseUrl,
+                  model: def?.defaultModel ?? prev.model,
+                }));
+                setKeyStatus(apiKeyStatus(id));
+                setStorageMode(keyStorageMode(id));
                 setKeyInput('');
+                setConnMessage(null);
+                setConnOk(null);
+                setPayloadPreview(null);
+                setProviderDown(false);
               }}
               data-testid="key-provider"
             >
@@ -448,8 +659,56 @@ export function AgentPanel({
               ))}
             </select>
           </label>
+          <p className="insp-note">{providerDef(cfg.provider)?.note}</p>
           <label className="insp-field">
-            <span className="insp-label">کلید API (فقط در حافظه‌ی امن این نشست)</span>
+            <span className="insp-label">آدرس سرویس</span>
+            <input
+              className="insp-input"
+              dir="ltr"
+              value={cfg.baseUrl}
+              onChange={(e) => setCfg((prev) => ({ ...prev, baseUrl: e.target.value }))}
+              data-testid="provider-base-url"
+            />
+          </label>
+          <label className="insp-field">
+            <span className="insp-label">مدل</span>
+            <select
+              className="insp-input insp-select"
+              value={cfg.model}
+              onChange={(e) => setCfg((prev) => ({ ...prev, model: e.target.value }))}
+              data-testid="provider-model"
+            >
+              {(providerDef(cfg.provider)?.models ?? [cfg.model]).map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="insp-field">
+            <span className="insp-label">سقف مصرف ماهانه (تومان)</span>
+            <input
+              className="insp-input"
+              type="number"
+              min={0}
+              dir="ltr"
+              value={cfg.maxMonthlyCostToman}
+              onChange={(e) => {
+                const cap = Math.max(0, Number(e.target.value) || 0);
+                setCfg((prev) => ({ ...prev, maxMonthlyCostToman: cap }));
+                meterRef.current.setCap(cap);
+              }}
+              data-testid="provider-cap"
+            />
+          </label>
+          <p className="insp-note" data-testid="cost-meter">
+            مصرف این ماه: {formatToman(costUsed)} از سقف {formatToman(meterRef.current.capToman)}؛ باقی‌مانده{' '}
+            {formatToman(meterRef.current.remainingToman())}. برآورد هر کار قبل از اجرا نشان داده می‌شود.
+          </p>
+          <label className="insp-field">
+            <span className="insp-label">
+              کلید API ({providerDef(cfg.provider)?.requiresKey === false ? 'برای مدل لوکال لازم نیست' : 'در کی‌چین سیستم‌عامل'})
+            </span>
             <input
               className="insp-input"
               type="password"
@@ -462,11 +721,17 @@ export function AgentPanel({
             />
           </label>
           <div className="key-actions">
-            <button type="button" className="mini-btn" onClick={handleSaveKey} data-testid="key-save">
+            <button type="button" className="mini-btn" onClick={() => void handleSaveKey()} data-testid="key-save">
               ذخیره‌ی کلید
             </button>
-            <button type="button" className="mini-btn danger" onClick={handleClearKey} data-testid="key-clear">
+            <button type="button" className="mini-btn danger" onClick={() => void handleClearKey()} data-testid="key-clear">
               حذف کلید
+            </button>
+            <button type="button" className="mini-btn" onClick={() => void handleTestConnection()} data-testid="provider-test">
+              تست اتصال
+            </button>
+            <button type="button" className="mini-btn" onClick={handlePayloadPreview} data-testid="payload-preview-button">
+              {payloadPreview ? 'بستن پیش‌نمایش ارسال' : 'نمایش محتوای ارسالی'}
             </button>
             <button type="button" className="mini-btn" onClick={() => setKeyOpen(false)}>
               بستن
@@ -474,12 +739,29 @@ export function AgentPanel({
           </div>
           <p className="insp-note" data-testid="key-status">
             {keyStatus.saved
-              ? `ذخیره شد برای ${PROVIDERS.find((p) => p.id === keyStatus.provider)?.label} — ${keyStatus.masked}`
+              ? `ذخیره شد برای ${PROVIDERS.find((p) => p.id === keyStatus.provider)?.label} — ${keyStatus.masked}${
+                  storageMode === 'os-keychain' ? ' · کی‌چین سیستم‌عامل' : ' · حافظه‌ی امن نشست'
+                }`
               : 'کلید ذخیره نشده؛ ایجنت محلی بدون کلید هم کار می‌کند.'}
           </p>
+          {connMessage && (
+            <p className="insp-note" data-testid="provider-status" data-ok={connOk === null ? 'unknown' : connOk ? 'true' : 'false'}>
+              {connMessage}
+            </p>
+          )}
+          {providerDown && (
+            <p className="insp-note" data-testid="provider-down-note">
+              ارائه‌دهنده قطع است؛ ساخت دستی روی بوم و مدل لوکال بدون اتصال کار می‌کند.
+            </p>
+          )}
+          {payloadPreview && (
+            <pre className="key-payload" dir="ltr" data-testid="payload-preview">
+              {payloadPreview}
+            </pre>
+          )}
           <p className="insp-note">
-            کلید هرگز در پروژه، IR، لاگ، پیام یا اسکرین‌شات نمی‌آید. اتصال به کی‌چین سیستم‌عامل از همین
-            مرز انجام می‌شود.
+            کلید هرگز در پروژه، IR، لاگ، پیام یا اسکرین‌شات نمی‌آید. در برنامه‌ی دسکتاپ فقط در کی‌چین
+            سیستم‌عامل می‌ماند و در مرورگر تست فقط در حافظه‌ی همین نشست است.
           </p>
         </div>
       )}
