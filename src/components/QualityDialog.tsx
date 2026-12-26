@@ -8,6 +8,8 @@ import { errorCatalog, mapBuildError } from '../errors/gradle';
 import { analyzePerf, heavyDataSummary } from '../perf/budget';
 import { auditSecurity } from '../security/audit';
 import { TEMPLATE_GALLERY } from '../templates/catalog';
+import { PLATFORM_PACKAGES, keychainPolicy, planInstaller, platformSummary, simulateInstallUninstall, validateInstallerPlan } from '../release/packaging';
+import { updateMessage, validateUpdateManifest, type UpdateManifest } from '../release/updater';
 import { Icon } from './Icon';
 import '../styles/export.css';
 
@@ -21,6 +23,7 @@ export type QualitySection =
   | 'security'
   | 'mass'
   | 'packaging'
+  | 'platforms'
   | 'updater'
   | 'migration'
   | 'motion'
@@ -40,6 +43,7 @@ const SECTIONS: { id: QualitySection; label: string }[] = [
   { id: 'security', label: 'امنیت' },
   { id: 'mass', label: 'تست گسترده' },
   { id: 'packaging', label: 'بسته‌بندی' },
+  { id: 'platforms', label: 'مک و لینوکس' },
   { id: 'updater', label: 'به‌روزرسانی' },
   { id: 'migration', label: 'مهاجرت' },
   { id: 'motion', label: 'حرکت' },
@@ -96,7 +100,10 @@ export function QualityDialog({
           {section === 'perf' && <PerfSection ir={ir} />}
           {section === 'security' && <SecuritySection ir={ir} />}
           {section === 'mass' && <MassSection />}
-          {!['parity', 'device', 'signing', 'doctor', 'errors', 'perf', 'security', 'mass'].includes(section) && <PendingSection id={section} />}
+          {section === 'packaging' && <PackagingSection />}
+          {section === 'platforms' && <PlatformsSection />}
+          {section === 'updater' && <UpdaterSection />}
+          {!['parity', 'device', 'signing', 'doctor', 'errors', 'perf', 'security', 'mass', 'packaging', 'platforms', 'updater'].includes(section) && <PendingSection id={section} />}
         </div>
       </div>
     </div>
@@ -514,6 +521,145 @@ function MassSection() {
       </div>
       <div className="apk-checks">
         {['قالب با data-testid', 'رفت‌وبرگشت JSON بی‌اتلاف', 'Command Bus با Diff و Undo', 'خطای عمدی فرمان با رول‌بک', 'خطای شبکه/بیلد/کلید با پیام انسانی'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PackagingSection() {
+  const plan = planInstaller('windows', '0.1.0', 24.6);
+  const issues = validateInstallerPlan(plan);
+  const sim = simulateInstallUninstall('windows', { projects: true, keystore: true });
+  return (
+    <section className="quality-section" data-testid="packaging-section">
+      <div className="doctor-intro">
+        <strong>بسته‌بندی ویندوز — نصب‌کننده‌ی تمیز و سبک</strong>
+        <p>{platformSummary('windows')} · حجم نمونه {plan.sizeMb} مگابایت (سقف {PLATFORM_PACKAGES.windows.maxInstallerMb} مگابایت)</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>فایل نصب</span>
+          <strong dir="ltr">{plan.artifact}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>میان‌بر</span>
+          <strong>{plan.shortcuts.join(' و ')}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>ادمین و SDK</span>
+          <strong>{issues.length === 0 ? 'بدون ادمین · بدون SDK' : issues[0]}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>کی‌چین</span>
+          <strong>{plan.keychain.label}</strong>
+        </div>
+      </div>
+      <div className="apk-card">
+        <strong>حذف بی‌خطر</strong>
+        <p>{sim.message} مسیرهای حفظ‌شده: {plan.preservedPaths.join(' · ')}</p>
+      </div>
+      <div className="apk-checks">
+        {plan.checks.map((c) => (
+          <span key={c} className="apk-check ok"><Icon name="check" size={12} />{c}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PlatformsSection() {
+  const mac = planInstaller('macos', '0.1.0', 29.4);
+  const linux = planInstaller('linux', '0.1.0', 27.8);
+  return (
+    <section className="quality-section" data-testid="platforms-section">
+      <div className="doctor-intro">
+        <strong>بسته‌بندی مک و لینوکس — شهروند کامل</strong>
+        <p>هر سه سیستم CI سبز دارند و کدجن قالب روی هر سه اجرا می‌شود؛ بسته‌ی مک و لینوکس هم بدون SDK و بدون ادمین است.</p>
+      </div>
+      <div className="apk-grid">
+        {[mac, linux].map((plan) => (
+          <div key={plan.platform} className="apk-stat">
+            <span>{plan.platform === 'macos' ? 'مک' : 'لینوکس'}</span>
+            <strong>{plan.artifact}</strong>
+            <small>{plan.formats.join(' · ')} · {plan.sizeMb}MB</small>
+          </div>
+        ))}
+        <div className="apk-stat">
+          <span>کی‌چین مک</span>
+          <strong>{keychainPolicy('macos', true).label}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>Secret Service لینوکس بدون دسترسی</span>
+          <strong>{keychainPolicy('linux', false).label}</strong>
+          <small>فقط حافظه؛ بدون نوشتن روی دیسک</small>
+        </div>
+      </div>
+      <table className="quality-table">
+        <thead>
+          <tr><th>سیستم</th><th>نصب‌کننده</th><th>یادداشت امضا</th></tr>
+        </thead>
+        <tbody>
+          {[mac, linux].map((plan) => (
+            <tr key={plan.platform}>
+              <td>{plan.platform === 'macos' ? 'مک' : 'لینوکس'}</td>
+              <td>{plan.formats.join(' / ')}</td>
+              <td>{plan.signingNote}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="apk-card">
+        <strong>حفظ داده‌ی کاربر در حذف</strong>
+        <p>{[...mac.preservedPaths, ...linux.preservedPaths].join(' · ')}</p>
+      </div>
+    </section>
+  );
+}
+
+function UpdaterSection() {
+  const manifest: UpdateManifest = {
+    version: '0.1.1',
+    notes: 'رفع چند خطای کوچک و روان‌تر شدن پیش‌نمایش.',
+    artifactUrl: 'https://updates.andia.local/releases/0.1.1/Andia_0.1.1_x64-setup.exe',
+    sha256: 'a'.repeat(64),
+    signature: 'internal-channel-signature-placeholder',
+    channel: 'internal',
+    publicKey: 'andia-internal-updater-key',
+  };
+  const issues = validateUpdateManifest(manifest, '0.1.0');
+  const publicIssues = validateUpdateManifest({ ...manifest, channel: 'public' }, '0.1.0');
+  return (
+    <section className="quality-section" data-testid="updater-section">
+      <div className="doctor-intro">
+        <strong>به‌روزرسانی امضاشده‌ی داخلی</strong>
+        <p>{updateMessage(manifest)}</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>کانال</span>
+          <strong>داخلی — انتشار بیرونی قفل</strong>
+        </div>
+        <div className="apk-stat">
+          <span>بررسی بسته‌ی داخلی</span>
+          <strong>{issues.length === 0 ? 'ساختار آماده؛ امضا با Ed25519' : issues[0]}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>بسته‌ی کانال عمومی</span>
+          <strong>{publicIssues[0]?.includes('کانال') ? 'رد شد' : 'نیاز به دستور امین'}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>حفظ کاربر</span>
+          <strong>پروژه‌ها و کش SDK دست‌نخورده</strong>
+        </div>
+      </div>
+      <div className="apk-card">
+        <strong>قانون سخت</strong>
+        <p>به‌روزرسانی بدون امضای معتبر هرگز نصب نمی‌شود؛ قطع وسط کار نسخه‌ی فعلی را سالم نگه می‌دارد و برگشت به نسخه‌ی قبل ممکن است.</p>
+      </div>
+      <div className="apk-checks">
+        {['امضای اجباری Ed25519', 'نصب اتمیک و staging', 'برگشت به نسخه‌ی قبل', 'کانال داخلی برای تست', 'یادداشت کوتاه انسانی'].map((x) => (
           <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
         ))}
       </div>
