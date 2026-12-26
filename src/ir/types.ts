@@ -200,7 +200,8 @@ export type Command =
       nameEn?: string | null;
       versionName?: string | null;
     }
-  | { type: 'templateApply'; template: string };
+  | { type: 'templateApply'; template: string }
+  | { type: 'projectReplace'; ir: ProjectIr };
 
 export type BehaviorAction =
   | { type: 'navigate'; pageId: string }

@@ -166,6 +166,13 @@ function scanSecrets(value: unknown, path: string, out: ValidationIssue[]) {
   }
 }
 
+/** بررسی سریع وجود راز/کلید در هر مقدار JSON (برای وارد کردن بسته و گزارش‌ها). */
+export function containsSecret(value: unknown): boolean {
+  const out: ValidationIssue[] = [];
+  scanSecrets(value, '', out);
+  return out.length > 0;
+}
+
 function findNode(root: Node, id: string): Node | null {
   if (root.id === id) return root;
   for (const c of root.children) {

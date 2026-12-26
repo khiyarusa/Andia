@@ -475,6 +475,14 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       }
       return;
     }
+    case 'projectReplace': {
+      const issues = validateIr(cmd.ir);
+      if (issues.length) throw err('project.invalidIr', issues[0].message);
+      for (const key of Object.keys(ir) as (keyof ProjectIr)[]) {
+        (ir as unknown as Record<string, unknown>)[key] = clone(cmd.ir[key]);
+      }
+      return;
+    }
     case 'templateApply': {
       if (cmd.template !== 'shop') {
         throw err('template.unknown', `قالب «${cmd.template}» شناخته‌شده نیست`);
@@ -847,6 +855,8 @@ export class CommandBus {
         reasons.push(
           `جایگزینی کل پروژه با قالب «${cmd.template === 'shop' ? 'فروشگاه کوچک' : cmd.template}»`,
         );
+      } else if (cmd.type === 'projectReplace') {
+        reasons.push(`جایگزینی کل پروژه با «${cmd.ir.app.nameFa}»`);
       }
     }
     if (tx.commands.length > 8) {

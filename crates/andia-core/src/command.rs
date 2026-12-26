@@ -106,6 +106,9 @@ pub enum Command {
     TemplateApply {
         template: String,
     },
+    ProjectReplace {
+        ir: Box<ProjectIr>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -793,6 +796,9 @@ fn confirmation_reasons(tx: &Transaction, ir: &ProjectIr) -> Vec<String> {
                 };
                 reasons.push(format!("جایگزینی کل پروژه با قالب «{name}»"));
             }
+            Command::ProjectReplace { ir: next } => {
+                reasons.push(format!("جایگزینی کل پروژه با «{}»", next.app.name_fa));
+            }
             _ => {}
         }
     }
@@ -1439,6 +1445,10 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                     format!("قالب «{template}» شناخته‌شده نیست"),
                 ))
             }
+        }
+        Command::ProjectReplace { ir: next } => {
+            *ir = (**next).clone();
+            Ok(())
         }
     }
 }

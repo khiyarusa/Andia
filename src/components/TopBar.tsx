@@ -12,6 +12,7 @@ export function TopBar({
   onOpenCode,
   onOpenHistory,
   onOpenExport,
+  onOpenProject,
   canUndo,
   canRedo,
   onUndo,
@@ -24,6 +25,7 @@ export function TopBar({
   onOpenCode: () => void;
   onOpenHistory: () => void;
   onOpenExport: () => void;
+  onOpenProject: () => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -42,7 +44,18 @@ export function TopBar({
           </span>
         </span>
         <span className="topbar-divider" aria-hidden="true" />
-        <span className="project-chip" title={fa.project.name}>
+        <span
+          className="project-chip"
+          title="پروژه‌ها: ذخیره، چک‌پوینت و بسته‌ی پروژه"
+          role="button"
+          tabIndex={0}
+          aria-label="پروژه‌ها"
+          onClick={onOpenProject}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') onOpenProject();
+          }}
+          data-testid="project-chip"
+        >
           <span className="project-dot" aria-hidden="true" />
           <span className="project-name">{fa.project.name}</span>
           <span className="project-saved">{fa.project.saved}</span>

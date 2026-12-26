@@ -89,6 +89,58 @@ fn explain_gradle_error(raw: String) -> build::BuildFailure {
     build::map_gradle_error(&raw)
 }
 
+
+/// ذخیره‌ی اتمیک پروژه در پوشه‌ی پروژه.
+#[tauri::command]
+fn save_project_dir(ir_json: String, dir: String) -> Result<andia_core::project::ProjectMeta, String> {
+    let ir = andia_core::parse_and_validate(&ir_json).map_err(|e| e.to_string())?;
+    andia_core::project::save_project(std::path::Path::new(&dir), &ir).map_err(|e| e.to_string())
+}
+
+/// باز کردن پروژه از پوشه.
+#[tauri::command]
+fn open_project_dir(dir: String) -> Result<String, String> {
+    let ir = andia_core::project::open_project(std::path::Path::new(&dir)).map_err(|e| e.to_string())?;
+    serde_json::to_string(&ir).map_err(|e| e.to_string())
+}
+
+/// فهرست پروژه‌های اخیر.
+#[tauri::command]
+fn list_recent_projects(root: String) -> Vec<andia_core::project::RecentEntry> {
+    andia_core::project::list_recent(std::path::Path::new(&root))
+}
+
+/// بازیابی بعد از کرش.
+#[tauri::command]
+fn recover_project_dir(dir: String) -> Result<Option<String>, String> {
+    let ir = andia_core::project::recover_project(std::path::Path::new(&dir)).map_err(|e| e.to_string())?;
+    match ir {
+        Some(ir) => Ok(Some(serde_json::to_string(&ir).map_err(|e| e.to_string())?)),
+        None => Ok(None),
+    }
+}
+
+/// ذخیره‌ی چک‌پوینت.
+#[tauri::command]
+fn save_project_checkpoint(dir: String, id: String, name: String, auto: bool, ir_json: String) -> Result<andia_core::project::ProjectCheckpoint, String> {
+    let ir = andia_core::parse_and_validate(&ir_json).map_err(|e| e.to_string())?;
+    andia_core::project::save_checkpoint(std::path::Path::new(&dir), &id, &name, auto, &ir).map_err(|e| e.to_string())
+}
+
+/// صادر کردن پروژه به بسته‌ی بدون راز.
+#[tauri::command]
+fn export_project_bundle(ir_json: String) -> Result<String, String> {
+    let ir = andia_core::parse_and_validate(&ir_json).map_err(|e| e.to_string())?;
+    andia_core::project::export_project_text(&ir).map_err(|e| e.to_string())
+}
+
+/// وارد کردن بسته‌ی پروژه با گزارش انسانی.
+#[tauri::command]
+fn import_project_bundle(text: String) -> Result<Value, String> {
+    let (ir, report) = andia_core::project::import_project_text(&text).map_err(|e| e.to_string())?;
+    Ok(json!({"ir": ir, "report": report}))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -98,7 +150,14 @@ pub fn run() {
             generate_android,
             export_android_source,
             build_android_apk,
-            explain_gradle_error
+            explain_gradle_error,
+            save_project_dir,
+            open_project_dir,
+            list_recent_projects,
+            recover_project_dir,
+            save_project_checkpoint,
+            export_project_bundle,
+            import_project_bundle
         ])
         .run(tauri::generate_context!())
         .expect("راه‌اندازی Andia ناموفق بود");

@@ -3,6 +3,7 @@ import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { ExportDialog } from './components/ExportDialog';
 import { Icon } from './components/Icon';
 import { PaletteDock } from './components/PaletteDock';
+import { ProjectDialog } from './components/ProjectDialog';
 import { PhoneFrame } from './components/PhoneFrame';
 import { RightRail, type RailSection } from './components/RightRail';
 import { SidePanel, type SideTab } from './components/SidePanel';
@@ -12,6 +13,7 @@ import { LazyMonaco } from './editor/LazyMonaco';
 import { fa } from './i18n/fa';
 import shopTemplateJson from './generated/shop-template.json';
 import { CommandBus } from './ir/bus';
+import { ProjectStore, projectMeta, type ProjectMeta } from './project/store';
 import type { Command, Json, ProjectIr, Transaction } from './ir/types';
 import { BusError } from './ir/types';
 import type { AgentRunResponse } from './components/AgentPanel';
@@ -28,6 +30,7 @@ import type { BehaviorActionSpec, BehaviorEvent } from './lib/behavior';
 import { PreviewApp, type DropPayload, type DropTarget } from './preview/PreviewApp';
 import { cssVars, previewTokens, uiTokens } from './theme/tokens';
 import './styles/app.css';
+import './styles/project.css';
 
 const initialProject = shopTemplateJson as unknown as ProjectIr;
 
@@ -87,6 +90,9 @@ export default function App() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [projectOpen, setProjectOpen] = useState(false);
+  const [projectStore] = useState(() => new ProjectStore());
+  const [projectMetaState, setProjectMetaState] = useState<ProjectMeta | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [sideTab, setSideTab] = useState<SideTab>('agent');
@@ -103,6 +109,16 @@ export default function App() {
     setUndoDepth(bus.undoDepth);
     setRedoDepth(bus.redoDepth);
   };
+
+  useEffect(() => {
+    try {
+      const saved = projectStore.save(bus.state);
+      setProjectMetaState(saved);
+      bus.createCheckpoint('ذخیره‌ی خودکار', true);
+    } catch {
+      setProjectMetaState(null);
+    }
+  }, [ir, bus, projectStore]);
 
   useEffect(() => {
     document.documentElement.lang = 'fa';
@@ -424,6 +440,7 @@ export default function App() {
         onOpenCode={() => setEditorOpen(true)}
         onOpenHistory={() => setToast('تاریخچه‌ی فرمان‌ها در گام ایجنت کامل می‌شود.')}
         onOpenExport={() => setExportOpen(true)}
+        onOpenProject={() => setProjectOpen(true)}
         canUndo={undoDepth > 0}
         canRedo={redoDepth > 0}
         onUndo={onUndo}
@@ -591,6 +608,22 @@ export default function App() {
         </div>
       )}
       {exportOpen && <ExportDialog onClose={() => setExportOpen(false)} />}
+      {projectOpen && (
+        <ProjectDialog
+          ir={ir}
+          meta={projectMetaState}
+          store={projectStore}
+          onClose={() => setProjectOpen(false)}
+          onReplace={(next) => {
+            dispatch(
+              'جایگزینی پروژه‌ی انتخاب‌شده',
+              [{ type: 'projectReplace', ir: next }],
+              { selectNodeId: null },
+            );
+          }}
+          onToast={(msg) => setToast(msg)}
+        />
+      )}
       {editorOpen && <LazyMonaco onClose={() => setEditorOpen(false)} />}
     </div>
   );
