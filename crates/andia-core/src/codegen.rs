@@ -1825,7 +1825,7 @@ class AndiaDatabase(context: Context) : SQLiteOpenHelper(context, "andia.db", nu
     )
 }
 
-fn components_kt(_ctx: &Ctx) -> String {
+fn raw_components_kt() -> &'static str {
     r#"import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -2373,7 +2373,22 @@ fun BoxScope.ToastHost(state: AppState) {
     }
 }
 "#
-    .to_string()
+}
+
+fn components_kt(ctx: &Ctx) -> String {
+    let has_cart = product_table(ctx).is_some()
+        && ctx.ir.logic.app_state.iter().any(|s| s.name == "cartItems");
+    let raw = raw_components_kt();
+    if has_cart {
+        return raw.to_string();
+    }
+    let start = raw
+        .find("@Composable\nfun CartSection(")
+        .expect("cart section marker");
+    let end = raw
+        .find("@Composable\nfun BoxScope.ToastHost(")
+        .expect("toast host marker");
+    format!("{}{}", &raw[..start], &raw[end..])
 }
 
 struct Env<'a> {

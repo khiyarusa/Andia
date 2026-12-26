@@ -30,3 +30,54 @@ fn contract_all_gallery_templates_parse_validate_and_codegen_deterministically()
     }
     assert!(count >= 11, "expected 11 templates, got {count}");
 }
+
+#[test]
+fn contract_components_only_reference_generated_app_state_fields() {
+    let shop = andia_core::template::shop_template();
+    let shop_project = generate_android(&shop).expect("shop codegen");
+    let shop_pkg = shop.app.package_id.replace('.', "/");
+    let shop_components = shop_project
+        .file_text(&format!(
+            "app/src/main/java/{shop_pkg}/generated/Components.kt"
+        ))
+        .unwrap();
+    let shop_state = shop_project
+        .file_text(&format!(
+            "app/src/main/java/{shop_pkg}/generated/AppState.kt"
+        ))
+        .unwrap();
+    assert!(shop_components.contains("fun CartSection("));
+    assert!(shop_state.contains("val cartItems"));
+
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../src/generated/templates");
+    let mut entries: Vec<_> = fs::read_dir(dir)
+        .expect("templates dir")
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("json"))
+        .collect();
+    entries.sort();
+    for path in entries {
+        let text = fs::read_to_string(&path).unwrap();
+        let ir = parse_and_validate(&text).unwrap_or_else(|e| panic!("{path:?}: {e:?}"));
+        let project = generate_android(&ir).unwrap_or_else(|e| panic!("{path:?}: {e:?}"));
+        let pkg = ir.app.package_id.replace('.', "/");
+        let components = project
+            .file_text(&format!("app/src/main/java/{pkg}/generated/Components.kt"))
+            .unwrap();
+        let state = project
+            .file_text(&format!("app/src/main/java/{pkg}/generated/AppState.kt"))
+            .unwrap();
+        if components.contains("state.cartItems") || components.contains("state.cartTotal") {
+            assert!(
+                state.contains("val cartItems") && state.contains("val cartTotal"),
+                "{path:?}: components reference cart state missing from AppState"
+            );
+        }
+        if !state.contains("val cartItems") {
+            assert!(
+                !components.contains("fun CartSection("),
+                "{path:?}: CartSection generated without cartItems state"
+            );
+        }
+    }
+}
