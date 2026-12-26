@@ -39,6 +39,16 @@ dump_ui() {
   adb pull /sdcard/andia-ui.xml "$UI_XML" >/dev/null 2>&1 || true
 }
 
+dismiss_anr() {
+  if coords=$(python3 scripts/android_ui.py coords "$UI_XML" "aerr_wait" 2>/dev/null); then
+    # shellcheck disable=SC2086
+    adb shell input tap $coords
+    sleep 0.6
+    return 0
+  fi
+  return 1
+}
+
 wait_for() {
   local needle="$1"
   local timeout="${2:-25}"
@@ -46,10 +56,7 @@ wait_for() {
   for i in $(seq 1 "$tries"); do
     dump_ui
     # اگر دیالوگ «برنامه پاسخ نمی‌دهد» سیستم (مثلاً لانچر شبیه‌ساز) روی اپ افتاد، «Wait» را بزن
-    if coords=$(python3 scripts/android_ui.py coords "$UI_XML" "aerr_wait" 2>/dev/null); then
-      # shellcheck disable=SC2086
-      adb shell input tap $coords
-      sleep 0.6
+    if dismiss_anr; then
       continue
     fi
     if python3 scripts/android_ui.py has "$UI_XML" "$needle"; then
@@ -83,6 +90,9 @@ tap_needle() {
   local needle="$1"
   for _ in $(seq 1 20); do
     dump_ui
+    if dismiss_anr; then
+      continue
+    fi
     if coords=$(python3 scripts/android_ui.py coords "$UI_XML" "$needle"); then
       # shellcheck disable=SC2086
       adb shell input tap $coords
@@ -97,6 +107,9 @@ tap_needle() {
 snapshot() {
   local name="$1"
   sleep 1
+  dump_ui || true
+  dismiss_anr || true
+  sleep 0.4
   adb exec-out screencap -p > "$OUT/$name.png"
   echo "اسکرین‌شات: $OUT/$name.png"
 }
