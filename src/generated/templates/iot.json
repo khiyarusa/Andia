@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "nameFa": "IoT و کنترل دستگاه",
+    "nameEn": "Andia iot",
+    "packageId": "ir.andia.iot",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "startPageId": "page_iot",
+    "icon": null,
+    "minSdk": 26,
+    "targetSdk": 36
+  },
+  "theme": {
+    "mode": "system",
+    "colors": {
+      "light": {
+        "accent": "#e7a94f",
+        "accentInk": "#6b4510",
+        "accentSoft": "#f9e7c6",
+        "background": "#fbf7ef",
+        "danger": "#a63d35",
+        "dangerSoft": "#f6ded9",
+        "ink": "#1f2a25",
+        "inkSoft": "#5f6c65",
+        "onPrimary": "#fffaf0",
+        "outline": "#e9dfcd",
+        "primary": "#17654f",
+        "primarySoft": "#dcece5",
+        "success": "#2c7857",
+        "successSoft": "#dcefe5",
+        "surface": "#ffffff",
+        "surfaceVariant": "#f4ecdd"
+      },
+      "dark": {
+        "accent": "#eab866",
+        "accentInk": "#f4cf8e",
+        "accentSoft": "#3b3020",
+        "background": "#13201b",
+        "danger": "#f08a80",
+        "dangerSoft": "#3d2623",
+        "ink": "#f4eee3",
+        "inkSoft": "#b3bfb8",
+        "onPrimary": "#08231b",
+        "outline": "#2e433b",
+        "primary": "#5cc7a6",
+        "primarySoft": "#1f3d34",
+        "success": "#77d0ab",
+        "successSoft": "#1c3a30",
+        "surface": "#1b2a25",
+        "surfaceVariant": "#23352f"
+      }
+    },
+    "fontFamily": "Vazirmatn",
+    "spacing": {
+      "lg": 16,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 24,
+      "xs": 4
+    },
+    "radius": {
+      "full": 999,
+      "lg": 20,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 28
+    },
+    "fontSizes": {
+      "lg": 18,
+      "md": 15,
+      "sm": 13,
+      "xl": 24,
+      "xs": 11,
+      "xxl": 30
+    },
+    "weights": {
+      "bold": 700,
+      "medium": 500,
+      "regular": 400,
+      "semibold": 600
+    },
+    "elevation": {
+      "md": 3,
+      "none": 0,
+      "sm": 1
+    }
+  },
+  "pages": [
+    {
+      "id": "page_iot",
+      "route": "/page-iot",
+      "title": "IoT و کنترل دستگاه",
+      "titleKey": "iot.title",
+      "state": [],
+      "root": {
+        "id": "root_iot",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_iot",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "iot.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "body_iot",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "iot.body"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "iot_device_card",
+            "type": "Card",
+            "name": null,
+            "props": {
+              "title": "ترموستات اتاق"
+            },
+            "children": [
+              {
+                "id": "iot_temp",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "textKey": "iot.temp"
+                },
+                "children": [],
+                "events": {}
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "iot_toggle",
+            "type": "Toggle",
+            "name": null,
+            "props": {
+              "labelKey": "iot.power",
+              "stateKey": "iotPower"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "iot_sensor",
+            "type": "SensorMonitor",
+            "name": null,
+            "props": {
+              "titleKey": "iot.sensor"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "nav_iot",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_iot",
+                  "labelKey": "iot.title",
+                  "pageId": "page_iot",
+                  "icon": "home"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    }
+  ],
+  "navigation": {
+    "startPageId": "page_iot",
+    "tabs": [
+      {
+        "id": "tab_iot",
+        "labelKey": "iot.title",
+        "pageId": "page_iot",
+        "icon": "home"
+      }
+    ],
+    "drawer": [],
+    "deeplinks": [],
+    "notFoundPageId": null,
+    "transition": "slide"
+  },
+  "data": {
+    "tables": []
+  },
+  "logic": {
+    "appState": [
+      {
+        "id": "st_iot_power",
+        "name": "iotPower",
+        "kind": "bool",
+        "initial": false
+      }
+    ],
+    "workflows": [
+      {
+        "id": "wf_iot",
+        "title": "IoT و کنترل دستگاه",
+        "trigger": "appStart",
+        "sourceId": null,
+        "steps": [
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "misc.done"
+            }
+          }
+        ]
+      }
+    ],
+    "validations": []
+  },
+  "native": {
+    "capabilities": [
+      {
+        "id": "cap_notifications",
+        "kind": "notifications",
+        "enabled": true,
+        "permissions": [
+          "android.permission.POST_NOTIFICATIONS"
+        ],
+        "reason": "برای هشدار دما"
+      },
+      {
+        "id": "cap_sensor",
+        "kind": "sensor",
+        "enabled": true,
+        "permissions": [],
+        "reason": "برای خواندن حسگرها"
+      }
+    ]
+  },
+  "i18n": {
+    "defaultLocale": "fa",
+    "locales": [
+      {
+        "code": "fa",
+        "name": "فارسی",
+        "dir": "rtl"
+      }
+    ],
+    "strings": {
+      "fa": {
+        "iot.title": "IoT و کنترل دستگاه",
+        "iot.body": "دستگاه‌های آماده با کنترل روشن/خاموش و سقف دمای امن.",
+        "misc.action": "انجام بده",
+        "misc.done": "انجام شد.",
+        "iot.temp": "دمای هدف: ۲۲ درجه",
+        "iot.power": "روشن/خاموش",
+        "iot.sensor": "حسگر دما و رطوبت"
+      }
+    }
+  },
+  "assets": [],
+  "output": {
+    "outputType": "apk",
+    "signing": "debug",
+    "report": null
+  }
+}

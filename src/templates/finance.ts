@@ -66,7 +66,7 @@ export function buildFinanceTemplate(): ProjectIr {
     ])),
     page('page_fin_report', 'گزارش ماه', 'fin.report', column('root_fin_report', [
       titleBar('tb_fin_report', 'fin.report'),
-      node('fin_chart', 'Chart', { titleKey: 'fin.report' }),
+      node('fin_chart', 'Chart', { titleKey: 'fin.report', chartType: 'bar', values: [12, 40, 72, 30] }),
       node('fin_balance_card', 'Card', { title: 'مانده' }, [text('fin_balance', 'fin.balance'), text('fin_budget', 'fin.budget')]),
       node('fin_search_field', 'TextField', { labelKey: 'fin.search', stateKey: 'finSearch', keyboard: 'text' }),
       button('fin_export_btn', 'fin.export', { action: 'run', workflowId: 'wf_fin_export' }),

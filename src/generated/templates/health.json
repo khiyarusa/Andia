@@ -1,0 +1,553 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "nameFa": "سلامت و عادت",
+    "nameEn": "Andia Habit",
+    "packageId": "ir.andia.habit",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "startPageId": "page_today",
+    "icon": null,
+    "minSdk": 26,
+    "targetSdk": 36
+  },
+  "theme": {
+    "mode": "system",
+    "colors": {
+      "light": {
+        "accent": "#e7a94f",
+        "accentInk": "#6b4510",
+        "accentSoft": "#f9e7c6",
+        "background": "#fbf7ef",
+        "danger": "#a63d35",
+        "dangerSoft": "#f6ded9",
+        "ink": "#1f2a25",
+        "inkSoft": "#5f6c65",
+        "onPrimary": "#fffaf0",
+        "outline": "#e9dfcd",
+        "primary": "#17654f",
+        "primarySoft": "#dcece5",
+        "success": "#2c7857",
+        "successSoft": "#dcefe5",
+        "surface": "#ffffff",
+        "surfaceVariant": "#f4ecdd"
+      },
+      "dark": {
+        "accent": "#eab866",
+        "accentInk": "#f4cf8e",
+        "accentSoft": "#3b3020",
+        "background": "#13201b",
+        "danger": "#f08a80",
+        "dangerSoft": "#3d2623",
+        "ink": "#f4eee3",
+        "inkSoft": "#b3bfb8",
+        "onPrimary": "#08231b",
+        "outline": "#2e433b",
+        "primary": "#5cc7a6",
+        "primarySoft": "#1f3d34",
+        "success": "#77d0ab",
+        "successSoft": "#1c3a30",
+        "surface": "#1b2a25",
+        "surfaceVariant": "#23352f"
+      }
+    },
+    "fontFamily": "Vazirmatn",
+    "spacing": {
+      "lg": 16,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 24,
+      "xs": 4
+    },
+    "radius": {
+      "full": 999,
+      "lg": 20,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 28
+    },
+    "fontSizes": {
+      "lg": 18,
+      "md": 15,
+      "sm": 13,
+      "xl": 24,
+      "xs": 11,
+      "xxl": 30
+    },
+    "weights": {
+      "bold": 700,
+      "medium": 500,
+      "regular": 400,
+      "semibold": 600
+    },
+    "elevation": {
+      "md": 3,
+      "none": 0,
+      "sm": 1
+    }
+  },
+  "pages": [
+    {
+      "id": "page_today",
+      "route": "/page-today",
+      "title": "ثبت امروز",
+      "titleKey": "hl.today",
+      "state": [],
+      "root": {
+        "id": "root_today",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_hl",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "hl.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "hl_private",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "hl.private",
+              "fontSize": "sm",
+              "color": "inkSoft"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "hl_habit",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "hl.habit",
+              "weight": "bold"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "hl_form",
+            "type": "Form",
+            "name": null,
+            "props": {
+              "submitLabelKey": "hl.save",
+              "submitWorkflowId": "wf_hl_save"
+            },
+            "children": [
+              {
+                "id": "hl_goal_field",
+                "type": "NumberField",
+                "name": null,
+                "props": {
+                  "labelKey": "hl.goal",
+                  "stateKey": "hlGoal",
+                  "min": 1,
+                  "max": 100000
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "hl_value_field",
+                "type": "NumberField",
+                "name": null,
+                "props": {
+                  "labelKey": "hl.value",
+                  "stateKey": "hlValue",
+                  "min": 0,
+                  "max": 100000
+                },
+                "children": [],
+                "events": {}
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "hl_saved_text",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "hl.saved",
+              "visibleWhen": {
+                "state": "hlSaved",
+                "equals": true
+              }
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "nav_hl",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_hl_today",
+                  "labelKey": "hl.today",
+                  "pageId": "page_today",
+                  "icon": "home"
+                },
+                {
+                  "id": "tab_hl_chart",
+                  "labelKey": "hl.chart",
+                  "pageId": "page_trend",
+                  "icon": "shop"
+                },
+                {
+                  "id": "tab_hl_remind",
+                  "labelKey": "hl.remind",
+                  "pageId": "page_remind",
+                  "icon": "receipt"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_trend",
+      "route": "/page-trend",
+      "title": "نمودار روند",
+      "titleKey": "hl.chart",
+      "state": [],
+      "root": {
+        "id": "root_trend",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_trend",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "hl.chart"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "hl_chart",
+            "type": "Chart",
+            "name": null,
+            "props": {
+              "titleKey": "hl.chart",
+              "chartType": "line",
+              "values": [
+                40,
+                65,
+                80,
+                95
+              ]
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "hl_streak_card",
+            "type": "Card",
+            "name": null,
+            "props": {
+              "title": "زنجیره"
+            },
+            "children": [
+              {
+                "id": "hl_streak",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "textKey": "hl.streak"
+                },
+                "children": [],
+                "events": {}
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "hl_report",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "hl.report"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "nav_trend",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_hl_today",
+                  "labelKey": "hl.today",
+                  "pageId": "page_today",
+                  "icon": "home"
+                },
+                {
+                  "id": "tab_hl_chart",
+                  "labelKey": "hl.chart",
+                  "pageId": "page_trend",
+                  "icon": "shop"
+                },
+                {
+                  "id": "tab_hl_remind",
+                  "labelKey": "hl.remind",
+                  "pageId": "page_remind",
+                  "icon": "receipt"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_remind",
+      "route": "/page-remind",
+      "title": "یادآوری",
+      "titleKey": "hl.remind",
+      "state": [],
+      "root": {
+        "id": "root_remind",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_remind",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "hl.remind"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "hl_notif",
+            "type": "NotificationPanel",
+            "name": null,
+            "props": {
+              "titleKey": "hl.remindText"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "hl_remind_btn",
+            "type": "Button",
+            "name": null,
+            "props": {
+              "labelKey": "hl.remind",
+              "action": "run",
+              "workflowId": "wf_hl_remind"
+            },
+            "children": [],
+            "events": {
+              "tap": "wf_hl_remind"
+            }
+          },
+          {
+            "id": "nav_remind",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_hl_today",
+                  "labelKey": "hl.today",
+                  "pageId": "page_today",
+                  "icon": "home"
+                },
+                {
+                  "id": "tab_hl_chart",
+                  "labelKey": "hl.chart",
+                  "pageId": "page_trend",
+                  "icon": "shop"
+                },
+                {
+                  "id": "tab_hl_remind",
+                  "labelKey": "hl.remind",
+                  "pageId": "page_remind",
+                  "icon": "receipt"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    }
+  ],
+  "navigation": {
+    "startPageId": "page_today",
+    "tabs": [
+      {
+        "id": "tab_hl_today",
+        "labelKey": "hl.today",
+        "pageId": "page_today",
+        "icon": "home"
+      },
+      {
+        "id": "tab_hl_chart",
+        "labelKey": "hl.chart",
+        "pageId": "page_trend",
+        "icon": "shop"
+      },
+      {
+        "id": "tab_hl_remind",
+        "labelKey": "hl.remind",
+        "pageId": "page_remind",
+        "icon": "receipt"
+      }
+    ],
+    "drawer": [],
+    "deeplinks": [],
+    "notFoundPageId": null,
+    "transition": "slide"
+  },
+  "data": {
+    "tables": []
+  },
+  "logic": {
+    "appState": [
+      {
+        "id": "st_hl_goal",
+        "name": "hlGoal",
+        "kind": "number",
+        "initial": 8
+      },
+      {
+        "id": "st_hl_value",
+        "name": "hlValue",
+        "kind": "number",
+        "initial": 5
+      },
+      {
+        "id": "st_hl_saved",
+        "name": "hlSaved",
+        "kind": "bool",
+        "initial": false
+      }
+    ],
+    "workflows": [
+      {
+        "id": "wf_hl_save",
+        "title": "ثبت عادت",
+        "trigger": "submit",
+        "sourceId": null,
+        "steps": [
+          {
+            "op": "state.set",
+            "params": {
+              "name": "hlSaved",
+              "value": true
+            }
+          },
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "hl.saved"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_hl_remind",
+        "title": "یادآوری روزانه",
+        "trigger": "tap",
+        "sourceId": "hl_remind_btn",
+        "steps": [
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "hl.remindText"
+            }
+          }
+        ]
+      }
+    ],
+    "validations": []
+  },
+  "native": {
+    "capabilities": [
+      {
+        "id": "cap_notifications",
+        "kind": "notifications",
+        "enabled": true,
+        "permissions": [
+          "android.permission.POST_NOTIFICATIONS"
+        ],
+        "reason": "برای یادآوری روزانه‌ی عادت"
+      }
+    ]
+  },
+  "i18n": {
+    "defaultLocale": "fa",
+    "locales": [
+      {
+        "code": "fa",
+        "name": "فارسی",
+        "dir": "rtl"
+      }
+    ],
+    "strings": {
+      "fa": {
+        "hl.title": "سلامت و عادت",
+        "hl.today": "ثبت امروز",
+        "hl.chart": "نمودار روند",
+        "hl.remind": "یادآوری",
+        "hl.goal": "هدف روزانه",
+        "hl.value": "مقدار امروز",
+        "hl.save": "ثبت کن",
+        "hl.saved": "ثبت شد؛ پیشرفتت روی همین دستگاه می‌ماند.",
+        "hl.private": "داده‌ی سلامتت فقط روی دستگاه خودت است و جایی فرستاده نمی‌شود.",
+        "hl.streak": "زنجیره‌ی روزها",
+        "hl.report": "گزارش ساده",
+        "hl.habit": "نوشیدن آب",
+        "hl.remindText": "یادآوری هر روز ساعت ۹ صبح"
+      }
+    }
+  },
+  "assets": [],
+  "output": {
+    "outputType": "apk",
+    "signing": "debug",
+    "report": null
+  }
+}

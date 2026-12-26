@@ -1,0 +1,852 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "nameFa": "رزرو نوبت",
+    "nameEn": "Andia Booking",
+    "packageId": "ir.andia.booking",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "startPageId": "page_services",
+    "icon": null,
+    "minSdk": 26,
+    "targetSdk": 36
+  },
+  "theme": {
+    "mode": "system",
+    "colors": {
+      "light": {
+        "accent": "#e7a94f",
+        "accentInk": "#6b4510",
+        "accentSoft": "#f9e7c6",
+        "background": "#fbf7ef",
+        "danger": "#a63d35",
+        "dangerSoft": "#f6ded9",
+        "ink": "#1f2a25",
+        "inkSoft": "#5f6c65",
+        "onPrimary": "#fffaf0",
+        "outline": "#e9dfcd",
+        "primary": "#17654f",
+        "primarySoft": "#dcece5",
+        "success": "#2c7857",
+        "successSoft": "#dcefe5",
+        "surface": "#ffffff",
+        "surfaceVariant": "#f4ecdd"
+      },
+      "dark": {
+        "accent": "#eab866",
+        "accentInk": "#f4cf8e",
+        "accentSoft": "#3b3020",
+        "background": "#13201b",
+        "danger": "#f08a80",
+        "dangerSoft": "#3d2623",
+        "ink": "#f4eee3",
+        "inkSoft": "#b3bfb8",
+        "onPrimary": "#08231b",
+        "outline": "#2e433b",
+        "primary": "#5cc7a6",
+        "primarySoft": "#1f3d34",
+        "success": "#77d0ab",
+        "successSoft": "#1c3a30",
+        "surface": "#1b2a25",
+        "surfaceVariant": "#23352f"
+      }
+    },
+    "fontFamily": "Vazirmatn",
+    "spacing": {
+      "lg": 16,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 24,
+      "xs": 4
+    },
+    "radius": {
+      "full": 999,
+      "lg": 20,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 28
+    },
+    "fontSizes": {
+      "lg": 18,
+      "md": 15,
+      "sm": 13,
+      "xl": 24,
+      "xs": 11,
+      "xxl": 30
+    },
+    "weights": {
+      "bold": 700,
+      "medium": 500,
+      "regular": 400,
+      "semibold": 600
+    },
+    "elevation": {
+      "md": 3,
+      "none": 0,
+      "sm": 1
+    }
+  },
+  "pages": [
+    {
+      "id": "page_services",
+      "route": "/page-services",
+      "title": "خدمات",
+      "titleKey": "res.services",
+      "state": [],
+      "root": {
+        "id": "root_services",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_services",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "res.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "res_sub",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "res.subtitle",
+              "fontSize": "sm",
+              "color": "inkSoft"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "res_services_box",
+            "type": "Section",
+            "name": null,
+            "props": {
+              "titleKey": "res.services"
+            },
+            "children": [
+              {
+                "id": "res_service_0",
+                "type": "Card",
+                "name": null,
+                "props": {
+                  "title": "مشاوره‌ی حضوری",
+                  "subtitle": "30 دقیقه · ۲۵۰٬۰۰۰ تومان"
+                },
+                "children": [
+                  {
+                    "id": "res_service_t_0",
+                    "type": "Text",
+                    "name": null,
+                    "props": {
+                      "textKey": "res.s1"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "res_service_b_0",
+                    "type": "Button",
+                    "name": null,
+                    "props": {
+                      "labelKey": "res.book",
+                      "action": "navigate",
+                      "pageId": "page_booking"
+                    },
+                    "children": [],
+                    "events": {}
+                  }
+                ],
+                "events": {}
+              },
+              {
+                "id": "res_service_1",
+                "type": "Card",
+                "name": null,
+                "props": {
+                  "title": "اصلاح و رنگ",
+                  "subtitle": "60 دقیقه · ۸۰۰٬۰۰۰ تومان"
+                },
+                "children": [
+                  {
+                    "id": "res_service_t_1",
+                    "type": "Text",
+                    "name": null,
+                    "props": {
+                      "textKey": "res.s2"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "res_service_b_1",
+                    "type": "Button",
+                    "name": null,
+                    "props": {
+                      "labelKey": "res.book",
+                      "action": "navigate",
+                      "pageId": "page_booking"
+                    },
+                    "children": [],
+                    "events": {}
+                  }
+                ],
+                "events": {}
+              },
+              {
+                "id": "res_service_2",
+                "type": "Card",
+                "name": null,
+                "props": {
+                  "title": "مراقبت پوست",
+                  "subtitle": "45 دقیقه · ۴۵۰٬۰۰۰ تومان"
+                },
+                "children": [
+                  {
+                    "id": "res_service_t_2",
+                    "type": "Text",
+                    "name": null,
+                    "props": {
+                      "textKey": "res.s3"
+                    },
+                    "children": [],
+                    "events": {}
+                  },
+                  {
+                    "id": "res_service_b_2",
+                    "type": "Button",
+                    "name": null,
+                    "props": {
+                      "labelKey": "res.book",
+                      "action": "navigate",
+                      "pageId": "page_booking"
+                    },
+                    "children": [],
+                    "events": {}
+                  }
+                ],
+                "events": {}
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "nav_services",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_res_home",
+                  "labelKey": "res.services",
+                  "pageId": "page_services",
+                  "icon": "home"
+                },
+                {
+                  "id": "tab_res_book",
+                  "labelKey": "res.book",
+                  "pageId": "page_booking",
+                  "icon": "plus"
+                },
+                {
+                  "id": "tab_res_mine",
+                  "labelKey": "res.myBookings",
+                  "pageId": "page_bookings",
+                  "icon": "receipt"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_booking",
+      "route": "/page-booking",
+      "title": "رزرو نوبت",
+      "titleKey": "res.book",
+      "state": [
+        {
+          "id": "st_res_service",
+          "name": "resService",
+          "kind": "string",
+          "initial": "svc_consult"
+        },
+        {
+          "id": "st_res_date",
+          "name": "resDate",
+          "kind": "string",
+          "initial": ""
+        },
+        {
+          "id": "st_res_time",
+          "name": "resTime",
+          "kind": "string",
+          "initial": "09:00"
+        },
+        {
+          "id": "st_res_name",
+          "name": "resName",
+          "kind": "string",
+          "initial": ""
+        },
+        {
+          "id": "st_res_phone",
+          "name": "resPhone",
+          "kind": "string",
+          "initial": ""
+        }
+      ],
+      "root": {
+        "id": "root_booking",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_booking",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "res.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "res_form",
+            "type": "Form",
+            "name": null,
+            "props": {
+              "submitLabelKey": "res.submit",
+              "submitWorkflowId": "wf_res_submit"
+            },
+            "children": [
+              {
+                "id": "res_service_field",
+                "type": "Select",
+                "name": null,
+                "props": {
+                  "labelKey": "res.service",
+                  "stateKey": "resService",
+                  "options": [
+                    {
+                      "value": "svc_consult",
+                      "labelKey": "res.s1"
+                    },
+                    {
+                      "value": "svc_color",
+                      "labelKey": "res.s2"
+                    },
+                    {
+                      "value": "svc_skin",
+                      "labelKey": "res.s3"
+                    }
+                  ]
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "res_date_field",
+                "type": "DateField",
+                "name": null,
+                "props": {
+                  "labelKey": "res.date",
+                  "stateKey": "resDate",
+                  "calendar": "jalali"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "res_time_field",
+                "type": "Select",
+                "name": null,
+                "props": {
+                  "labelKey": "res.time",
+                  "stateKey": "resTime",
+                  "options": [
+                    {
+                      "value": "09:00",
+                      "labelKey": "res.slot9"
+                    },
+                    {
+                      "value": "10:00",
+                      "labelKey": "res.slot10"
+                    },
+                    {
+                      "value": "14:00",
+                      "labelKey": "res.slot14"
+                    },
+                    {
+                      "value": "15:00",
+                      "labelKey": "res.slot15"
+                    }
+                  ]
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "res_name_field",
+                "type": "TextField",
+                "name": null,
+                "props": {
+                  "labelKey": "res.name",
+                  "stateKey": "resName",
+                  "keyboard": "text"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "res_phone_field",
+                "type": "TextField",
+                "name": null,
+                "props": {
+                  "labelKey": "res.phone",
+                  "stateKey": "resPhone",
+                  "keyboard": "phone"
+                },
+                "children": [],
+                "events": {}
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "res_confirm_text",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "res.confirmed",
+              "visibleWhen": {
+                "state": "resBooked",
+                "equals": true
+              }
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "nav_booking",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_res_home",
+                  "labelKey": "res.services",
+                  "pageId": "page_services",
+                  "icon": "home"
+                },
+                {
+                  "id": "tab_res_book",
+                  "labelKey": "res.book",
+                  "pageId": "page_booking",
+                  "icon": "plus"
+                },
+                {
+                  "id": "tab_res_mine",
+                  "labelKey": "res.myBookings",
+                  "pageId": "page_bookings",
+                  "icon": "receipt"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_bookings",
+      "route": "/page-bookings",
+      "title": "نوبت‌های من",
+      "titleKey": "res.myBookings",
+      "state": [],
+      "root": {
+        "id": "root_my_bookings",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_bookings",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "res.myBookings"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "res_my_empty",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "res.empty",
+              "visibleWhen": {
+                "state": "resBooked",
+                "equals": false
+              }
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "res_my_confirmed",
+            "type": "Banner",
+            "name": null,
+            "props": {
+              "textKey": "res.confirmed",
+              "tone": "success",
+              "visibleWhen": {
+                "state": "resBooked",
+                "equals": true
+              }
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "res_cancel_btn",
+            "type": "Button",
+            "name": null,
+            "props": {
+              "labelKey": "res.cancel",
+              "action": "run",
+              "workflowId": "wf_res_cancel"
+            },
+            "children": [],
+            "events": {
+              "tap": "wf_res_cancel"
+            }
+          },
+          {
+            "id": "nav_bookings",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_res_home",
+                  "labelKey": "res.services",
+                  "pageId": "page_services",
+                  "icon": "home"
+                },
+                {
+                  "id": "tab_res_book",
+                  "labelKey": "res.book",
+                  "pageId": "page_booking",
+                  "icon": "plus"
+                },
+                {
+                  "id": "tab_res_mine",
+                  "labelKey": "res.myBookings",
+                  "pageId": "page_bookings",
+                  "icon": "receipt"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    }
+  ],
+  "navigation": {
+    "startPageId": "page_services",
+    "tabs": [
+      {
+        "id": "tab_res_home",
+        "labelKey": "res.services",
+        "pageId": "page_services",
+        "icon": "home"
+      },
+      {
+        "id": "tab_res_book",
+        "labelKey": "res.book",
+        "pageId": "page_booking",
+        "icon": "plus"
+      },
+      {
+        "id": "tab_res_mine",
+        "labelKey": "res.myBookings",
+        "pageId": "page_bookings",
+        "icon": "receipt"
+      }
+    ],
+    "drawer": [],
+    "deeplinks": [],
+    "notFoundPageId": null,
+    "transition": "slide"
+  },
+  "data": {
+    "tables": [
+      {
+        "id": "t_services",
+        "name": "services",
+        "displayName": "خدمات",
+        "columns": [
+          {
+            "id": "c_srv_id",
+            "name": "id",
+            "dataType": "text",
+            "displayName": "id",
+            "relationTableId": null
+          },
+          {
+            "id": "c_srv_name",
+            "name": "name",
+            "dataType": "text",
+            "displayName": "name",
+            "relationTableId": null
+          },
+          {
+            "id": "c_srv_dur",
+            "name": "durationMin",
+            "dataType": "number",
+            "displayName": "durationMin",
+            "relationTableId": null
+          },
+          {
+            "id": "c_srv_price",
+            "name": "price",
+            "dataType": "money",
+            "displayName": "price",
+            "relationTableId": null
+          }
+        ],
+        "rows": [
+          {
+            "id": "svc_consult",
+            "name": "مشاوره‌ی حضوری",
+            "durationMin": 30,
+            "price": 250000
+          },
+          {
+            "id": "svc_color",
+            "name": "اصلاح و رنگ",
+            "durationMin": 60,
+            "price": 800000
+          },
+          {
+            "id": "svc_skin",
+            "name": "مراقبت پوست",
+            "durationMin": 45,
+            "price": 450000
+          }
+        ],
+        "migration": {
+          "version": 1,
+          "steps": []
+        }
+      },
+      {
+        "id": "t_bookings",
+        "name": "bookings",
+        "displayName": "نوبت‌ها",
+        "columns": [
+          {
+            "id": "c_bk_id",
+            "name": "id",
+            "dataType": "text",
+            "displayName": "id",
+            "relationTableId": null
+          },
+          {
+            "id": "c_bk_service",
+            "name": "serviceId",
+            "dataType": "text",
+            "displayName": "serviceId",
+            "relationTableId": null
+          },
+          {
+            "id": "c_bk_date",
+            "name": "date",
+            "dataType": "text",
+            "displayName": "date",
+            "relationTableId": null
+          },
+          {
+            "id": "c_bk_time",
+            "name": "time",
+            "dataType": "text",
+            "displayName": "time",
+            "relationTableId": null
+          },
+          {
+            "id": "c_bk_name",
+            "name": "name",
+            "dataType": "text",
+            "displayName": "name",
+            "relationTableId": null
+          },
+          {
+            "id": "c_bk_status",
+            "name": "status",
+            "dataType": "text",
+            "displayName": "status",
+            "relationTableId": null
+          }
+        ],
+        "rows": [],
+        "migration": {
+          "version": 1,
+          "steps": []
+        }
+      }
+    ]
+  },
+  "logic": {
+    "appState": [
+      {
+        "id": "st_res_booked",
+        "name": "resBooked",
+        "kind": "bool",
+        "initial": false
+      }
+    ],
+    "workflows": [
+      {
+        "id": "wf_res_submit",
+        "title": "ثبت نوبت",
+        "trigger": "submit",
+        "sourceId": null,
+        "steps": [
+          {
+            "op": "state.set",
+            "params": {
+              "name": "resBooked",
+              "value": true
+            }
+          },
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "res.confirmed"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_res_cancel",
+        "title": "لغو نوبت",
+        "trigger": "tap",
+        "sourceId": "res_cancel_btn",
+        "steps": [
+          {
+            "op": "state.set",
+            "params": {
+              "name": "resBooked",
+              "value": false
+            }
+          },
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "res.cancelled"
+            }
+          }
+        ]
+      }
+    ],
+    "validations": [
+      {
+        "id": "v_res_name",
+        "fieldId": "res_name_field",
+        "rule": "required",
+        "message": "نامت را بنویس."
+      },
+      {
+        "id": "v_res_phone",
+        "fieldId": "res_phone_field",
+        "rule": "phone",
+        "message": "شماره موبایل ۱۱ رقمی با ۰۹ شروع شود."
+      }
+    ]
+  },
+  "native": {
+    "capabilities": [
+      {
+        "id": "cap_notifications",
+        "kind": "notifications",
+        "enabled": true,
+        "permissions": [
+          "android.permission.POST_NOTIFICATIONS"
+        ],
+        "reason": "برای یادآوری نوبت یک ساعت قبل"
+      }
+    ]
+  },
+  "i18n": {
+    "defaultLocale": "fa",
+    "locales": [
+      {
+        "code": "fa",
+        "name": "فارسی",
+        "dir": "rtl"
+      }
+    ],
+    "strings": {
+      "fa": {
+        "res.title": "رزرو نوبت",
+        "res.subtitle": "خدمت و ساعتت را انتخاب کن؛ نوبت پر یا تکراری ثبت نمی‌شود.",
+        "res.services": "خدمات",
+        "res.book": "رزرو نوبت تازه",
+        "res.myBookings": "نوبت‌های من",
+        "res.service": "خدمت",
+        "res.date": "تاریخ (شمسی)",
+        "res.time": "ساعت",
+        "res.name": "نام و نام خانوادگی",
+        "res.phone": "شماره موبایل",
+        "res.submit": "ثبت نوبت",
+        "res.s1": "مشاوره‌ی حضوری ۳۰ دقیقه",
+        "res.s2": "اصلاح و رنگ ۶۰ دقیقه",
+        "res.s3": "مراقبت پوست ۴۵ دقیقه",
+        "res.slot9": "۰۹:۰۰",
+        "res.slot10": "۱۰:۰۰",
+        "res.slot14": "۱۴:۰۰",
+        "res.slot15": "۱۵:۰۰",
+        "res.confirmed": "نوبتت ثبت شد؛ یادآوری یک ساعت قبل می‌فرستیم.",
+        "res.cancel": "لغو نوبت",
+        "res.cancelled": "نوبت لغو شد.",
+        "res.empty": "هنوز نوبتی نداری."
+      }
+    }
+  },
+  "assets": [],
+  "output": {
+    "outputType": "apk",
+    "signing": "debug",
+    "report": null
+  }
+}

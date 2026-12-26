@@ -29,7 +29,8 @@ export function deleteMessage(state: ReturnType<typeof createChatState>, id: str
   return { ...state, messages: state.messages.filter((m) => m.id !== id), outbox: state.outbox.filter((m) => m.id !== id) };
 }
 export function badNetworkFlush(state: ReturnType<typeof createChatState>) {
-  return { ...state, messages: state.messages.map((m) => (m.author === 'me' && m.status === 'sending' ? { ...m, status: 'failed' as const } : m)), outbox: state.messages.filter((m) => m.author === 'me' && m.status === 'failed') };
+  const messages = state.messages.map((m) => (m.author === 'me' && ['queued', 'sending'].includes(m.status) ? { ...m, status: 'failed' as const } : m));
+  return { ...state, messages, outbox: messages.filter((m) => m.author === 'me' && m.status === 'failed') };
 }
 
 export function buildChatTemplate(): ProjectIr {
@@ -81,6 +82,6 @@ export function buildChatTemplate(): ProjectIr {
     id: 'chat', nameFa: 'گفت‌وگوی سبک', nameEn: 'Andia Chat', packageSuffix: 'chat',
     startPageId: 'page_conversations', pages, tables: [], workflows,
     appState: [state('st_chat_draft', 'chatDraft', 'string', '')], strings, tabs,
-    capabilities: [{ id: 'cap_gallery', kind: 'gallery', enabled: true, permissions: ['android.permission.READ_MEDIA_IMAGES'], reason: 'برای فرستادن عکس در گفت‌وگو' }],
+    capabilities: [{ id: 'cap_gallery', kind: 'gallery', enabled: true, permissions: ['android.permission.READ_MEDIA_IMAGES'], reason: 'برای فرستادن عکس در گفت‌وگو' }, { id: 'cap_file', kind: 'file', enabled: true, permissions: [], reason: 'برای فرستادن فایل در گفت‌وگو' }],
   });
 }

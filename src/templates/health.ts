@@ -58,7 +58,7 @@ export function buildHealthTemplate(): ProjectIr {
     ])),
     page('page_trend', 'نمودار روند', 'hl.chart', column('root_trend', [
       titleBar('tb_trend', 'hl.chart'),
-      node('hl_chart', 'Chart', { titleKey: 'hl.chart' }),
+      node('hl_chart', 'Chart', { titleKey: 'hl.chart', chartType: 'line', values: [40, 65, 80, 95] }),
       node('hl_streak_card', 'Card', { title: 'زنجیره' }, [text('hl_streak', 'hl.streak')]),
       text('hl_report', 'hl.report'),
       bottomNav('nav_trend', tabs),

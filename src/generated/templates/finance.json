@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "nameFa": "مالی شخصی",
+    "nameEn": "Andia Money",
+    "packageId": "ir.andia.money",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "startPageId": "page_fin_home",
+    "icon": null,
+    "minSdk": 26,
+    "targetSdk": 36
+  },
+  "theme": {
+    "mode": "system",
+    "colors": {
+      "light": {
+        "accent": "#e7a94f",
+        "accentInk": "#6b4510",
+        "accentSoft": "#f9e7c6",
+        "background": "#fbf7ef",
+        "danger": "#a63d35",
+        "dangerSoft": "#f6ded9",
+        "ink": "#1f2a25",
+        "inkSoft": "#5f6c65",
+        "onPrimary": "#fffaf0",
+        "outline": "#e9dfcd",
+        "primary": "#17654f",
+        "primarySoft": "#dcece5",
+        "success": "#2c7857",
+        "successSoft": "#dcefe5",
+        "surface": "#ffffff",
+        "surfaceVariant": "#f4ecdd"
+      },
+      "dark": {
+        "accent": "#eab866",
+        "accentInk": "#f4cf8e",
+        "accentSoft": "#3b3020",
+        "background": "#13201b",
+        "danger": "#f08a80",
+        "dangerSoft": "#3d2623",
+        "ink": "#f4eee3",
+        "inkSoft": "#b3bfb8",
+        "onPrimary": "#08231b",
+        "outline": "#2e433b",
+        "primary": "#5cc7a6",
+        "primarySoft": "#1f3d34",
+        "success": "#77d0ab",
+        "successSoft": "#1c3a30",
+        "surface": "#1b2a25",
+        "surfaceVariant": "#23352f"
+      }
+    },
+    "fontFamily": "Vazirmatn",
+    "spacing": {
+      "lg": 16,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 24,
+      "xs": 4
+    },
+    "radius": {
+      "full": 999,
+      "lg": 20,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 28
+    },
+    "fontSizes": {
+      "lg": 18,
+      "md": 15,
+      "sm": 13,
+      "xl": 24,
+      "xs": 11,
+      "xxl": 30
+    },
+    "weights": {
+      "bold": 700,
+      "medium": 500,
+      "regular": 400,
+      "semibold": 600
+    },
+    "elevation": {
+      "md": 3,
+      "none": 0,
+      "sm": 1
+    }
+  },
+  "pages": [
+    {
+      "id": "page_fin_home",
+      "route": "/page-fin-home",
+      "title": "خرج و درآمد",
+      "titleKey": "fin.entries",
+      "state": [],
+      "root": {
+        "id": "root_fin_home",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_fin",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "fin.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "fin_private",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "fin.private",
+              "fontSize": "sm",
+              "color": "inkSoft"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "fin_form",
+            "type": "Form",
+            "name": null,
+            "props": {
+              "submitLabelKey": "fin.add",
+              "submitWorkflowId": "wf_fin_add"
+            },
+            "children": [
+              {
+                "id": "fin_kind_field",
+                "type": "Select",
+                "name": null,
+                "props": {
+                  "labelKey": "fin.kind",
+                  "stateKey": "finKind",
+                  "options": [
+                    {
+                      "value": "expense",
+                      "labelKey": "fin.kindExpense"
+                    },
+                    {
+                      "value": "income",
+                      "labelKey": "fin.kindIncome"
+                    }
+                  ]
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "fin_cat_field",
+                "type": "Select",
+                "name": null,
+                "props": {
+                  "labelKey": "fin.category",
+                  "stateKey": "finCategory",
+                  "options": [
+                    {
+                      "value": "خوراک",
+                      "labelKey": "fin.catFood"
+                    },
+                    {
+                      "value": "خانه",
+                      "labelKey": "fin.catHome"
+                    },
+                    {
+                      "value": "حقوق",
+                      "labelKey": "fin.catWork"
+                    }
+                  ]
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "fin_amount_field",
+                "type": "NumberField",
+                "name": null,
+                "props": {
+                  "labelKey": "fin.amount",
+                  "stateKey": "finAmount",
+                  "min": 0,
+                  "max": 1000000000
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "fin_date_field",
+                "type": "DateField",
+                "name": null,
+                "props": {
+                  "labelKey": "fin.date",
+                  "stateKey": "finDate",
+                  "calendar": "jalali"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "fin_note_field",
+                "type": "TextField",
+                "name": null,
+                "props": {
+                  "labelKey": "fin.note",
+                  "stateKey": "finNote",
+                  "keyboard": "text"
+                },
+                "children": [],
+                "events": {}
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "fin_saved_text",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "fin.saved",
+              "visibleWhen": {
+                "state": "finSaved",
+                "equals": true
+              }
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "nav_fin_home",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_fin_home",
+                  "labelKey": "fin.entries",
+                  "pageId": "page_fin_home",
+                  "icon": "home"
+                },
+                {
+                  "id": "tab_fin_report",
+                  "labelKey": "fin.report",
+                  "pageId": "page_fin_report",
+                  "icon": "receipt"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    },
+    {
+      "id": "page_fin_report",
+      "route": "/page-fin-report",
+      "title": "گزارش ماه",
+      "titleKey": "fin.report",
+      "state": [],
+      "root": {
+        "id": "root_fin_report",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_fin_report",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "fin.report"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "fin_chart",
+            "type": "Chart",
+            "name": null,
+            "props": {
+              "titleKey": "fin.report",
+              "chartType": "bar",
+              "values": [
+                12,
+                40,
+                72,
+                30
+              ]
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "fin_balance_card",
+            "type": "Card",
+            "name": null,
+            "props": {
+              "title": "مانده"
+            },
+            "children": [
+              {
+                "id": "fin_balance",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "textKey": "fin.balance"
+                },
+                "children": [],
+                "events": {}
+              },
+              {
+                "id": "fin_budget",
+                "type": "Text",
+                "name": null,
+                "props": {
+                  "textKey": "fin.budget"
+                },
+                "children": [],
+                "events": {}
+              }
+            ],
+            "events": {}
+          },
+          {
+            "id": "fin_search_field",
+            "type": "TextField",
+            "name": null,
+            "props": {
+              "labelKey": "fin.search",
+              "stateKey": "finSearch",
+              "keyboard": "text"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "fin_export_btn",
+            "type": "Button",
+            "name": null,
+            "props": {
+              "labelKey": "fin.export",
+              "action": "run",
+              "workflowId": "wf_fin_export"
+            },
+            "children": [],
+            "events": {
+              "tap": "wf_fin_export"
+            }
+          },
+          {
+            "id": "nav_fin_report",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_fin_home",
+                  "labelKey": "fin.entries",
+                  "pageId": "page_fin_home",
+                  "icon": "home"
+                },
+                {
+                  "id": "tab_fin_report",
+                  "labelKey": "fin.report",
+                  "pageId": "page_fin_report",
+                  "icon": "receipt"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    }
+  ],
+  "navigation": {
+    "startPageId": "page_fin_home",
+    "tabs": [
+      {
+        "id": "tab_fin_home",
+        "labelKey": "fin.entries",
+        "pageId": "page_fin_home",
+        "icon": "home"
+      },
+      {
+        "id": "tab_fin_report",
+        "labelKey": "fin.report",
+        "pageId": "page_fin_report",
+        "icon": "receipt"
+      }
+    ],
+    "drawer": [],
+    "deeplinks": [],
+    "notFoundPageId": null,
+    "transition": "slide"
+  },
+  "data": {
+    "tables": []
+  },
+  "logic": {
+    "appState": [
+      {
+        "id": "st_fin_kind",
+        "name": "finKind",
+        "kind": "string",
+        "initial": "expense"
+      },
+      {
+        "id": "st_fin_cat",
+        "name": "finCategory",
+        "kind": "string",
+        "initial": "خوراک"
+      },
+      {
+        "id": "st_fin_amount",
+        "name": "finAmount",
+        "kind": "number",
+        "initial": 0
+      },
+      {
+        "id": "st_fin_date",
+        "name": "finDate",
+        "kind": "string",
+        "initial": "1405/01/01"
+      },
+      {
+        "id": "st_fin_note",
+        "name": "finNote",
+        "kind": "string",
+        "initial": ""
+      },
+      {
+        "id": "st_fin_saved",
+        "name": "finSaved",
+        "kind": "bool",
+        "initial": false
+      },
+      {
+        "id": "st_fin_search",
+        "name": "finSearch",
+        "kind": "string",
+        "initial": ""
+      }
+    ],
+    "workflows": [
+      {
+        "id": "wf_fin_add",
+        "title": "ثبت خرج و درآمد",
+        "trigger": "submit",
+        "sourceId": null,
+        "steps": [
+          {
+            "op": "state.set",
+            "params": {
+              "name": "finSaved",
+              "value": true
+            }
+          },
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "fin.saved"
+            }
+          }
+        ]
+      },
+      {
+        "id": "wf_fin_export",
+        "title": "خروجی گزارش",
+        "trigger": "tap",
+        "sourceId": "fin_export_btn",
+        "steps": [
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "fin.private"
+            }
+          }
+        ]
+      }
+    ],
+    "validations": []
+  },
+  "native": {
+    "capabilities": []
+  },
+  "i18n": {
+    "defaultLocale": "fa",
+    "locales": [
+      {
+        "code": "fa",
+        "name": "فارسی",
+        "dir": "rtl"
+      }
+    ],
+    "strings": {
+      "fa": {
+        "fin.title": "خرج‌وبرج من",
+        "fin.entries": "ثبت خرج و درآمد",
+        "fin.report": "گزارش ماه",
+        "fin.add": "ثبت کن",
+        "fin.kind": "نوع",
+        "fin.kindExpense": "خرج",
+        "fin.kindIncome": "درآمد",
+        "fin.category": "دسته",
+        "fin.amount": "مبلغ (تومان)",
+        "fin.date": "تاریخ شمسی",
+        "fin.note": "یادداشت",
+        "fin.saved": "ثبت شد؛ فقط روی دستگاه خودت می‌ماند.",
+        "fin.balance": "مانده‌ی ماه",
+        "fin.budget": "بودجه‌ی ماهانه",
+        "fin.search": "جست‌وجو",
+        "fin.export": "خروجی فایل",
+        "fin.private": "داده‌ی مالی تو محلی و خصوصی است.",
+        "fin.catFood": "خوراک",
+        "fin.catHome": "خانه",
+        "fin.catWork": "حقوق"
+      }
+    }
+  },
+  "assets": [],
+  "output": {
+    "outputType": "apk",
+    "signing": "debug",
+    "report": null
+  }
+}

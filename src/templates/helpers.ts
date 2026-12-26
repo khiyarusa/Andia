@@ -118,6 +118,14 @@ export function buildTemplate(spec: TemplateSpec): ProjectIr {
   for (const tab of navTabs) {
     strings[tab.labelKey] ??= tab.labelKey.split('.').pop() ?? tab.labelKey;
   }
+  for (const wf of spec.workflows) {
+    if (!wf.sourceId || !['tap', 'rowTap'].includes(wf.trigger)) continue;
+    for (const pg of spec.pages) {
+      for (const n of walkNodes(pg.root)) {
+        if (n.id === wf.sourceId) n.events[wf.trigger] = wf.id;
+      }
+    }
+  }
   const i18n: I18nModel = {
     defaultLocale: 'fa',
     locales: [{ code: 'fa', name: 'فارسی', dir: 'rtl' }],

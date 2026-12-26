@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "nameFa": "فرم و نظرسنجی",
+    "nameEn": "Andia survey",
+    "packageId": "ir.andia.survey",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "startPageId": "page_survey",
+    "icon": null,
+    "minSdk": 26,
+    "targetSdk": 36
+  },
+  "theme": {
+    "mode": "system",
+    "colors": {
+      "light": {
+        "accent": "#e7a94f",
+        "accentInk": "#6b4510",
+        "accentSoft": "#f9e7c6",
+        "background": "#fbf7ef",
+        "danger": "#a63d35",
+        "dangerSoft": "#f6ded9",
+        "ink": "#1f2a25",
+        "inkSoft": "#5f6c65",
+        "onPrimary": "#fffaf0",
+        "outline": "#e9dfcd",
+        "primary": "#17654f",
+        "primarySoft": "#dcece5",
+        "success": "#2c7857",
+        "successSoft": "#dcefe5",
+        "surface": "#ffffff",
+        "surfaceVariant": "#f4ecdd"
+      },
+      "dark": {
+        "accent": "#eab866",
+        "accentInk": "#f4cf8e",
+        "accentSoft": "#3b3020",
+        "background": "#13201b",
+        "danger": "#f08a80",
+        "dangerSoft": "#3d2623",
+        "ink": "#f4eee3",
+        "inkSoft": "#b3bfb8",
+        "onPrimary": "#08231b",
+        "outline": "#2e433b",
+        "primary": "#5cc7a6",
+        "primarySoft": "#1f3d34",
+        "success": "#77d0ab",
+        "successSoft": "#1c3a30",
+        "surface": "#1b2a25",
+        "surfaceVariant": "#23352f"
+      }
+    },
+    "fontFamily": "Vazirmatn",
+    "spacing": {
+      "lg": 16,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 24,
+      "xs": 4
+    },
+    "radius": {
+      "full": 999,
+      "lg": 20,
+      "md": 12,
+      "none": 0,
+      "sm": 8,
+      "xl": 28
+    },
+    "fontSizes": {
+      "lg": 18,
+      "md": 15,
+      "sm": 13,
+      "xl": 24,
+      "xs": 11,
+      "xxl": 30
+    },
+    "weights": {
+      "bold": 700,
+      "medium": 500,
+      "regular": 400,
+      "semibold": 600
+    },
+    "elevation": {
+      "md": 3,
+      "none": 0,
+      "sm": 1
+    }
+  },
+  "pages": [
+    {
+      "id": "page_survey",
+      "route": "/page-survey",
+      "title": "فرم و نظرسنجی",
+      "titleKey": "survey.title",
+      "state": [],
+      "root": {
+        "id": "root_survey",
+        "type": "Column",
+        "name": "ریشه",
+        "props": {
+          "scroll": true,
+          "padding": "lg",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "id": "tb_survey",
+            "type": "TopBar",
+            "name": null,
+            "props": {
+              "titleKey": "survey.title"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "body_survey",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "survey.body"
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "survey_q1",
+            "type": "RadioGroup",
+            "name": null,
+            "props": {
+              "labelKey": "survey.q1",
+              "stateKey": "surveyScore",
+              "options": [
+                {
+                  "value": "5",
+                  "labelKey": "survey.a5"
+                },
+                {
+                  "value": "4",
+                  "labelKey": "survey.a4"
+                },
+                {
+                  "value": "3",
+                  "labelKey": "survey.a3"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "survey_thanks",
+            "type": "Text",
+            "name": null,
+            "props": {
+              "textKey": "survey.thanks",
+              "visibleWhen": {
+                "state": "surveyDone",
+                "equals": true
+              }
+            },
+            "children": [],
+            "events": {}
+          },
+          {
+            "id": "nav_survey",
+            "type": "BottomNav",
+            "name": null,
+            "props": {
+              "tabs": [
+                {
+                  "id": "tab_survey",
+                  "labelKey": "survey.title",
+                  "pageId": "page_survey",
+                  "icon": "home"
+                }
+              ]
+            },
+            "children": [],
+            "events": {}
+          }
+        ],
+        "events": {}
+      }
+    }
+  ],
+  "navigation": {
+    "startPageId": "page_survey",
+    "tabs": [
+      {
+        "id": "tab_survey",
+        "labelKey": "survey.title",
+        "pageId": "page_survey",
+        "icon": "home"
+      }
+    ],
+    "drawer": [],
+    "deeplinks": [],
+    "notFoundPageId": null,
+    "transition": "slide"
+  },
+  "data": {
+    "tables": []
+  },
+  "logic": {
+    "appState": [
+      {
+        "id": "st_survey_score",
+        "name": "surveyScore",
+        "kind": "string",
+        "initial": "5"
+      },
+      {
+        "id": "st_survey_done",
+        "name": "surveyDone",
+        "kind": "bool",
+        "initial": false
+      }
+    ],
+    "workflows": [
+      {
+        "id": "wf_survey",
+        "title": "فرم و نظرسنجی",
+        "trigger": "appStart",
+        "sourceId": null,
+        "steps": [
+          {
+            "op": "toast",
+            "params": {
+              "messageKey": "misc.done"
+            }
+          }
+        ]
+      }
+    ],
+    "validations": []
+  },
+  "native": {
+    "capabilities": []
+  },
+  "i18n": {
+    "defaultLocale": "fa",
+    "locales": [
+      {
+        "code": "fa",
+        "name": "فارسی",
+        "dir": "rtl"
+      }
+    ],
+    "strings": {
+      "fa": {
+        "survey.title": "فرم و نظرسنجی",
+        "survey.body": "فرم چندمرحله‌ای و اعتبارسنجی فارسی؛ خروجی CSV آماده است.",
+        "misc.action": "انجام بده",
+        "misc.done": "انجام شد.",
+        "survey.q1": "از برنامه چقدر راضی بودی؟",
+        "survey.a5": "خیلی خوب",
+        "survey.a4": "خوب",
+        "survey.a3": "متوسط",
+        "survey.thanks": "ممنون از نظرت؛ پاسخ‌ها روی دستگاه می‌ماند."
+      }
+    }
+  },
+  "assets": [],
+  "output": {
+    "outputType": "apk",
+    "signing": "debug",
+    "report": null
+  }
+}

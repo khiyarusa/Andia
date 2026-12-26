@@ -13,6 +13,7 @@ import { TopBar, type EditorMode, type ThemeMode } from './components/TopBar';
 import { LazyMonaco } from './editor/LazyMonaco';
 import { fa } from './i18n/fa';
 import shopTemplateJson from './generated/shop-template.json';
+import { TemplateGallery } from './components/TemplateGallery';
 import { CommandBus } from './ir/bus';
 import { ProjectStore, type ProjectMeta } from './project/store';
 import { templateById } from './logic/blocks';
@@ -699,6 +700,12 @@ export default function App() {
                 اعمال روی پروژه
               </button>
             </div>
+            <TemplateGallery
+              onApply={(entry, templateIr) => {
+                setTemplateOpen(false);
+                dispatch(`اعمال قالب «${entry.name}»`, [{ type: 'projectReplace', ir: templateIr }], { selectNodeId: null });
+              }}
+            />
           </div>
         </div>
       )}
