@@ -3162,6 +3162,12 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
                 .unwrap_or_else(|| "\"\"".into());
             format!("{pad}Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface).border(1.dp, colors.outline, RoundedCornerShape(16.dp)).padding(12.dp){tag}, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Text(text = {title}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {{ Icon(imageVector = AndiaIcons.Receipt, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp)); Text(text = \"اعلان و یادآوری\", color = colors.inkSoft, fontSize = 13.sp) }}\n{pad}}}\n")
         }
+        "PaymentPanel" => {
+            let title = prop_str(node, "titleKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            format!("{pad}Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface).border(1.dp, colors.outline, RoundedCornerShape(16.dp)).padding(12.dp){tag}, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Text(text = {title}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Text(text = \"پرداخت داخل برنامه با رسید\", color = colors.inkSoft, fontSize = 12.sp)\n{inner_pad}AndiaButton(label = stringResource(R.string.{btn}) , onClick = {{ }}, modifier = Modifier.fillMaxWidth(), style = ButtonStyle.Primary, icon = null, enabled = true)\n{pad}}}\n", btn = ctx.res(prop_str(node, "titleKey").unwrap_or("home.cta")))
+        }
         "Cart" => {
             let title = prop_str(node, "titleKey")
                 .map(|k| format!("stringResource({})", ctx.res(k)))

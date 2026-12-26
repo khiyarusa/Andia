@@ -22,6 +22,7 @@ import {
 } from './runtime';
 import { irColorVar, irPreviewStyle } from './theme';
 import { buildOfflineMap, formatDistance, haversineMeters, readSensors } from '../native/location';
+import { calculateTotals, formatToman, cartLinesFromJson } from '../payment/checkout';
 import './preview-ir.css';
 
 export type PreviewScenario = 'normal' | 'empty' | 'loading' | 'error';
@@ -1445,6 +1446,31 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
             </div>
           </div>
           {!hasCap && <span className="pvc-native-note">{tr(ctx.ir, 'notif.denied', 'اجازه‌ی اعلان نیست؛ یادآوری داخل برنامه نشان داده می‌شود.')}</span>}
+        </div>
+      );
+    }
+    case 'PaymentPanel': {
+      const title = tr(ctx.ir, typeof p.titleKey === 'string' ? p.titleKey : undefined, 'پرداخت');
+      const hasCap = ctx.ir.native.capabilities.some((c) => c.enabled && c.kind === 'payment');
+      const priceField = ctx.ir.data.tables.flatMap((t) => t.columns).find((c) => c.dataType === 'money')?.name ?? 'price';
+      const rows = ctx.ir.data.tables.flatMap((t) => t.rows.map((r) => ({ ...r } as Record<string, Json>)));
+      const items = Array.isArray(ctx.state.data.cartItems) ? (ctx.state.data.cartItems as Json[]) : [];
+      const lines = cartLinesFromJson(items, rows.map((r) => ({ ...r, price: typeof r[priceField] === 'number' ? (r[priceField] as number) : 0 })));
+      const totals = calculateTotals(lines, { shippingToman: 45000, freeShippingThreshold: 500000 });
+      return (
+        <div className="pvc-payment" data-pnode={node.id} data-testid={typeof p.testId === 'string' ? p.testId : undefined} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          <strong>{title}</strong>
+          <div className="pvc-payment-row"><span>جمع کالاها</span><b>{formatToman(totals.subtotal)}</b></div>
+          <div className="pvc-payment-row"><span>ارسال</span><b>{totals.shipping === 0 ? 'رایگان' : formatToman(totals.shipping)}</b></div>
+          <div className="pvc-payment-total"><span>قابل پرداخت</span><b>{formatToman(totals.total)}</b></div>
+          {!hasCap && <span className="pvc-native-note">{tr(ctx.ir, 'payment.fallback', 'درگاه غیرفعال است؛ پرداخت در محل فعال می‌ماند.')}</span>}
+          <button type="button" className="pvc-btn pvc-btn-primary pvc-btn-full" disabled={editable || !hasCap || totals.total <= 0} onClick={(e) => {
+            e.stopPropagation();
+            if (editable) return;
+            ctx.setState((s) => ({ ...s, toast: totals.total > 0 ? 'پرداخت با موفقیت انجام شد؛ رسید صادر شد.' : 'سبد خالی است.' }));
+          }}>
+            پرداخت {formatToman(totals.total)}
+          </button>
         </div>
       );
     }

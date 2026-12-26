@@ -181,3 +181,36 @@ fn contract_notification_panel_requires_capability() {
         .unwrap();
     assert!(manifest.contains("android.permission.POST_NOTIFICATIONS"));
 }
+
+#[test]
+fn contract_payment_panel_requires_capability() {
+    use andia_core::ir::Node;
+    use serde_json::json;
+    use std::collections::BTreeMap;
+    let mut ir = minimal_project();
+    let locale = ir.i18n.default_locale.clone();
+    ir.i18n
+        .strings
+        .get_mut(&locale)
+        .unwrap()
+        .insert("pay.t".into(), "پرداخت".into());
+    ir.pages[0].root.children.push(Node {
+        id: "pay1".into(),
+        kind: "PaymentPanel".into(),
+        name: None,
+        props: BTreeMap::from([("titleKey".into(), json!("pay.t"))]),
+        children: vec![],
+        events: BTreeMap::new(),
+    });
+    assert!(validate(&ir).is_err());
+    ir.native.capabilities.push(cap("cap_pay", "payment", true));
+    validate(&ir).expect("valid");
+    let project = andia_core::codegen::generate_android(&ir).unwrap();
+    let screens = project
+        .paths()
+        .into_iter()
+        .find(|p| p.ends_with("Screens.kt"))
+        .and_then(|p| project.file_text(p))
+        .unwrap();
+    assert!(screens.contains(".testTag(\"pay1\")"));
+}

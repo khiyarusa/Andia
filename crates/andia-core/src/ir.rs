@@ -49,6 +49,7 @@ pub const NODE_KINDS: &[&str] = &[
     "LocationMap",
     "SensorMonitor",
     "NotificationPanel",
+    "PaymentPanel",
 ];
 
 pub const ICONS: &[&str] = &[

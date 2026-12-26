@@ -73,6 +73,7 @@ export const NODE_KINDS = [
   'LocationMap',
   'SensorMonitor',
   'NotificationPanel',
+  'PaymentPanel',
 ];
 export const ICONS = [
   'home',
@@ -732,9 +733,10 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
         }
         case 'LocationMap':
         case 'SensorMonitor':
-        case 'NotificationPanel': {
+        case 'NotificationPanel':
+        case 'PaymentPanel': {
           if (propStr('titleKey')) checkKey(propStr('titleKey'), path);
-          const needKind = node.type === 'LocationMap' ? 'location' : node.type === 'SensorMonitor' ? 'sensor' : 'notifications';
+          const needKind = node.type === 'LocationMap' ? 'location' : node.type === 'SensorMonitor' ? 'sensor' : node.type === 'NotificationPanel' ? 'notifications' : 'payment';
           if (!ir.native.capabilities.some((c) => c.enabled && c.kind === needKind)) {
             add('native.missingForNode', `جزء ${node.type} به قابلیت روشن «${needKind}» نیاز دارد`, path);
           }

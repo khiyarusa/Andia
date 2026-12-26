@@ -45,6 +45,7 @@ export const NATIVE_LIBRARY: LibraryItem[] = [
   { kind: 'LocationMap', label: 'نقشه و موقعیت', icon: 'location', hint: 'موقعیت فعلی، نشانگر، فاصله و نقشه‌ی آفلاین', group: 'نیتیو و رسانه' },
   { kind: 'SensorMonitor', label: 'حسگرها', icon: 'phone', hint: 'باتری، شبکه، نور و حرکت با مصرف کمینه', group: 'نیتیو و رسانه' },
   { kind: 'NotificationPanel', label: 'اعلان و یادآوری', icon: 'history', hint: 'کانال، اجازه‌ی اندروید ۱۳، زمان‌بندی و باز شدن صفحه', group: 'نیتیو و رسانه' },
+  { kind: 'PaymentPanel', label: 'پرداخت داخل اپ', icon: 'receipt', hint: 'سبد، مبلغ تومان، درگاه امن، رسید و حالت ناموفق', group: 'نیتیو و رسانه' },
 ];
 
 export function LibraryPanel({

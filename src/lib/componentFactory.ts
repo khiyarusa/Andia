@@ -7,7 +7,7 @@ export type PaletteKind =
   | 'NumberField' | 'DateField' | 'Toggle' | 'Slider' | 'RadioGroup' | 'FileField'
   | 'Video' | 'Audio' | 'Chart' | 'Calendar'
   | 'CameraCapture' | 'GalleryPicker' | 'FilePicker' | 'ShareButton'
-  | 'LocationMap' | 'SensorMonitor' | 'NotificationPanel';
+  | 'LocationMap' | 'SensorMonitor' | 'NotificationPanel' | 'PaymentPanel';
 
 export interface PaletteItem {
   kind: PaletteKind;
@@ -67,6 +67,7 @@ export const KIND_LABELS: Record<string, string> = {
   LocationMap: 'نقشه و موقعیت',
   SensorMonitor: 'حسگرها',
   NotificationPanel: 'اعلان و یادآوری',
+  PaymentPanel: 'پرداخت داخل اپ',
 };
 
 export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid', 'Section', 'Stack'];
@@ -443,6 +444,15 @@ export function planAddComponent(
         commands.push({ type: 'nativeCapabilitySet', capability: makeCapability('notifications') });
       }
       node = { id: nodeId, type: 'NotificationPanel', name: 'اعلان و یادآوری', props: { titleKey: key }, children: [], events: {} };
+      break;
+    }
+    case 'PaymentPanel': {
+      const key = nextTextKey(ir, 'new_payment_title');
+      commands.push({ type: 'textSet', key, value: 'پرداخت سفارش' });
+      if (!ir.native.capabilities.some((c) => c.enabled && c.kind === 'payment')) {
+        commands.push({ type: 'nativeCapabilitySet', capability: makeCapability('payment') });
+      }
+      node = { id: nodeId, type: 'PaymentPanel', name: 'پرداخت داخل اپ', props: { titleKey: key, gatewayName: 'درگاه امن' }, children: [], events: {} };
       break;
     }
   }

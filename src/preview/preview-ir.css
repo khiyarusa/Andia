@@ -1112,3 +1112,9 @@
 .pvc-notif-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--pv-primary); color: var(--pv-on-primary); }
 .pvc-notif-card b { display: block; font-size: 12px; color: var(--pv-ink); }
 .pvc-notif-card small { font-size: 10px; color: var(--pv-soft); }
+
+/* پرداخت (مرحله ۲۴) */
+.pvc-payment { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--pv-radius-lg, 16px); border: 1px solid var(--pv-line); background: var(--pv-surface); }
+.pvc-payment strong { font-size: var(--pv-fs-sm, 13px); color: var(--pv-ink); }
+.pvc-payment-row, .pvc-payment-total { display: flex; justify-content: space-between; font-size: 12px; color: var(--pv-soft); }
+.pvc-payment-total { padding-top: 8px; border-top: 1px dashed var(--pv-line); color: var(--pv-ink); font-weight: 700; font-size: 14px; }

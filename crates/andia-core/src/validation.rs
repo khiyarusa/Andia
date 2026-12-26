@@ -1046,7 +1046,7 @@ impl<'a> Ctx<'a> {
                 }
                 self.no_children(node, &mk, issues);
             }
-            "LocationMap" | "SensorMonitor" | "NotificationPanel" => {
+            "LocationMap" | "SensorMonitor" | "NotificationPanel" | "PaymentPanel" => {
                 if let Some(k) = node.prop_str("titleKey") {
                     self.turn(k, &path, issues);
                 }
@@ -1054,8 +1054,10 @@ impl<'a> Ctx<'a> {
                     "location"
                 } else if node.kind == "SensorMonitor" {
                     "sensor"
-                } else {
+                } else if node.kind == "NotificationPanel" {
                     "notifications"
+                } else {
+                    "payment"
                 };
                 if !self
                     .ir
