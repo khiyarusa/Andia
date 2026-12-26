@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { planIntent, type AgentPlan, type PlannedTransaction } from '../agent/planner';
 import { inspectPreview, type UiTreeReport } from '../agent/eye';
 import { planCategoryIntent } from '../agent/categories';
-import { exportSessionLog, planDataTool } from '../agent/systemTools';
+import { applyExample, exportSessionLog, planDataTool, searchExamples } from '../agent/systemTools';
 import { CommandBus } from '../ir/bus';
 import { fa } from '../i18n/fa';
 import type { DiffEntry, ProjectIr, Transaction, TransactionResult } from '../ir/types';
@@ -147,6 +147,20 @@ export function AgentPanel({
     const local: AgentPlan = planIntent(text, ir);
     if (local.transactions.length > 0) {
       return { reply: local.reply, transactions: local.transactions };
+    }
+    if (/مثال|الگو/i.test(text)) {
+      const query = text.replace(/مثال|الگو|را|روی|پروژه|بیاور|بگذار|اعمال|کن/g, ' ').trim();
+      const matches = searchExamples(query);
+      const chosen = matches[0];
+      const applied = chosen ? applyExample(chosen.id, ir) : null;
+      if (applied) {
+        return {
+          reply: applied.reply,
+          transactions: [{ title: applied.title, commands: applied.commands }],
+          sensitivePhrase: applied.sensitive?.confirmationPhrase,
+        };
+      }
+      return { reply: 'الگویی با این نام پیدا نکردم؛ مثلاً «مثال بنر تخفیف» را امتحان کن.', transactions: [] };
     }
     const category = planCategoryIntent(text, ir);
     if (category && category.commands.length > 0) {

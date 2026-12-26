@@ -4,11 +4,13 @@ import template from '../src/generated/shop-template.json';
 import { CommandBus } from '../src/ir/bus';
 import { validateIr } from '../src/ir/validate';
 import {
+  applyExample,
   classifySensitive,
   exportSessionLog,
   planDataTool,
   sanitizeUntrustedText,
   scanProjectForInjection,
+  searchExamples,
   toolCapabilitySummary,
 } from '../src/agent/systemTools';
 import type { ProjectIr } from '../src/ir/types';
@@ -39,6 +41,48 @@ describe('ابزار سیستم ایجنت (مرحله ۲۷)', () => {
     expect(classifySensitive([{ type: 'tableRemove', id: 't' }])?.kind).toBe('destructive');
     expect(classifySensitive([{ type: 'apiConnectorSet', connector: { id: 'a', name: 'پرداخت', baseUrl: 'https://x', method: 'POST', path: '/pay', headers: {}, cacheTtlSecs: 0, offlineQueue: false, conflictPolicy: 'latest', vaultKey: 'pay_key' } }])?.kind).toBe('payment');
     expect(classifySensitive([{ type: 'themeFontSet', fontFamily: 'Shabnam' }])).toBeNull();
+    const pay = classifySensitive([{ type: 'nativeCapabilitySet', capability: { id: 'c', kind: 'payment', enabled: true, permissions: [], reason: 'x' } }]);
+    expect(pay?.kind).toBe('payment');
+    expect(pay?.confirmationPhrase).toContain('پرداخت');
+  });
+
+  it('ابزار API، حساب، پرداخت، قابلیت‌های نیتیو و جست‌وجوی مثال روی IR اعمال می‌شوند', () => {
+    const bus = new CommandBus(base());
+    const api = planDataTool('یک کانکتور API بساز', bus.state)!;
+    bus.applyTransaction({ title: api.title, actor: 'agent', commands: api.commands }, { confirmed: true });
+    expect(validateIr(bus.state)).toEqual([]);
+    expect(bus.state.api?.connectors.length).toBe(1);
+    expect((toolCapabilitySummary(bus.state) as any).apiConnectors).toBe(1);
+
+    const auth = planDataTool('ورود کاربر را روشن کن', bus.state)!;
+    bus.applyTransaction({ title: auth.title, actor: 'agent', commands: auth.commands }, { confirmed: true });
+    expect(bus.state.auth?.enabled).toBe(true);
+    expect(bus.state.auth?.methods).toContain('guest');
+
+    const pay = planDataTool('پرداخت داخل اپ را روشن کن', bus.state)!;
+    expect(pay.sensitive?.kind).toBe('payment');
+    bus.applyTransaction({ title: pay.title, actor: 'agent', commands: pay.commands }, { confirmed: true });
+    expect((toolCapabilitySummary(bus.state) as any).paymentReady).toBe(true);
+
+    const notif = planDataTool('اعلان‌ها را روشن کن', bus.state)!;
+    expect(notif.sensitive?.kind).toBe('permission');
+    const share = planDataTool('اشتراک‌گذاری اضافه کن', bus.state)!;
+    expect(share.sensitive).toBeNull();
+
+    expect(searchExamples('بنر').map((e) => e.id)).toContain('example-discount-banner');
+    expect(searchExamples('').length).toBeGreaterThanOrEqual(4);
+    expect(searchExamples('چیزی که نیست')).toEqual([]);
+    expect(applyExample('missing', bus.state)).toBeNull();
+    for (const ex of searchExamples('')) {
+      const b = new CommandBus(base());
+      const plan = applyExample(ex.id, b.state)!;
+      b.applyTransaction({ title: plan.title, actor: 'agent', commands: plan.commands }, { confirmed: true });
+      expect(validateIr(b.state)).toEqual([]);
+      // اعمال دوباره هم شناسه‌ی تکرار نمی‌سازد
+      const again = applyExample(ex.id, b.state)!;
+      b.applyTransaction({ title: again.title, actor: 'agent', commands: again.commands }, { confirmed: true });
+      expect(validateIr(b.state)).toEqual([]);
+    }
   });
 
   it('دستور پنهان در محتوای پروژه داده است نه دستور', () => {
