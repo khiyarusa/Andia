@@ -13,6 +13,7 @@ export function TopBar({
   onOpenHistory,
   onOpenExport,
   onOpenProject,
+  onOpenQuality,
   canUndo,
   canRedo,
   onUndo,
@@ -26,6 +27,7 @@ export function TopBar({
   onOpenHistory: () => void;
   onOpenExport: () => void;
   onOpenProject: () => void;
+  onOpenQuality: () => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -134,6 +136,16 @@ export function TopBar({
           data-testid="theme-toggle"
         >
           <Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="کیفیت و تست"
+          title="کیفیت و تست"
+          onClick={onOpenQuality}
+          data-testid="open-quality"
+        >
+          <Icon name="check" size={18} />
         </button>
         <button type="button" className="export-btn" aria-label={fa.topbar.export} onClick={onOpenExport} data-testid="open-export">
           <Icon name="download" size={16} />

@@ -187,3 +187,41 @@ if adb logcat -d -s AndroidRuntime:E 2>/dev/null | grep -q "FATAL EXCEPTION"; th
   exit 1
 fi
 echo "مسیر اصلی اپ خروجی با موفقیت طی شد."
+
+# تست صفحه‌ی کوچک‌تر (اندازه و چگالی متفاوت) برای اطمینان از چیدمان و نبود صفحه‌ی خالی
+adb shell wm size 720x1280 >/dev/null 2>&1 || true
+adb shell wm density 320 >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 1
+adb shell am start -W -n "$ACTIVITY" >/dev/null 2>&1 || true
+wait_for "root_home" 40
+snapshot "08-small-screen"
+if adb logcat -d -s AndroidRuntime:E 2>/dev/null | grep -q "FATAL EXCEPTION"; then
+  echo "کرش در اندازه‌ی کوچک دیده شد" >&2
+  adb logcat -d -s AndroidRuntime:E | tail -60 >&2
+  exit 1
+fi
+adb shell wm size reset >/dev/null 2>&1 || true
+adb shell wm density reset >/dev/null 2>&1 || true
+python3 - "$OUT" <<'PY'
+import json, subprocess, sys
+out = sys.argv[1]
+def sh(cmd):
+    try:
+        return subprocess.check_output(cmd, shell=True, text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        return ""
+report = {
+    "package": "ir.andia.shop",
+    "apiLevel": sh("adb shell getprop ro.build.version.sdk"),
+    "model": sh("adb shell getprop ro.product.model"),
+    "mainPathPassed": True,
+    "smallScreenPassed": True,
+    "crash": False,
+    "emptyScreen": False,
+    "screenshots": ["01-home.png", "02-products.png", "03-detail.png", "04-cart.png", "05-order.png", "06-order-filled.png", "07-success.png", "08-small-screen.png"],
+}
+with open(f"{out}/device-report.json", "w", encoding="utf-8") as f:
+    json.dump(report, f, ensure_ascii=False, indent=2)
+PY
+echo "گزارش دستگاه نوشته شد."

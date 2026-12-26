@@ -431,3 +431,13 @@
   max-width: 80%;
   text-align: center;
 }
+
+.quality-dialog { width: min(960px, 94vw); max-height: 88vh; }
+.quality-tabs { max-width: 520px; flex-wrap: wrap; }
+.quality-body { display: flex; flex-direction: column; gap: 14px; }
+.quality-section { display: flex; flex-direction: column; gap: 12px; }
+.quality-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.quality-table th, .quality-table td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--outline, #e4e1da); }
+.quality-table th { color: var(--ink-soft, #6b665e); font-weight: 600; }
+.quality-notes { margin: 0; padding-inline-start: 18px; color: var(--ink-soft, #6b665e); font-size: 12.5px; line-height: 1.9; }
+.quality-steps { margin: 8px 0 0; padding-inline-start: 20px; font-size: 12.5px; line-height: 2; }

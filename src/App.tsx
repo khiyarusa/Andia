@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { ExportDialog } from './components/ExportDialog';
+import { QualityDialog } from './components/QualityDialog';
 import { Icon } from './components/Icon';
 import { PaletteDock } from './components/PaletteDock';
 import { INPUT_LIBRARY, LAYOUT_LIBRARY, MEDIA_LIBRARY, NATIVE_LIBRARY } from './components/LibraryPanel';
@@ -97,6 +98,7 @@ export default function App() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(param('quality') !== null);
   const [projectOpen, setProjectOpen] = useState(false);
   const [projectStore] = useState(() => new ProjectStore());
   const [projectMetaState, setProjectMetaState] = useState<ProjectMeta | null>(null);
@@ -470,6 +472,7 @@ export default function App() {
         onOpenHistory={() => setToast('تاریخچه‌ی فرمان‌ها در گام ایجنت کامل می‌شود.')}
         onOpenExport={() => setExportOpen(true)}
         onOpenProject={() => setProjectOpen(true)}
+        onOpenQuality={() => setQualityOpen(true)}
         canUndo={undoDepth > 0}
         canRedo={redoDepth > 0}
         onUndo={onUndo}
@@ -710,6 +713,13 @@ export default function App() {
         </div>
       )}
       {exportOpen && <ExportDialog onClose={() => setExportOpen(false)} />}
+      {qualityOpen && (
+        <QualityDialog
+          ir={ir}
+          initialSection={(param('quality') as 'parity' | null) ?? 'parity'}
+          onClose={() => setQualityOpen(false)}
+        />
+      )}
       {projectOpen && (
         <ProjectDialog
           ir={ir}
