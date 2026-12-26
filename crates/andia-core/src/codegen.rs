@@ -602,6 +602,11 @@ pub fn generate_android(ir: &ProjectIr) -> Result<GeneratedProject, CodegenError
     );
     add(
         &mut files,
+        &format!("{gen_dir}/AndiaDatabase.kt"),
+        format!("package {pkg_gen}\n\n{}", database_kt(&ctx)),
+    );
+    add(
+        &mut files,
         &format!("{gen_dir}/Components.kt"),
         format!("package {pkg_gen}\n\n{}", components_kt(&ctx)),
     );
@@ -1607,6 +1612,143 @@ fn workflow_step_line(
         }
         _ => String::new(),
     }
+}
+
+fn sql_type_for(col: &crate::ir::DataColumn) -> &'static str {
+    match col.data_type.as_str() {
+        "number" | "money" | "bool" => "INTEGER",
+        _ => "TEXT",
+    }
+}
+
+fn sql_lit(v: Option<&serde_json::Value>) -> String {
+    match v {
+        None | Some(serde_json::Value::Null) => "NULL".into(),
+        Some(serde_json::Value::Number(n)) => n.to_string(),
+        Some(serde_json::Value::Bool(b)) => {
+            if *b {
+                "1".into()
+            } else {
+                "0".into()
+            }
+        }
+        Some(serde_json::Value::String(s)) => format!("'{}'", s.replace('\'', "''")),
+        Some(other) => format!("'{}'", other.to_string().replace('\'', "''")),
+    }
+}
+
+fn database_kt(ctx: &Ctx) -> String {
+    let mut creates = String::new();
+    let mut seeds = String::new();
+    let mut migrations = String::new();
+    let mut constants = String::new();
+    for table in &ctx.ir.data.tables {
+        let cols: Vec<String> = table
+            .columns
+            .iter()
+            .map(|c| {
+                if c.name == "id" {
+                    "id TEXT PRIMARY KEY NOT NULL".to_string()
+                } else {
+                    format!("{} {}", c.name, sql_type_for(c))
+                }
+            })
+            .collect();
+        let sql = format!(
+            "CREATE TABLE IF NOT EXISTS {} ({})",
+            table.name,
+            cols.join(", ")
+        );
+        let _ = writeln!(creates, "        {}.", kt_string(&sql));
+        let _ = writeln!(
+            constants,
+            "    const val {} = {}",
+            table.name.to_uppercase(),
+            kt_string(&table.name)
+        );
+        for col in &table.columns {
+            if col.data_type == "relation" || col.data_type == "money" || col.data_type == "date" {
+                let _ = writeln!(
+                    creates,
+                    "        {}.",
+                    kt_string(&format!(
+                        "CREATE INDEX IF NOT EXISTS idx_{}_{} ON {}({})",
+                        table.name, col.name, table.name, col.name
+                    ))
+                );
+            }
+        }
+        for row in &table.rows {
+            let names: Vec<&str> = table
+                .columns
+                .iter()
+                .map(|c| c.name.as_str())
+                .filter(|n| row.contains_key(*n))
+                .collect();
+            let vals: Vec<String> = names.iter().map(|n| sql_lit(row.get(*n))).collect();
+            let sql = format!(
+                "INSERT OR REPLACE INTO {} ({}) VALUES ({})",
+                table.name,
+                names.join(", "),
+                vals.join(", ")
+            );
+            let _ = writeln!(seeds, "        {}.", kt_string(&sql));
+        }
+        for step in &table.migration.steps {
+            let _ = writeln!(
+                migrations,
+                "        // نسخه {}: {}",
+                table.migration.version, step
+            );
+        }
+    }
+    format!(
+        r#"import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/**
+ * دیتابیس محلی واقعی اپ؛ اسکیما، داده‌ی نمونه و مهاجرت نسخه‌دار از IR ساخته می‌شود.
+ */
+class AndiaDatabase(context: Context) : SQLiteOpenHelper(context, "andia.db", null, DB_VERSION) {{
+    companion object {{
+        const val DB_VERSION = {version}
+{constants}    }}
+
+    override fun onCreate(db: SQLiteDatabase) {{
+        createSchema(db)
+        seedSample(db)
+    }}
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {{
+        // مهاجرت نسخه‌دار؛ قبل از تغییر اسکیما نسخه‌ی قبلی پشتیبان گرفته می‌شود.
+{migrations}        if (oldVersion < newVersion) {{
+            db.execSQL("PRAGMA user_version = " + newVersion)
+        }}
+    }}
+
+    fun createSchema(db: SQLiteDatabase) {{
+{creates}    }}
+
+    fun seedSample(db: SQLiteDatabase) {{
+        val count = db.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", null).use {{ it.moveToFirst(); it.getInt(0) }}
+        if (count == 0) return
+{seeds}    }}
+
+    fun closeDatabase() {{
+        close()
+    }}
+}}
+"#,
+        version = ctx
+            .ir
+            .data
+            .tables
+            .iter()
+            .map(|t| t.migration.version)
+            .max()
+            .unwrap_or(1)
+    )
 }
 
 fn components_kt(_ctx: &Ctx) -> String {

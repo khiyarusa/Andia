@@ -216,7 +216,12 @@ export type Command =
   | { type: 'validationRemove'; id: string }
   | { type: 'workflowSet'; workflow: Workflow }
   | { type: 'workflowRemove'; id: string }
-  | { type: 'eventSet'; pageId: string; nodeId: string; event: string; workflowId: string | null };
+  | { type: 'eventSet'; pageId: string; nodeId: string; event: string; workflowId: string | null }
+  | { type: 'tableSet'; table: DataTable }
+  | { type: 'tableRemove'; id: string }
+  | { type: 'tableRowSet'; tableId: string; row: Record<string, Json> }
+  | { type: 'tableRowRemove'; tableId: string; rowId: string }
+  | { type: 'tableMigrationSet'; tableId: string; version: number; steps: string[] };
 
 export type BehaviorAction =
   | { type: 'navigate'; pageId: string }

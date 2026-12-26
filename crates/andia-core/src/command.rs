@@ -162,6 +162,25 @@ pub enum Command {
         event: String,
         workflow_id: Option<String>,
     },
+    TableSet {
+        table: DataTable,
+    },
+    TableRemove {
+        id: String,
+    },
+    TableRowSet {
+        table_id: String,
+        row: BTreeMap<String, Value>,
+    },
+    TableRowRemove {
+        table_id: String,
+        row_id: String,
+    },
+    TableMigrationSet {
+        table_id: String,
+        version: u32,
+        steps: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1783,6 +1802,92 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                 strip_events(&mut page.root, id);
             }
             ir.logic.workflows.retain(|w| w.id != *id);
+            Ok(())
+        }
+        Command::TableSet { table } => {
+            if table.id.trim().is_empty() || table.name.trim().is_empty() {
+                return Err(err("table.invalid", "جدول به شناسه و نام نیاز دارد"));
+            }
+            if !table.columns.iter().any(|c| c.name == "id") {
+                return Err(err("table.idColumn", "هر جدول به ستون id نیاز دارد"));
+            }
+            if let Some(existing) = ir.data.tables.iter_mut().find(|t| t.id == table.id) {
+                *existing = table.clone();
+            } else {
+                ir.data.tables.push(table.clone());
+            }
+            Ok(())
+        }
+        Command::TableRemove { id } => {
+            let before = ir.data.tables.len();
+            ir.data.tables.retain(|t| t.id != *id);
+            if ir.data.tables.len() == before {
+                return Err(err("table.notFound", "جدول پیدا نشد"));
+            }
+            Ok(())
+        }
+        Command::TableRowSet { table_id, row } => {
+            let table = ir
+                .data
+                .tables
+                .iter_mut()
+                .find(|t| t.id == *table_id)
+                .ok_or_else(|| err("table.notFound", "جدول پیدا نشد"))?;
+            let row_id = row
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| err("row.id", "ردیف به شناسه نیاز دارد"))?
+                .to_string();
+            if let Some(existing) = table
+                .rows
+                .iter_mut()
+                .find(|r| r.get("id").and_then(Value::as_str) == Some(row_id.as_str()))
+            {
+                *existing = row.clone();
+            } else {
+                table.rows.push(row.clone());
+            }
+            Ok(())
+        }
+        Command::TableRowRemove { table_id, row_id } => {
+            let table = ir
+                .data
+                .tables
+                .iter_mut()
+                .find(|t| t.id == *table_id)
+                .ok_or_else(|| err("table.notFound", "جدول پیدا نشد"))?;
+            let before = table.rows.len();
+            table
+                .rows
+                .retain(|r| r.get("id").and_then(Value::as_str) != Some(row_id.as_str()));
+            if table.rows.len() == before {
+                return Err(err("row.notFound", "ردیف پیدا نشد"));
+            }
+            Ok(())
+        }
+        Command::TableMigrationSet {
+            table_id,
+            version,
+            steps,
+        } => {
+            let table = ir
+                .data
+                .tables
+                .iter_mut()
+                .find(|t| t.id == *table_id)
+                .ok_or_else(|| err("table.notFound", "جدول پیدا نشد"))?;
+            if *version <= table.migration.version {
+                return Err(err(
+                    "migration.version",
+                    "نسخه‌ی مهاجرت باید از نسخه‌ی فعلی بزرگ‌تر باشد",
+                ));
+            }
+            if steps.is_empty() || steps.iter().any(|s| s.trim().is_empty()) {
+                return Err(err("migration.steps", "مهاجرت به مرحله‌ی غیرخالی نیاز دارد"));
+            }
+            table.migration.version = *version;
+            table.migration.steps.extend(steps.iter().cloned());
             Ok(())
         }
         Command::EventSet {

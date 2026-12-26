@@ -7,6 +7,7 @@ import { InspectorPanel } from './InspectorPanel';
 import { LibraryPanel, type LibraryItem } from './LibraryPanel';
 import { ThemePanel } from './ThemePanel';
 import { LogicPanel } from './LogicPanel';
+import { DataPanel } from './DataPanel';
 import type { PaletteKind } from '../lib/componentFactory';
 
 export type SideTab = 'agent' | 'inspector' | 'library' | 'theme';
@@ -128,6 +129,7 @@ export function SidePanel({
         {activeTab === 'library' && (
           <div className="library-scroll">
             <LibraryPanel items={libraryItems} onAdd={onAddKind} />
+            <DataPanel ir={ir} />
             <LogicPanel ir={ir} selectedNodeId={selectedNodeId} trace={trace ?? []} onApplyTemplate={onApplyTemplate} />
           </div>
         )}

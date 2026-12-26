@@ -2018,3 +2018,20 @@
 .logic-blocks small, .logic-workflows small { display: block; opacity: 0.65; font-size: 10px; margin-top: 2px; }
 .logic-workflows ol { margin: 5px 0 0; padding-inline-start: 16px; font-size: 10px; opacity: 0.78; }
 .logic-trace { font-size: 11px; line-height: 1.7; margin: 0; opacity: 0.82; }
+
+/* پنل داده (مرحله ۱۷) */
+.data-panel { display: flex; flex-direction: column; gap: 14px; padding: 0 14px 18px; width: 100%; }
+.data-tables { display: flex; flex-wrap: wrap; gap: 6px; }
+.data-table-btn { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.25)); background: transparent; color: inherit; font-family: inherit; text-align: right; cursor: pointer; }
+.data-table-btn.active { border-color: var(--ui-primary); background: var(--ui-surface-2, rgba(127,127,127,0.08)); }
+.data-table-btn strong { font-size: 11px; }
+.data-table-btn small { font-size: 10px; opacity: 0.65; }
+.data-search { width: 100%; margin-bottom: 8px; box-sizing: border-box; }
+.data-table-wrap { overflow: auto; max-height: 180px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.2)); border-radius: 10px; }
+.data-grid { width: 100%; border-collapse: collapse; font-size: 10px; }
+.data-grid th, .data-grid td { padding: 5px 6px; border-bottom: 1px solid var(--ui-outline, rgba(127,127,127,0.15)); text-align: right; white-space: nowrap; }
+.data-grid th { position: sticky; top: 0; background: var(--ui-surface, #fff); font-weight: 600; }
+.data-pager { display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-top: 6px; opacity: 0.8; }
+.data-columns { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 11px; }
+.data-columns li { padding: 6px 8px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.2)); border-radius: 8px; }
+.data-columns small { display: block; opacity: 0.65; font-size: 10px; }

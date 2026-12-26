@@ -668,6 +668,47 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       node.events[cmd.event] = cmd.workflowId;
       return;
     }
+    case 'tableSet': {
+      const t = cmd.table;
+      if (!t.id.trim() || !t.name.trim()) throw err('table.invalid', 'جدول به شناسه و نام نیاز دارد');
+      if (!t.columns.some((c) => c.name === 'id')) throw err('table.idColumn', 'هر جدول به ستون id نیاز دارد');
+      const idx = ir.data.tables.findIndex((x) => x.id === t.id);
+      if (idx >= 0) ir.data.tables[idx] = JSON.parse(JSON.stringify(t));
+      else ir.data.tables.push(JSON.parse(JSON.stringify(t)));
+      return;
+    }
+    case 'tableRemove': {
+      if (!ir.data.tables.some((t) => t.id === cmd.id)) throw err('table.notFound', 'جدول پیدا نشد');
+      ir.data.tables = ir.data.tables.filter((t) => t.id !== cmd.id);
+      return;
+    }
+    case 'tableRowSet': {
+      const table = ir.data.tables.find((t) => t.id === cmd.tableId);
+      if (!table) throw err('table.notFound', 'جدول پیدا نشد');
+      if (typeof cmd.row.id !== 'string' || !cmd.row.id) throw err('row.id', 'ردیف به شناسه نیاز دارد');
+      const idx = table.rows.findIndex((r) => r.id === cmd.row.id);
+      if (idx >= 0) table.rows[idx] = { ...cmd.row };
+      else table.rows.push({ ...cmd.row });
+      return;
+    }
+    case 'tableRowRemove': {
+      const table = ir.data.tables.find((t) => t.id === cmd.tableId);
+      if (!table) throw err('table.notFound', 'جدول پیدا نشد');
+      const before = table.rows.length;
+      table.rows = table.rows.filter((r) => r.id !== cmd.rowId);
+      if (table.rows.length === before) throw err('row.notFound', 'ردیف پیدا نشد');
+      return;
+    }
+    case 'tableMigrationSet': {
+      const table = ir.data.tables.find((t) => t.id === cmd.tableId);
+      if (!table) throw err('table.notFound', 'جدول پیدا نشد');
+      if (!Number.isInteger(cmd.version) || cmd.version <= table.migration.version) {
+        throw err('migration.version', 'نسخه‌ی مهاجرت باید از نسخه‌ی فعلی بزرگ‌تر باشد');
+      }
+      if (!cmd.steps.length || cmd.steps.some((s) => !s.trim())) throw err('migration.steps', 'مهاجرت به مرحله‌ی غیرخالی نیاز دارد');
+      table.migration = { version: cmd.version, steps: [...table.migration.steps, ...cmd.steps] };
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);
