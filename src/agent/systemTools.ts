@@ -1,6 +1,7 @@
 // کتگوری‌های ایجنت: داده، منطق، نیتیو و پرداخت (مرحله ۲۷)
 import type { ApiConnector, Command, DataTable, Json, ProjectIr, Workflow } from '../ir/types';
 import { makeCapability } from '../native/capabilities';
+import { TEMPLATE_GALLERY } from '../templates/catalog';
 
 export interface SensitiveRequest {
   kind: 'permission' | 'payment' | 'destructive' | 'secret';
@@ -314,6 +315,91 @@ export const EXAMPLE_PATTERNS: ExamplePattern[] = [
       return [{ type: 'tableSet', table }];
     },
   },
+  {
+    id: 'example-api-connector',
+    title: 'کانکتور REST امن',
+    keywords: ['api', 'کانکتور', 'شبکه', 'rest'],
+    description: 'کانکتور https با کش و صف آفلاین؛ آدرس را بعداً از پنل داده عوض کن.',
+    build: () => [
+      {
+        type: 'apiConnectorSet',
+        connector: {
+          id: 'api_example',
+          name: 'سرویس نمونه',
+          baseUrl: 'https://api.example.ir',
+          method: 'GET',
+          path: '/items',
+          headers: {},
+          responsePath: 'data.items',
+          tableId: null,
+          cacheTtlSecs: 60,
+          offlineQueue: true,
+          conflictPolicy: 'latest',
+          vaultKey: null,
+        },
+      },
+    ],
+  },
+  {
+    id: 'example-login-guest',
+    title: 'ورود موبایل، ایمیل و مهمان',
+    keywords: ['ورود', 'حساب', 'احراز', 'login', 'auth'],
+    description: 'احراز هویت با سه روش و نشست کوتاه؛ داده‌ی هر کاربر جدا می‌ماند.',
+    build: () => [
+      {
+        type: 'authSet',
+        auth: { enabled: true, methods: ['phone', 'email', 'guest'], sessionTtlMins: 60, requireVerified: true, userIdColumn: 'id' },
+      },
+    ],
+  },
+  {
+    id: 'example-chart-page',
+    title: 'نمودار فروش هفتگی',
+    keywords: ['نمودار', 'چارت', 'گزارش', 'chart'],
+    description: 'نمودار ستونی تعاملی با عنوان فارسی روی صفحه‌ی خانه.',
+    build: (ir) => {
+      const home = ir.pages.find((p) => p.id === 'page_home') ?? ir.pages[0];
+      if (!home) return [];
+      const key = uniqueSuffix(ir, 'example_chart_title');
+      const nodeId = uniqueSuffix(ir, 'example_chart');
+      const parent = findContainer(home.root) ?? home.root;
+      return [
+        { type: 'textSet', key, value: 'فروش هفت روز گذشته', locale: null },
+        {
+          type: 'componentAdd',
+          pageId: home.id,
+          parentId: parent.id,
+          index: 0,
+          node: { id: nodeId, type: 'Chart', name: 'نمودار فروش', props: { titleKey: key, chartType: 'bar', values: [4, 8, 6, 10, 7] }, children: [], events: {} },
+        },
+      ];
+    },
+  },
+  {
+    id: 'example-reminder-workflow',
+    title: 'یادآوری شروع برنامه',
+    keywords: ['یادآوری', 'اعلان', 'ورک‌فلو', 'شروع'],
+    description: 'ورک‌فلوی شروع برنامه با پیام فارسی و قابلیت اعلان کمینه.',
+    build: (ir) => {
+      const id = uniqueSuffix(ir, 'wf_example_reminder');
+      const key = uniqueSuffix(ir, 'example_reminder_text');
+      return [
+        { type: 'textSet', key, value: 'یادت باشه امروز سفارشت رو ثبت کنی.', locale: null },
+        { type: 'nativeCapabilitySet', capability: makeCapability('notifications') },
+        {
+          type: 'workflowSet',
+          workflow: { id, title: 'یادآوری شروع', trigger: 'appStart', sourceId: null, steps: [{ op: 'toast', params: { messageKey: key } }] },
+        },
+      ];
+    },
+  },
+  ...TEMPLATE_GALLERY.map((tpl): ExamplePattern => ({
+    id: `example-template-${tpl.id}`,
+    title: `قالب کامل ${tpl.name}`,
+    keywords: ['قالب', tpl.id, tpl.name, ...tpl.keywords],
+    description: `${tpl.summary} با داده‌ی نمونه‌ی فارسی؛ نمونه‌ی کامل روی IR اعمال می‌شود و با Undo برمی‌گردد.`,
+    build: () => [{ type: 'projectReplace', ir: tpl.build() }],
+  })),
 ];
 
 function findContainer(node: ProjectIr['pages'][number]['root']): ProjectIr['pages'][number]['root'] | null {

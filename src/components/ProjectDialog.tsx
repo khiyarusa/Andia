@@ -4,9 +4,9 @@ import {
   ProjectStore,
   diffProjects,
   exportBundleText,
-  importBundleText,
   type ProjectMeta,
 } from '../project/store';
+import { importProjectText } from '../migration/migrate';
 import { Icon } from './Icon';
 
 export function ProjectDialog({
@@ -82,15 +82,15 @@ export function ProjectDialog({
 
   const doImport = (text: string) => {
     try {
-      const res = importBundleText(text);
+      const res = importProjectText(text, { store, currentIr: ir });
       setReport(
-        `${res.report.name}: ${res.report.pages} صفحه، ${res.report.components} جزء، ${res.report.tables} جدول، ${res.report.locales} زبان`,
+        `${res.summary}${res.report.steps.length ? ` · مهاجرت از نسخه‌ی ${res.report.fromVersion} به ${res.report.toVersion}` : ''}${res.checkpointId ? ' · چک‌پوینت قبل از واردکردن گرفته شد' : ''}`,
       );
       onReplace(res.ir);
-      onToast('پروژه وارد شد.');
+      onToast(res.kind === 'template' ? 'قالب وارد و اعمال شد.' : 'پروژه وارد شد.');
     } catch (e) {
       setReport(e instanceof Error ? e.message : 'وارد کردن انجام نشد.');
-      onToast('بسته سالم نبود.');
+      onToast('فایل سالم نبود؛ چیزی تغییر نکرد.');
     }
   };
 

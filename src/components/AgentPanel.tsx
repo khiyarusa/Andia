@@ -5,6 +5,7 @@ import { inspectPreview, type UiTreeReport } from '../agent/eye';
 import { planCategoryIntent } from '../agent/categories';
 import { applyExample, exportSessionLog, planDataTool, searchExamples } from '../agent/systemTools';
 import { buildSessionAudit, type AuditRecord } from '../agent/safety';
+import { diagnoseProject } from '../diagnostics/report';
 import { CommandBus } from '../ir/bus';
 import { fa } from '../i18n/fa';
 import { formatToman } from '../lib/format';
@@ -175,6 +176,9 @@ export function AgentPanel({
     const local: AgentPlan = planIntent(text, ir);
     if (local.transactions.length > 0) {
       return { reply: local.reply, transactions: local.transactions };
+    }
+    if (/عیب‌یابی|تشخیص|گزارش خطا/i.test(text)) {
+      return { reply: diagnoseProject(ir).humanPreview, transactions: [] };
     }
     if (/مثال|الگو/i.test(text)) {
       const query = text.replace(/مثال|الگو|را|روی|پروژه|بیاور|بگذار|اعمال|کن/g, ' ').trim();

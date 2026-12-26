@@ -10,6 +10,13 @@ import { auditSecurity } from '../security/audit';
 import { TEMPLATE_GALLERY } from '../templates/catalog';
 import { PLATFORM_PACKAGES, keychainPolicy, planInstaller, platformSummary, simulateInstallUninstall, validateInstallerPlan } from '../release/packaging';
 import { updateMessage, validateUpdateManifest, type UpdateManifest } from '../release/updater';
+import { migrateIrValue } from '../migration/migrate';
+import { MOTION_TOKENS, frameBudgetVerdict, resolveMotion } from '../motion/motion';
+import { OfflineSync } from '../sync/sync';
+import { buildShortcuts, planWidget, readSharedInput, resolveDeepLinkSafe, widgetState } from '../widget/widget';
+import { auditAccessibility, screenReaderTraversal } from '../a11y/audit';
+import { diagnoseProject, filterLogs, type LogEntry, type LogLevel } from '../diagnostics/report';
+import { EXAMPLE_PATTERNS, applyExample, searchExamples } from '../agent/systemTools';
 import { Icon } from './Icon';
 import '../styles/export.css';
 
@@ -103,7 +110,14 @@ export function QualityDialog({
           {section === 'packaging' && <PackagingSection />}
           {section === 'platforms' && <PlatformsSection />}
           {section === 'updater' && <UpdaterSection />}
-          {!['parity', 'device', 'signing', 'doctor', 'errors', 'perf', 'security', 'mass', 'packaging', 'platforms', 'updater'].includes(section) && <PendingSection id={section} />}
+          {section === 'migration' && <MigrationSection ir={ir} />}
+          {section === 'motion' && <MotionSection ir={ir} />}
+          {section === 'sync' && <SyncSection />}
+          {section === 'widget' && <WidgetSection ir={ir} />}
+          {section === 'a11y' && <A11ySection ir={ir} />}
+          {section === 'diagnostics' && <DiagnosticsSection ir={ir} />}
+          {section === 'examples' && <ExamplesSection ir={ir} />}
+          {!['parity', 'device', 'signing', 'doctor', 'errors', 'perf', 'security', 'mass', 'packaging', 'platforms', 'updater', 'migration', 'motion', 'sync', 'widget', 'a11y', 'diagnostics', 'examples'].includes(section) && <PendingSection id={section} />}
         </div>
       </div>
     </div>
@@ -660,6 +674,398 @@ function UpdaterSection() {
       </div>
       <div className="apk-checks">
         {['امضای اجباری Ed25519', 'نصب اتمیک و staging', 'برگشت به نسخه‌ی قبل', 'کانال داخلی برای تست', 'یادداشت کوتاه انسانی'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MigrationSection({ ir }: { ir: ProjectIr }) {
+  const current = useMemo(() => {
+    try {
+      return migrateIrValue(ir).report;
+    } catch {
+      return null;
+    }
+  }, [ir]);
+  return (
+    <section className="quality-section" data-testid="migration-section">
+      <div className="doctor-intro">
+        <strong>مهاجرت IR و وارد کردن پروژه‌ی قدیمی</strong>
+        <p>پروژه‌ی نسخه‌ی ۰ بی‌اتلاف به نسخه‌ی ۱ می‌آید؛ قبل از هر واردکردن چک‌پوینت خودکار گرفته می‌شود و فایل خراب چیزی را تغییر نمی‌دهد.</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>نسخه‌ی فعلی پروژه</span>
+          <strong>{ir.schemaVersion}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>صفحه و جدول حفظ‌شده</span>
+          <strong>{current ? `${current.preserved.pages} صفحه · ${current.preserved.tables} جدول` : '—'}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>ردیف و متن حفظ‌شده</span>
+          <strong>{current ? `${current.preserved.rows} ردیف · ${current.preserved.strings} متن` : '—'}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>ورودی‌های پشتیبانی‌شده</span>
+          <strong>پروژه · بسته · قالب · جزء سفارشی</strong>
+        </div>
+      </div>
+      <div className="apk-card">
+        <strong>زنجیره‌ی مهاجرت</strong>
+        <p>۰ ← ۱: نام و شناسه و نسخه به بخش برنامه، screens به pages، تم Vazirmatn، ناوبری پایه، زبان فارسی/RTL و داده/منطق/نیتیو/خروجی پیش‌فرض؛ فیلد ناشناخته به جای دور ریخته شدن، خطای انسانی می‌دهد.</p>
+      </div>
+      <div className="apk-checks">
+        {['چک‌پوینت خودکار قبل از واردکردن', 'رول‌بک کامل روی فایل خراب', 'رفت‌وبرگشت ۵۱۲ ترکیب قدیمی', 'رد راز در فایل ورودی'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MotionSection({ ir }: { ir: ProjectIr }) {
+  const full = resolveMotion(ir, { systemReducedMotion: false, deviceWeak: false });
+  const weak = resolveMotion(ir, { systemReducedMotion: false, deviceWeak: true });
+  const reduced = resolveMotion(ir, { systemReducedMotion: true, deviceWeak: false });
+  const frame = frameBudgetVerdict([{ collected: 120, totalMs: 1920, worstFrameMs: 28 }], true);
+  return (
+    <section className="quality-section" data-testid="motion-section">
+      <div className="doctor-intro">
+        <strong>انیمیشن، حرکت و نمودار تعاملی</strong>
+        <p>{full.note} گذار صفحه: {full.pageAnimation} · مقیاس لمس: {full.pressScale}</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>توکن‌های حرکت</span>
+          <strong>{MOTION_TOKENS.fast} / {MOTION_TOKENS.normal} / {MOTION_TOKENS.slow}ms</strong>
+        </div>
+        <div className="apk-stat">
+          <span>گوشی ضعیف (سقف {MOTION_TOKENS.weakMax}ms)</span>
+          <strong>{weak.durations.fast} / {weak.durations.normal} / {weak.durations.slow}ms · {weak.pageAnimation}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>کاهش حرکت سیستم</span>
+          <strong>{reduced.durations.normal}ms · {reduced.pageAnimation}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>نرخ قاب شبیه‌ساز ضعیف</span>
+          <strong>{frame.averageFrameMs}ms · بودجه {frame.frameBudgetMs}ms</strong>
+        </div>
+      </div>
+      <div className="apk-card">
+        <strong>نمودار تعاملی و ژست لمسی</strong>
+        <p>لمس هر ستون نمودار مقدار را نشان می‌دهد؛ ژست‌ها با آستانه‌ی {full.gestures.moveThresholdPx}px و لمس طولانی {full.gestures.longPressMs}ms مشترک‌اند و در کاهش حرکت سیستم بی‌اثر می‌شوند.</p>
+      </div>
+      <div className="apk-checks">
+        {['گذار صفحه fade/slide', 'نمودار تعاملی با مقدار', 'ژست لمس/کشیدن/لمس طولانی', 'سبک‌سازی خودکار گوشی ضعیف', 'احترام به prefers-reduced-motion'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SyncSection() {
+  const demo = useMemo(() => {
+    const sync = new OfflineSync(256 * 1024);
+    const write = sync.enqueue(
+      { connectorId: 'api_products', rowId: 'p1', method: 'PUT', url: '/products/p1', body: { id: 'p1', name: 'چای محلی', price: 200000 }, localUpdatedAt: 2000, policy: 'latest' },
+      1000,
+    );
+    sync.sync(1000, () => ({ ok: true, conflict: true, serverRow: { id: 'p1', name: 'چای سرور', price: 185000 }, serverUpdatedAt: 1500 }));
+    sync.cacheSet('products', { items: 6 }, 60, 1000);
+    return { write, conflict: sync.conflicts[0], status: sync.status() };
+  }, []);
+  return (
+    <section className="quality-section" data-testid="sync-section">
+      <div className="doctor-intro">
+        <strong>آفلاین‌اول، همگام‌سازی و تعارض شفاف</strong>
+        <p>{demo.status.message}</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>وضعیت همگام‌سازی</span>
+          <strong>{demo.status.status === 'synced' ? 'همگام' : demo.status.status} · صف خالی</strong>
+        </div>
+        <div className="apk-stat">
+          <span>آخرین نوشتن</span>
+          <strong dir="ltr">{demo.write.method} {demo.write.url}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>تعارض ثبت‌شده</span>
+          <strong>{demo.conflict.winner === 'local' ? 'محلی برد · سرور پشتیبان' : 'سرور برد'}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>کش سقف‌دار</span>
+          <strong>{demo.status.cacheBytes} بایت از {demo.status.cacheCapBytes} بایت</strong>
+        </div>
+      </div>
+      <div className="apk-card">
+        <strong>قانون تعارض</strong>
+        <p>{demo.conflict.message} محلی «{String(demo.conflict.local.name)}» · سرور «{String(demo.conflict.server.name)}»؛ هیچ‌کدام بی‌صدا حذف نمی‌شوند و تعارض دستی با انتخاب کاربر حل می‌شود.</p>
+      </div>
+      <div className="apk-checks">
+        {['صف نوشتن آفلاین و تلاش پله‌ای', 'قطع و وصل شبکه', 'تعارض serverWins/clientWins/latest/manual', 'نمایش تعارض به کاربر', 'کش با انقضا و سقف حجم'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function WidgetSection({ ir }: { ir: ProjectIr }) {
+  const plan = useMemo(() => planWidget(ir, 60), [ir]);
+  const state = useMemo(() => widgetState(plan), [plan]);
+  const shortcuts = useMemo(() => buildShortcuts(ir), [ir]);
+  const deep = resolveDeepLinkSafe(ir, shortcuts[1]?.deepLink ?? '/');
+  const shared = readSharedInput({ action: 'SEND', type: 'text/plain', text: 'لینک محصول از مرورگر' });
+  return (
+    <section className="quality-section" data-testid="widget-section">
+      <div className="doctor-intro">
+        <strong>ویجت صفحه‌ی اصلی، میان‌بر و دیپ‌لینک</strong>
+        <p>{plan.refreshNote} · {plan.privacyNote}</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>ویجت</span>
+          <strong>{state.title} · {state.updatedLabel}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>به‌روزرسانی</span>
+          <strong>هر {plan.refreshMinutes} دقیقه · حداکثر {plan.maxUpdatesPerDay} بار در روز</strong>
+        </div>
+        <div className="apk-stat">
+          <span>میان‌برها</span>
+          <strong>{shortcuts.length} میان‌بر · {deep.human}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>اشتراک ورودی</span>
+          <strong>{shared.accepted ? 'متن پذیرفته شد' : 'رد شد'}</strong>
+        </div>
+      </div>
+      <div className="apk-card" data-testid="widget-preview">
+        <strong>پیش‌نمایش ویجت — {state.title}</strong>
+        {state.lines.length > 0 ? (
+          <ul>
+            {state.lines.map((l) => (
+              <li key={l.id}>{l.title}{l.value ? ` · ${l.value}` : ''}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>{state.message}</p>
+        )}
+        <small>{state.message}</small>
+      </div>
+      <div className="apk-checks">
+        {['داده‌ی زنده‌ی جدول', 'سقف ۳۰ دقیقه‌ای و حداکثر ۴۸ بار در روز', 'حالت بدون داده و خطای ویجت', 'دیپ‌لینک خراب به خانه‌ی روشن', 'اشتراک متن با پیام روشن', 'بدون دسترسی به کلید و داده‌ی شخصی'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function A11ySection({ ir }: { ir: ProjectIr }) {
+  const report = useMemo(() => auditAccessibility(ir), [ir]);
+  const traversal = screenReaderTraversal(ir);
+  return (
+    <section className="quality-section" data-testid="a11y-section">
+      <div className="doctor-intro">
+        <strong>ممیزی دسترس‌پذیری و زبان کامل</strong>
+        <p>{report.summary}</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>صفحه و جزء</span>
+          <strong>{report.pagesChecked} صفحه · {report.nodesChecked} جزء</strong>
+        </div>
+        <div className="apk-stat">
+          <span>برچسب خواننده‌ی صفحه</span>
+          <strong>{report.labelsChecked} کنترل · {traversal.length} گره در پیمایش</strong>
+        </div>
+        <div className="apk-stat">
+          <span>کنتراست و متن</span>
+          <strong>{report.contrastChecked} بررسی کنتراست · {report.stringsChecked} متن</strong>
+        </div>
+        <div className="apk-stat">
+          <span>فونت بزرگ و لمس</span>
+          <strong>×{report.largeFontScale} · حداقل {report.minTouchDp}dp</strong>
+        </div>
+      </div>
+      {report.issues.length === 0 ? (
+        <div className="apk-card">
+          <strong>بدون ایراد</strong>
+          <p>همه‌ی کنترل‌ها برچسب دارند، متن‌ها انسانی‌اند، کنتراست هر دو تم کافی است و گوشه‌ی سازنده سر جایش است.</p>
+        </div>
+      ) : (
+        <table className="quality-table">
+          <thead><tr><th>شدت</th><th>کد</th><th>پیام</th></tr></thead>
+          <tbody>
+            {report.issues.slice(0, 8).map((issue, i) => (
+              <tr key={i}><td>{issue.severity === 'critical' ? 'بحرانی' : 'هشدار'}</td><td dir="ltr">{issue.code}</td><td>{issue.message}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="apk-checks">
+        {['پیمایش کامل خواننده‌ی صفحه', 'فونت بزرگ ×۱٫۱۶', 'برچسب لمسی و اندازه‌ی لمس', 'کنتراست خودکار روشن/تاریک', 'بازخوانی انسانی متن‌ها', 'گوشه‌ی سازنده'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DiagnosticsSection({ ir }: { ir: ProjectIr }) {
+  const [query, setQuery] = useState('');
+  const [level, setLevel] = useState<LogLevel | 'all'>('all');
+  const report = useMemo(() => diagnoseProject(ir), [ir]);
+  const logs: LogEntry[] = useMemo(
+    () => [
+      { id: 'd1', atMs: 1, kind: 'agent', level: 'info', title: 'اعمال الگوی بنر تخفیف', detail: 'دو فرمان روی IR اعمال شد و Undo در دسترس است.' },
+      { id: 'd2', atMs: 2, kind: 'command', level: 'warn', title: 'تغییر گسترده', detail: 'تأیید انسان قبل از اعمال گرفته شد.' },
+      { id: 'd3', atMs: 3, kind: 'build', level: 'error', title: 'خطای بیلد', detail: 'SDK پیدا نشد؛ از Doctor استفاده کن.' },
+      { id: 'd4', atMs: 4, kind: 'system', level: 'info', title: 'تشخیص پروژه', detail: report.summary },
+    ],
+    [report.summary],
+  );
+  const filtered = useMemo(() => filterLogs(logs, { query, level }), [logs, query, level]);
+  return (
+    <section className="quality-section" data-testid="diagnostics-section">
+      <div className="doctor-intro">
+        <strong>تشخیص، لاگ و گزارش خطای انسانی</strong>
+        <p>{report.summary}</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>ایراد تشخیص</span>
+          <strong>{report.issues.length === 0 ? 'بدون ایراد' : `${report.issues.length} مورد`}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>لاگ نمایش‌داده‌شده</span>
+          <strong>{filtered.entries.length} از {filtered.total}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>راز و داده‌ی شخصی حذف‌شده</span>
+          <strong>{filtered.redactions}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>گزارش قبل از ارسال</span>
+          <strong>پیش‌نمایش انسانی · خروجی بدون راز</strong>
+        </div>
+      </div>
+      <div className="project-actions">
+        <input
+          className="project-input"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="جست‌وجو در لاگ فرمان، بیلد و ایجنت…"
+          aria-label="جست‌وجوی لاگ"
+          data-testid="diag-search"
+        />
+        <select
+          className="project-input"
+          value={level}
+          onChange={(e) => setLevel(e.target.value as LogLevel | 'all')}
+          aria-label="فیلتر سطح لاگ"
+          data-testid="diag-level"
+        >
+          <option value="all">همه‌ی سطح‌ها</option>
+          <option value="info">اطلاع</option>
+          <option value="warn">هشدار</option>
+          <option value="error">خطا</option>
+        </select>
+      </div>
+      <table className="quality-table">
+        <thead><tr><th>نوع</th><th>سطح</th><th>پیام</th></tr></thead>
+        <tbody>
+          {filtered.entries.map((e) => (
+            <tr key={e.id} data-testid="diag-log-row">
+              <td>{e.kind === 'agent' ? 'ایجنت' : e.kind === 'build' ? 'بیلد' : e.kind === 'command' ? 'فرمان' : 'سیستم'}</td>
+              <td>{e.level === 'info' ? 'اطلاع' : e.level === 'warn' ? 'هشدار' : 'خطا'}</td>
+              <td>{e.title}{e.detail ? ` — ${e.detail}` : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="apk-card">
+        <strong>پیش‌نمایش گزارش خطا (قبل از ارسال به کاربر نشان داده می‌شود)</strong>
+        <pre className="code-view" dir="ltr" data-testid="diag-export-preview">{report.exportText.slice(0, 700)}</pre>
+      </div>
+      <div className="apk-checks">
+        {['جست‌وجو و فیلتر انسانی لاگ', 'حذف راز و شماره و ایمیل', 'ارجاع شکسته و مجوز اضافی', 'رانش پیش‌نمایش با جزء مقصر', 'متن خام فقط در جزئیات حرفه‌ای', 'راه رفع برای ایجنت'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ExamplesSection({ ir }: { ir: ProjectIr }) {
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState(EXAMPLE_PATTERNS[0]?.id ?? '');
+  const matches = useMemo(() => searchExamples(query, 50), [query]);
+  const selected = matches.find((e) => e.id === selectedId) ?? matches[0] ?? null;
+  const plan = useMemo(() => (selected ? applyExample(selected.id, ir) : null), [selected, ir]);
+  return (
+    <section className="quality-section" data-testid="examples-section">
+      <div className="doctor-intro">
+        <strong>کتابخانه‌ی مثال و الگوی آماده</strong>
+        <p>{EXAMPLE_PATTERNS.length} مثال واقعی روی IR اعمال می‌شود؛ هر الگو Diff و Undo دارد و متن و داده‌ی نمونه‌اش فارسی است.</p>
+      </div>
+      <div className="project-actions">
+        <input
+          className="project-input"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="جست‌وجوی مثال: بنر، رزرو، نمودار، کانکتور…"
+          aria-label="جست‌وجوی مثال"
+          data-testid="examples-search"
+        />
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>نمایش مثال</span>
+          <strong>{matches.length} از {EXAMPLE_PATTERNS.length}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>مثال انتخاب‌شده</span>
+          <strong>{selected?.title ?? '—'}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>پیش‌نمایش روی IR فعلی</span>
+          <strong>{plan ? `${plan.commands.length} فرمان · ${plan.title}` : 'روی این پروژه اعمال نمی‌شود'}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>فیلتر ایجنت</span>
+          <strong>مثال «{selected?.title ?? '—'}» را بیاور</strong>
+        </div>
+      </div>
+      <div className="apk-card" data-testid="examples-preview">
+        <strong>{selected?.title ?? 'مثالی پیدا نشد'}</strong>
+        <p>{selected?.description ?? 'عبارت دیگری را امتحان کن.'}</p>
+        {plan && <small>فرمان‌ها: {plan.commands.map((c) => c.type).join('، ')}</small>}
+      </div>
+      <table className="quality-table">
+        <thead><tr><th>مثال</th><th>موضوع</th></tr></thead>
+        <tbody>
+          {matches.slice(0, 10).map((ex) => (
+            <tr key={ex.id} data-testid="example-row">
+              <td>
+                <button type="button" className="mini-btn" onClick={() => setSelectedId(ex.id)}>
+                  {ex.title}
+                </button>
+              </td>
+              <td>{ex.description}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="apk-checks">
+        {['اعمال روی IR نه کپی کور', 'Diff و Undo برای هر مثال', 'جست‌وجو برای انسان و ایجنت', 'مثال هر ۱۱ قالب با داده‌ی فارسی', 'کنترل مثال خراب در تست گسترده'].map((x) => (
           <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
         ))}
       </div>

@@ -1127,6 +1127,21 @@ export function diffIr(before: ProjectIr, after: ProjectIr): DiffEntry[] {
   if (JSON.stringify(before.navigation) !== JSON.stringify(after.navigation)) {
     push({ kind: 'changed', path: 'navigation', title: 'ناوبری برنامه' });
   }
+  if (JSON.stringify(before.api ?? null) !== JSON.stringify(after.api ?? null)) {
+    push({ kind: 'changed', path: 'api', title: 'کانکتورهای API' });
+  }
+  if (JSON.stringify(before.auth ?? null) !== JSON.stringify(after.auth ?? null)) {
+    push({ kind: 'changed', path: 'auth', title: 'احراز هویت' });
+  }
+  if (JSON.stringify(before.native) !== JSON.stringify(after.native)) {
+    push({ kind: 'changed', path: 'native', title: 'قابلیت‌های نیتیو' });
+  }
+  if (JSON.stringify(before.assets ?? []) !== JSON.stringify(after.assets ?? [])) {
+    push({ kind: 'changed', path: 'assets', title: 'دارایی‌ها' });
+  }
+  if (JSON.stringify(before.output) !== JSON.stringify(after.output)) {
+    push({ kind: 'changed', path: 'output', title: 'تنظیمات خروجی' });
+  }
   if (JSON.stringify(before.custom ?? null) !== JSON.stringify(after.custom ?? null)) {
     push({ kind: 'changed', path: 'custom', title: 'کد و جزء سفارشی Kotlin/Compose' });
   }

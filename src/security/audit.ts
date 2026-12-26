@@ -108,9 +108,22 @@ export function auditPermissions(ir: ProjectIr): PermissionFinding[] {
   for (const [nodeType, perm] of Object.entries(NODE_REQUIRED_PERMISSIONS)) {
     if (types.has(nodeType)) used.add(perm);
   }
+  const CAPABILITY_NODE: Record<string, string> = {
+    camera: 'CameraCapture',
+    gallery: 'GalleryPicker',
+    location: 'LocationMap',
+    notifications: 'NotificationPanel',
+    share: 'ShareButton',
+    file: 'FilePicker',
+    payment: 'PaymentPanel',
+  };
   for (const cap of ir.native.capabilities) {
-    if (cap.enabled) for (const p of cap.permissions) used.add(p);
+    if (!cap.enabled) continue;
+    const nodeType = CAPABILITY_NODE[cap.kind];
+    const active = !nodeType || types.has(nodeType);
+    if (active) for (const p of cap.permissions) used.add(p);
   }
+  // کد سفارشی و افزونه‌ی فعال خودشان مصرف‌کننده‌ی مجوز اعلام‌شده‌اند.
   for (const file of ir.custom?.files ?? []) for (const p of file.permissions) used.add(p);
   for (const plugin of ir.plugins ?? []) if (plugin.enabled) for (const p of plugin.permissions) used.add(p);
   const all = new Set([...declared, ...used]);

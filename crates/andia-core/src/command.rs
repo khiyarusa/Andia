@@ -3151,6 +3151,12 @@ pub fn diff_ir(before: &ProjectIr, after: &ProjectIr) -> Vec<DiffEntry> {
     if before.navigation != after.navigation {
         out.push(DiffEntry::new("changed", "navigation", "ناوبری برنامه"));
     }
+    if before.api != after.api {
+        out.push(DiffEntry::new("changed", "api", "کانکتورهای API"));
+    }
+    if before.auth != after.auth {
+        out.push(DiffEntry::new("changed", "auth", "احراز هویت"));
+    }
     if before.native != after.native {
         out.push(DiffEntry::new("changed", "native", "قابلیت‌های نیتیو"));
     }

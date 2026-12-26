@@ -1075,9 +1075,22 @@
 .pvc-chart-title { font-size: var(--pv-fs-sm, 13px); color: var(--pv-ink); }
 .pvc-chart svg { width: 100%; height: 120px; }
 .pvc-chart-bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding-top: 8px; }
-.pvc-chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 0; }
-.pvc-chart-col i { display: block; width: 100%; max-width: 26px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, var(--pv-accent), var(--pv-primary)); }
+.pvc-chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 0; border: 0; background: transparent; padding: 0; font-family: inherit; cursor: pointer; }
+.pvc-chart-col i { display: block; width: 100%; max-width: 26px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, var(--pv-accent), var(--pv-primary)); transition: transform var(--pv-motion-fast, 140ms) ease, filter var(--pv-motion-fast, 140ms) ease; }
+.pvc-chart-col.active i { filter: brightness(1.12); transform: scaleY(1.06); transform-origin: bottom; }
 .pvc-chart-col span { font-size: 10px; color: var(--pv-soft); }
+.pvc-chart-readout { font-size: 11px; font-weight: 700; color: var(--pv-primary); }
+
+.pv-page[data-motion='weak'] .pv-page-body,
+.pv-page[data-motion='weak'] .pv-page > .pvc-node > .pvc-topbar,
+.pv-page[data-motion='weak'] .pv-page > .pvc-node > .pvc-scroll,
+.pv-page[data-motion='weak'] .pv-page > .pvc-node > .pvc-bottom-nav { animation-duration: var(--pv-motion-normal, 150ms) !important; }
+.pv-page[data-motion='weak'] .pvc-card,
+.pv-page[data-motion='weak'] .pvc-btn,
+.pv-page[data-motion='weak'] .pvc-nav-tab { transition-duration: var(--pv-motion-fast, 80ms) !important; }
+.pv-page[data-motion='reduced'] *,
+.pv-page[data-motion='reduced'] *::before,
+.pv-page[data-motion='reduced'] *::after { animation: none !important; transition: none !important; }
 .pvc-calendar { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--pv-radius-lg, 16px); background: var(--pv-surface); border: 1px solid var(--pv-line); }
 .pvc-calendar-title { font-size: var(--pv-fs-sm, 13px); color: var(--pv-ink); }
 .pvc-calendar-head { font-weight: 700; color: var(--pv-ink); font-size: var(--pv-fs-md, 15px); }

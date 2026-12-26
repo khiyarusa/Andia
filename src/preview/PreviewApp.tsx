@@ -25,6 +25,7 @@ import { buildOfflineMap, formatDistance, haversineMeters, readSensors } from '.
 import { calculateTotals, formatToman, cartLinesFromJson } from '../payment/checkout';
 import './preview-ir.css';
 import { visibleRows } from '../perf/budget';
+import { resolveMotion } from '../motion/motion';
 
 export type PreviewScenario = 'normal' | 'empty' | 'loading' | 'error';
 
@@ -205,6 +206,7 @@ function surfaceClasses(node: Node, row?: Record<string, Json>): string {
 
 function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record<string, Json> }) {
   const [formStep, setFormStep] = useState(0);
+  const [chartActive, setChartActive] = useState<number | null>(null);
   const [mediaPlaying, setMediaPlaying] = useState(false);
   useEffect(() => {
     if (node.type !== 'Form' || ctx.mode !== 'play' || node.props.multiStep !== true) return;
@@ -1300,12 +1302,29 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
           ) : (
             <div className="pvc-chart-bars" role="img" aria-label={title || 'نمودار'}>
               {values.map((v, i) => (
-                <div key={i} className="pvc-chart-col" title={formatBound(v, 'number')}>
+                <button
+                  key={i}
+                  type="button"
+                  className={`pvc-chart-col${chartActive === i ? ' active' : ''}`}
+                  data-active={chartActive === i ? 'true' : 'false'}
+                  title={formatBound(v, 'number')}
+                  aria-label={`نقطه‌ی ${toPersianDigitsLocal(i + 1)}: ${toPersianDigitsLocal(v)}`}
+                  disabled={editable}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setChartActive(chartActive === i ? null : i);
+                  }}
+                >
                   <i style={{ height: `${Math.max(6, (v / max) * 100)}%` }} />
                   <span>{toPersianDigitsLocal(v)}</span>
-                </div>
+                </button>
               ))}
             </div>
+          )}
+          {chartType === 'bar' && chartActive !== null && values[chartActive] !== undefined && (
+            <span className="pvc-chart-readout" data-testid="chart-readout">
+              مقدار انتخاب‌شده: {formatBound(values[chartActive], 'number')}
+            </span>
           )}
         </div>
       );
@@ -1558,7 +1577,11 @@ export function PreviewApp({
 
   const page = ir.pages.find((p) => p.id === session.pageId) ?? ir.pages[0];
   if (!page) return null;
-  const transition = ir.navigation.transition ?? 'none';
+  const systemReducedMotion =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false;
+  const motion = resolveMotion(ir, { systemReducedMotion });
   const goHome = () => {
     setSession((s) => ({ ...s, pageId: ir.app.startPageId, history: [], errors: {}, routeMiss: false }));
   };
@@ -1661,6 +1684,9 @@ export function PreviewApp({
   const style = {
     ...irPreviewStyle(ir, previewTheme),
     '--pv-font-scale': largeFont ? '1.16' : '1',
+    '--pv-motion-fast': `${motion.durations.fast}ms`,
+    '--pv-motion-normal': `${motion.durations.normal}ms`,
+    '--pv-motion-slow': `${motion.durations.slow}ms`,
   } as CSSProperties;
 
   return (
@@ -1670,7 +1696,8 @@ export function PreviewApp({
       data-testid="preview-ir"
       data-page={page.id}
       data-mode={mode}
-      data-transition={transition}
+      data-transition={motion.pageAnimation}
+      data-motion={motion.reduced ? 'reduced' : motion.weakDevice ? 'weak' : 'full'}
       dir={ir.i18n.locales.find((l) => l.code === ir.i18n.defaultLocale)?.dir ?? 'rtl'}
       onClick={() => {
         if (mode === 'edit') onSelectNode(page.id, null);
@@ -1690,7 +1717,7 @@ export function PreviewApp({
           </button>
         </div>
       )}
-      <div className={`pv-page-body pv-trans-${transition}`} key={`${page.id}-${session.history.length}`}>
+      <div className={`pv-page-body pv-trans-${motion.pageAnimation}`} key={`${page.id}-${session.history.length}`}>
         <NodeView node={page.root} ctx={ctx} />
       </div>
       {mode === 'edit' && isEmptyPage && (
