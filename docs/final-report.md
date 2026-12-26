@@ -36,8 +36,8 @@ Andia یک ابزار دسکتاپ ساخت اپ اندروید است: IR نس�
 | فایل | اندازه | SHA-256 |
 |---|---|---|
 | `public/andia-shop-debug.apk` (APK دیباگ تست‌شده) | ۱۴٬۱۲۷٬۴۵۵ بایت | `2538f68b086555d28d99fb31f683bd4a04a1a19600c9c5ab1a3e481f3ca1b2e3` |
-| `public/andia-shop-release.aab` (AAB امضاشده‌ی CI) | ۹٬۶۳۵٬۵۶۶ بایت | `690e5d1e813dd46444e13228bab6c805d607c3fe6ff17911475a806805d8f648` |
-| `public/andia-shop-source.zip` (کد منبع Kotlin/Compose صادرشده) | ۲۷٬۸۱۷ بایت | `989d598a826dcf43412fecbabfc92a4cb60986f369cbb01108a74571c6042f43` |
+| `public/andia-shop-release.aab` (AAB امضاشده‌ی CI) | ۹٬۶۳۶٬۰۵۴ بایت | `07ea5b9caf8dfa3074291645cbb21574e3d77fd77c78c1bf916e5193bd634b1c` |
+| `public/andia-shop-source.zip` (کد منبع Kotlin/Compose صادرشده) | ۲۷٬۸۷۲ بایت | `5579c1c92fd3d84823e89350b7e2f0850c37f3ccf6ab2cb5bdef1eb49272728f` |
 
 - راهنمای کاربر: `docs/guide-fa.md` و پنل «راهنما» داخل بخش کیفیت.
 - گزارش بتا و فهرست باگ‌ها: `docs/beta-report.md`.
