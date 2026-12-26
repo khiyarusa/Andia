@@ -89,10 +89,12 @@ fn explain_gradle_error(raw: String) -> build::BuildFailure {
     build::map_gradle_error(&raw)
 }
 
-
 /// ذخیره‌ی اتمیک پروژه در پوشه‌ی پروژه.
 #[tauri::command]
-fn save_project_dir(ir_json: String, dir: String) -> Result<andia_core::project::ProjectMeta, String> {
+fn save_project_dir(
+    ir_json: String,
+    dir: String,
+) -> Result<andia_core::project::ProjectMeta, String> {
     let ir = andia_core::parse_and_validate(&ir_json).map_err(|e| e.to_string())?;
     andia_core::project::save_project(std::path::Path::new(&dir), &ir).map_err(|e| e.to_string())
 }
@@ -100,7 +102,8 @@ fn save_project_dir(ir_json: String, dir: String) -> Result<andia_core::project:
 /// باز کردن پروژه از پوشه.
 #[tauri::command]
 fn open_project_dir(dir: String) -> Result<String, String> {
-    let ir = andia_core::project::open_project(std::path::Path::new(&dir)).map_err(|e| e.to_string())?;
+    let ir =
+        andia_core::project::open_project(std::path::Path::new(&dir)).map_err(|e| e.to_string())?;
     serde_json::to_string(&ir).map_err(|e| e.to_string())
 }
 
@@ -113,7 +116,8 @@ fn list_recent_projects(root: String) -> Vec<andia_core::project::RecentEntry> {
 /// بازیابی بعد از کرش.
 #[tauri::command]
 fn recover_project_dir(dir: String) -> Result<Option<String>, String> {
-    let ir = andia_core::project::recover_project(std::path::Path::new(&dir)).map_err(|e| e.to_string())?;
+    let ir = andia_core::project::recover_project(std::path::Path::new(&dir))
+        .map_err(|e| e.to_string())?;
     match ir {
         Some(ir) => Ok(Some(serde_json::to_string(&ir).map_err(|e| e.to_string())?)),
         None => Ok(None),
@@ -122,9 +126,16 @@ fn recover_project_dir(dir: String) -> Result<Option<String>, String> {
 
 /// ذخیره‌ی چک‌پوینت.
 #[tauri::command]
-fn save_project_checkpoint(dir: String, id: String, name: String, auto: bool, ir_json: String) -> Result<andia_core::project::ProjectCheckpoint, String> {
+fn save_project_checkpoint(
+    dir: String,
+    id: String,
+    name: String,
+    auto: bool,
+    ir_json: String,
+) -> Result<andia_core::project::ProjectCheckpoint, String> {
     let ir = andia_core::parse_and_validate(&ir_json).map_err(|e| e.to_string())?;
-    andia_core::project::save_checkpoint(std::path::Path::new(&dir), &id, &name, auto, &ir).map_err(|e| e.to_string())
+    andia_core::project::save_checkpoint(std::path::Path::new(&dir), &id, &name, auto, &ir)
+        .map_err(|e| e.to_string())
 }
 
 /// صادر کردن پروژه به بسته‌ی بدون راز.
@@ -137,7 +148,8 @@ fn export_project_bundle(ir_json: String) -> Result<String, String> {
 /// وارد کردن بسته‌ی پروژه با گزارش انسانی.
 #[tauri::command]
 fn import_project_bundle(text: String) -> Result<Value, String> {
-    let (ir, report) = andia_core::project::import_project_text(&text).map_err(|e| e.to_string())?;
+    let (ir, report) =
+        andia_core::project::import_project_text(&text).map_err(|e| e.to_string())?;
     Ok(json!({"ir": ir, "report": report}))
 }
 

@@ -1,6 +1,8 @@
 import type { Command, Json, Node, Page, ProjectIr } from '../ir/types';
 
-export type PaletteKind = 'Text' | 'Button' | 'Card' | 'Banner' | 'Image' | 'Spacer' | 'Divider';
+export type PaletteKind =
+  | 'Text' | 'Button' | 'Card' | 'Banner' | 'Image' | 'Spacer' | 'Divider'
+  | 'Section' | 'Stack' | 'Skeleton' | 'EmptyState' | 'ErrorState';
 
 export interface PaletteItem {
   kind: PaletteKind;
@@ -38,9 +40,14 @@ export const KIND_LABELS: Record<string, string> = {
   Form: 'فرم',
   Banner: 'اعلان',
   Cart: 'سبد خرید',
+  Section: 'بخش',
+  Stack: 'روی‌هم',
+  Skeleton: 'جای‌نگهدار',
+  EmptyState: 'حالت خالی',
+  ErrorState: 'حالت خطا',
 };
 
-export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid'];
+export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid', 'Section', 'Stack'];
 
 export function allNodes(ir: ProjectIr): Map<string, Node> {
   const map = new Map<string, Node>();
@@ -222,6 +229,51 @@ export function planAddComponent(
         events: {},
       };
       break;
+    case 'Section': {
+      const key = nextTextKey(ir, 'new_section');
+      commands.push({ type: 'textSet', key, value: 'بخش تازه' });
+      node = {
+        id: nodeId,
+        type: 'Section',
+        name: 'بخش تازه',
+        props: { titleKey: key, gap: 'md' },
+        children: [],
+        events: {},
+      };
+      break;
+    }
+    case 'Stack':
+      node = { id: nodeId, type: 'Stack', name: 'روی‌هم', props: {}, children: [], events: {} };
+      break;
+    case 'Skeleton':
+      node = { id: nodeId, type: 'Skeleton', name: 'جای‌نگهدار', props: { height: 16, radius: 'md' }, children: [], events: {} };
+      break;
+    case 'EmptyState': {
+      const key = nextTextKey(ir, 'new_empty');
+      commands.push({ type: 'textSet', key, value: 'هنوز چیزی اینجا نیست' });
+      node = {
+        id: nodeId,
+        type: 'EmptyState',
+        name: 'حالت خالی',
+        props: { textKey: key, icon: 'shop' },
+        children: [],
+        events: {},
+      };
+      break;
+    }
+    case 'ErrorState': {
+      const key = nextTextKey(ir, 'new_error');
+      commands.push({ type: 'textSet', key, value: 'مشکلی پیش آمد' });
+      node = {
+        id: nodeId,
+        type: 'ErrorState',
+        name: 'حالت خطا',
+        props: { textKey: key, icon: 'close' },
+        children: [],
+        events: {},
+      };
+      break;
+    }
   }
 
   commands.push({

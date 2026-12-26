@@ -222,12 +222,16 @@ pub fn save_project(dir: &Path, ir: &ProjectIr) -> Result<ProjectMeta, ProjectEr
     let meta = project_meta(ir)?;
     fs::create_dir_all(dir).map_err(|e| ProjectError::Io(e.to_string()))?;
     let text = serde_json::to_string_pretty(ir).map_err(|e| ProjectError::Io(e.to_string()))?;
-    atomic_write(&dir.join(JOURNAL_FILE), &serde_json::to_vec(&json!({
-        "schemaVersion": ir.schema_version,
-        "name": meta.name,
-        "writtenAtMs": now_ms(),
-        "sha256": sha256_hex(text.as_bytes()),
-    })).map_err(|e| ProjectError::Io(e.to_string()))?)?;
+    atomic_write(
+        &dir.join(JOURNAL_FILE),
+        &serde_json::to_vec(&json!({
+            "schemaVersion": ir.schema_version,
+            "name": meta.name,
+            "writtenAtMs": now_ms(),
+            "sha256": sha256_hex(text.as_bytes()),
+        }))
+        .map_err(|e| ProjectError::Io(e.to_string()))?,
+    )?;
     atomic_write(&dir.join(PROJECT_FILE), text.as_bytes())?;
     let _ = fs::remove_file(dir.join(JOURNAL_FILE));
 
@@ -236,7 +240,13 @@ pub fn save_project(dir: &Path, ir: &ProjectIr) -> Result<ProjectMeta, ProjectEr
         let mut entries = read_recent(root);
         let dir_str = dir.display().to_string();
         entries.retain(|e| e.dir != dir_str);
-        entries.insert(0, RecentEntry { dir: dir_str, meta: meta.clone() });
+        entries.insert(
+            0,
+            RecentEntry {
+                dir: dir_str,
+                meta: meta.clone(),
+            },
+        );
         entries.truncate(12);
         let _ = write_recent(root, &entries);
     }
@@ -326,7 +336,12 @@ pub fn save_checkpoint(
     atomic_write(&cdir.join(format!("{id}.json")), &bytes)?;
     Ok(ProjectCheckpoint {
         id,
-        name: if name.trim().is_empty() { "چک‌پوینت" } else { name.trim() }.to_string(),
+        name: if name.trim().is_empty() {
+            "چک‌پوینت"
+        } else {
+            name.trim()
+        }
+        .to_string(),
         fingerprint: meta.fingerprint,
         auto,
         created_at_ms: created,
@@ -349,8 +364,12 @@ pub fn load_checkpoint_ir(dir: &Path, id: &str) -> Result<ProjectIr, ProjectErro
             ProjectError::Io(e.to_string())
         }
     })?;
-    let value: Value = serde_json::from_str(&text).map_err(|e| ProjectError::Corrupt(e.to_string()))?;
-    let ir_value = value.get("ir").cloned().ok_or_else(|| ProjectError::Corrupt("IR چک‌پوینت نیست".into()))?;
+    let value: Value =
+        serde_json::from_str(&text).map_err(|e| ProjectError::Corrupt(e.to_string()))?;
+    let ir_value = value
+        .get("ir")
+        .cloned()
+        .ok_or_else(|| ProjectError::Corrupt("IR چک‌پوینت نیست".into()))?;
     let ir_text = serde_json::to_string(&ir_value).map_err(|e| ProjectError::Io(e.to_string()))?;
     parse_and_validate(&ir_text).map_err(|e| ProjectError::Invalid(e.to_string()))
 }
@@ -362,16 +381,31 @@ pub fn list_checkpoints(dir: &Path) -> Vec<ProjectCheckpoint> {
     };
     let mut out = Vec::new();
     for entry in entries.flatten() {
-        let Ok(text) = fs::read_to_string(entry.path()) else { continue };
-        let Ok(value) = serde_json::from_str::<Value>(&text) else { continue };
-        let Some(id) = value.get("id").and_then(Value::as_str) else { continue };
-        let Some(fingerprint) = value.get("fingerprint").and_then(Value::as_str) else { continue };
+        let Ok(text) = fs::read_to_string(entry.path()) else {
+            continue;
+        };
+        let Ok(value) = serde_json::from_str::<Value>(&text) else {
+            continue;
+        };
+        let Some(id) = value.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(fingerprint) = value.get("fingerprint").and_then(Value::as_str) else {
+            continue;
+        };
         out.push(ProjectCheckpoint {
             id: id.to_string(),
-            name: value.get("name").and_then(Value::as_str).unwrap_or("چک‌پوینت").to_string(),
+            name: value
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("چک‌پوینت")
+                .to_string(),
             fingerprint: fingerprint.to_string(),
             auto: value.get("auto").and_then(Value::as_bool).unwrap_or(false),
-            created_at_ms: value.get("createdAtMs").and_then(Value::as_u64).unwrap_or(0),
+            created_at_ms: value
+                .get("createdAtMs")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
             pages: value.get("pages").and_then(Value::as_u64).unwrap_or(0) as usize,
         });
     }
@@ -380,7 +414,11 @@ pub fn list_checkpoints(dir: &Path) -> Vec<ProjectCheckpoint> {
 }
 
 /// مقایسه‌ی دو چک‌پوینت با Diff خوانا (فارسی) و تشخیص برابری.
-pub fn diff_checkpoints(dir: &Path, from_id: &str, to_id: &str) -> Result<CheckpointDiff, ProjectError> {
+pub fn diff_checkpoints(
+    dir: &Path,
+    from_id: &str,
+    to_id: &str,
+) -> Result<CheckpointDiff, ProjectError> {
     let before = load_checkpoint_ir(dir, from_id)?;
     let after = load_checkpoint_ir(dir, to_id)?;
     let entries = diff_ir(&before, &after);
@@ -415,22 +453,42 @@ pub fn export_project_text(ir: &ProjectIr) -> Result<String, ProjectError> {
 
 /// وارد کردن بسته‌ی پروژه: فرمت بررسی، IR اعتبارسنجی و گزارش انسانی برگردانده می‌شود.
 pub fn import_project_text(text: &str) -> Result<(ProjectIr, ImportReport), ProjectError> {
-    let value: Value = serde_json::from_str(text).map_err(|e| ProjectError::Corrupt(e.to_string()))?;
-    let format = value.get("format").and_then(Value::as_str).unwrap_or(EXPORT_FORMAT);
+    let value: Value =
+        serde_json::from_str(text).map_err(|e| ProjectError::Corrupt(e.to_string()))?;
+    let format = value
+        .get("format")
+        .and_then(Value::as_str)
+        .unwrap_or(EXPORT_FORMAT);
     if format != EXPORT_FORMAT {
-        return Err(ProjectError::Invalid(format!("فرمت بسته «{format}» پشتیبانی نمی‌شود")));
+        return Err(ProjectError::Invalid(format!(
+            "فرمت بسته «{format}» پشتیبانی نمی‌شود"
+        )));
     }
-    let export_version = value.get("exportVersion").and_then(Value::as_u64).unwrap_or(1);
+    let export_version = value
+        .get("exportVersion")
+        .and_then(Value::as_u64)
+        .unwrap_or(1);
     if export_version > EXPORT_VERSION as u64 {
-        return Err(ProjectError::Invalid("نسخه‌ی بسته‌ی صادرشده از این ابزار جدیدتر است".into()));
+        return Err(ProjectError::Invalid(
+            "نسخه‌ی بسته‌ی صادرشده از این ابزار جدیدتر است".into(),
+        ));
     }
-    let ir_value = value.get("ir").cloned().ok_or_else(|| ProjectError::Invalid("بسته IR ندارد".into()))?;
-    let raw_version = ir_value.get("schemaVersion").and_then(Value::as_u64).map(|v| v as u32);
+    let ir_value = value
+        .get("ir")
+        .cloned()
+        .ok_or_else(|| ProjectError::Invalid("بسته IR ندارد".into()))?;
+    let raw_version = ir_value
+        .get("schemaVersion")
+        .and_then(Value::as_u64)
+        .map(|v| v as u32);
     let ir_text = serde_json::to_string(&ir_value).map_err(|e| ProjectError::Io(e.to_string()))?;
     let ir = parse_and_validate(&ir_text).map_err(|e| match e {
         crate::IrError::Parse(m) => ProjectError::Corrupt(m.to_string()),
         crate::IrError::Invalid(issues) => ProjectError::Invalid(
-            issues.first().map(|i| format!("{} ({})", i.message, i.code)).unwrap_or_default(),
+            issues
+                .first()
+                .map(|i| format!("{} ({})", i.message, i.code))
+                .unwrap_or_default(),
         ),
     })?;
     let meta = project_meta(&ir)?;
@@ -452,7 +510,8 @@ pub fn import_project_text(text: &str) -> Result<(ProjectIr, ImportReport), Proj
 
 /// بررسی سبک بسته بدون باز کردن کامل (برای پیش‌نمایش در رابط).
 pub fn inspect_bundle(text: &str) -> Result<Value, ProjectError> {
-    let value: Value = serde_json::from_str(text).map_err(|e| ProjectError::Corrupt(e.to_string()))?;
+    let value: Value =
+        serde_json::from_str(text).map_err(|e| ProjectError::Corrupt(e.to_string()))?;
     Ok(json!({
         "format": value.get("format").and_then(Value::as_str).unwrap_or(EXPORT_FORMAT),
         "schemaVersion": value.get("schemaVersion").or_else(|| value.pointer("/ir/schemaVersion")).and_then(Value::as_u64),

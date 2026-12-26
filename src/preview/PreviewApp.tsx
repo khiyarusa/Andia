@@ -829,6 +829,89 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
         </div>
       );
     }
+    case 'Section': {
+      const title = typeof p.titleKey === 'string' ? tr(ctx.ir, p.titleKey, '') : '';
+      return (
+        <section
+          className={nodeClass(node, ctx, 'pvc-section' + surfaceClasses(node, row))}
+          style={containerStyle(node)}
+          data-pnode={node.id}
+          data-testid={typeof p.testId === 'string' ? p.testId : undefined}
+          data-drop-index={ctx.dropTarget?.parentId === node.id ? ctx.dropTarget.index : undefined}
+          onClick={commonClick}
+        >
+          {title && <h2 className="pvc-section-title">{title}</h2>}
+          {node.children.map((child) => (
+            <NodeView key={child.id} node={child} ctx={ctx} row={row} />
+          ))}
+        </section>
+      );
+    }
+    case 'Stack': {
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-stack' + surfaceClasses(node, row))}
+          style={containerStyle(node)}
+          data-pnode={node.id}
+          data-drop-index={ctx.dropTarget?.parentId === node.id ? ctx.dropTarget.index : undefined}
+          onClick={commonClick}
+        >
+          {node.children.map((child) => (
+            <NodeView key={child.id} node={child} ctx={ctx} row={row} />
+          ))}
+        </div>
+      );
+    }
+    case 'Skeleton': {
+      const h = typeof p.height === 'number' ? p.height : 16;
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-skeleton-block')}
+          style={{ height: h, borderRadius: radiusVar(typeof p.radius === 'string' ? p.radius : 'md') }}
+          data-pnode={node.id}
+          aria-hidden="true"
+          onClick={commonClick}
+        />
+      );
+    }
+    case 'EmptyState': {
+      const text = tr(ctx.ir, typeof p.textKey === 'string' ? p.textKey : undefined, 'چیزی اینجا نیست');
+      const action = tr(ctx.ir, typeof p.actionLabelKey === 'string' ? p.actionLabelKey : undefined, '');
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-state-view')}
+          data-state="empty"
+          data-pnode={node.id}
+          onClick={(e) => {
+            if (editable) selectNode(ctx, e, node.id);
+            else if (node.events.tap) runEvent(ctx, node.events.tap);
+          }}
+        >
+          <span className="pvc-state-icon"><Icon name={pvIcon(typeof p.icon === 'string' ? p.icon : 'shop')} size={20} /></span>
+          <strong>{text}</strong>
+          {action && <button type="button" className="pvc-btn pvc-btn-secondary" disabled={editable}>{action}</button>}
+        </div>
+      );
+    }
+    case 'ErrorState': {
+      const text = tr(ctx.ir, typeof p.textKey === 'string' ? p.textKey : undefined, 'مشکلی پیش آمد');
+      const action = tr(ctx.ir, typeof p.actionLabelKey === 'string' ? p.actionLabelKey : undefined, '');
+      return (
+        <div
+          className={nodeClass(node, ctx, 'pvc-state-view')}
+          data-state="error"
+          data-pnode={node.id}
+          onClick={(e) => {
+            if (editable) selectNode(ctx, e, node.id);
+            else if (node.events.tap) runEvent(ctx, node.events.tap);
+          }}
+        >
+          <span className="pvc-state-icon"><Icon name={pvIcon(typeof p.icon === 'string' ? p.icon : 'close')} size={20} /></span>
+          <strong>{text}</strong>
+          {action && <button type="button" className="pvc-btn pvc-btn-secondary" disabled={editable}>{action}</button>}
+        </div>
+      );
+    }
     default:
       return null;
   }

@@ -1004,3 +1004,17 @@
 @media (prefers-reduced-motion: reduce) {
   .pv-page-body { animation: none !important; }
 }
+
+/* جزءهای چیدمان (مرحله ۱۲) */
+.pvc-section { display: flex; flex-direction: column; gap: var(--pv-space-md, 12px); width: 100%; }
+.pvc-section-title { margin: 0; font-size: var(--pv-fs-lg, 18px); font-weight: 700; color: var(--pv-ink); }
+.pvc-stack { position: relative; display: grid; width: 100%; }
+.pvc-stack > * { grid-area: 1 / 1; }
+.pvc-skeleton-block {
+  width: 100%;
+  background: linear-gradient(90deg, var(--pv-surface-2) 25%, var(--pv-line) 50%, var(--pv-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: pvc-shimmer 1.3s linear infinite;
+}
+@keyframes pvc-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .pvc-skeleton-block { animation: none; } }

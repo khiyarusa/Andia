@@ -1234,7 +1234,11 @@ fn app_state_kt(ctx: &Ctx) -> String {
         }
     }
     for page in &ctx.ir.pages {
-        let clean = page.route.trim().trim_start_matches('/').trim_end_matches('/');
+        let clean = page
+            .route
+            .trim()
+            .trim_start_matches('/')
+            .trim_end_matches('/');
         let path = format!("/{clean}");
         if seen_routes.insert(path.clone()) {
             let _ = writeln!(
@@ -2782,6 +2786,50 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
                 _ => "BannerTone.Info",
             };
             format!("{pad}AndiaBanner(text = {text}, tone = {tone}, modifier = Modifier{tag}{click_mod})\n")
+        }
+        "Section" => {
+            let title = prop_str(node, "titleKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_default();
+            let gap_val = gap.unwrap_or_else(|| ctx.space("md"));
+            let child_env = env.child("Column", false);
+            let children = render_children(ctx, node, indent + 1, &child_env);
+            let mut m = format!("Modifier.fillMaxWidth(){tag}");
+            if let Some(bg) = &background {
+                m.push_str(&format!(".background({bg})"));
+            }
+            if let Some(pad) = &padding {
+                m.push_str(&format!(".padding({pad})"));
+            }
+            let title_line = if title.is_empty() {
+                String::new()
+            } else {
+                format!("{inner_pad}Text(text = {title}, color = colors.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)\n")
+            };
+            format!("{pad}Column(modifier = {m}, verticalArrangement = Arrangement.spacedBy({gap_val})) {{\n{title_line}{children}{pad}}}\n")
+        }
+        "Stack" => {
+            let child_env = env.child("Box", false);
+            let children = render_children(ctx, node, indent + 1, &child_env);
+            format!("{pad}Box(modifier = Modifier.fillMaxWidth(){tag}) {{\n{children}{pad}}}\n")
+        }
+        "Skeleton" => {
+            let h = prop_num(node, "height").unwrap_or(16.0);
+            let r = radius.clone().unwrap_or_else(|| ctx.radius("md"));
+            format!("{pad}Box(modifier = Modifier.fillMaxWidth().height({}.dp).clip(RoundedCornerShape({r})).background(colors.surfaceVariant){tag})\n", num_str(h))
+        }
+        "EmptyState" | "ErrorState" => {
+            let text = prop_str(node, "textKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let icon = icon_expr(
+                prop_str(node, "icon").unwrap_or(if node.kind == "ErrorState" {
+                    "close"
+                } else {
+                    "shop"
+                }),
+            );
+            format!("{pad}Column(modifier = Modifier.fillMaxWidth().padding(16.dp){tag}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {{\n{inner_pad}Icon(imageVector = {icon}, contentDescription = null, tint = colors.inkSoft, modifier = Modifier.size(28.dp))\n{inner_pad}Text(text = {text}, color = colors.inkSoft, fontSize = 14.sp, textAlign = TextAlign.Center)\n{pad}}}\n")
         }
         "Cart" => {
             let title = prop_str(node, "titleKey")

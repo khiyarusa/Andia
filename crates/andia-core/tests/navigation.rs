@@ -1,7 +1,7 @@
 use andia_core::command::{Actor, Command, CommandBus, Transaction};
-use andia_core::ir::{Deeplink, NavTab};
 use andia_core::fixtures::minimal_project;
 use andia_core::ir::ProjectIr;
+use andia_core::ir::{Deeplink, NavTab};
 use andia_core::validation::validate;
 use proptest::prelude::*;
 use serde_json::json;
@@ -49,7 +49,10 @@ fn contract_navigation_commands_validate_and_undo() {
     )
     .unwrap();
     assert_eq!(bus.ir().navigation.deeplinks.len(), 1);
-    assert_eq!(bus.ir().navigation.not_found_page_id.as_deref(), Some("page_home"));
+    assert_eq!(
+        bus.ir().navigation.not_found_page_id.as_deref(),
+        Some("page_home")
+    );
     validate(bus.ir()).expect("IR after nav commands is valid");
     bus.undo(Actor::Human).unwrap();
     assert!(bus.ir().navigation.drawer.is_empty());
@@ -98,24 +101,46 @@ fn contract_codegen_deeplink_intent_filter_and_route_open() {
     ir.navigation.not_found_page_id = Some("page_home".into());
     validate(&ir).unwrap();
     let project = andia_core::codegen::generate_android(&ir).unwrap();
-    let manifest = project.file_text("app/src/main/AndroidManifest.xml").unwrap();
+    let manifest = project
+        .file_text("app/src/main/AndroidManifest.xml")
+        .unwrap();
     assert!(manifest.contains("android.intent.action.VIEW"));
     assert!(manifest.contains("android:scheme=\"andia\""));
     assert!(manifest.contains("android:pathPrefix=\"/home\""));
-    let state = project.file_text("app/src/main/java/ir/andia/demo/AppState.kt")
-        .or_else(|| project.paths().into_iter().find(|p| p.ends_with("AppState.kt")).and_then(|p| project.file_text(p)))
+    let state = project
+        .file_text("app/src/main/java/ir/andia/demo/AppState.kt")
+        .or_else(|| {
+            project
+                .paths()
+                .into_iter()
+                .find(|p| p.ends_with("AppState.kt"))
+                .and_then(|p| project.file_text(p))
+        })
         .unwrap();
     assert!(state.contains("fun openRoute(route: String)"));
     assert!(state.contains("\"/home\" -> navigate(\"page_home\")"));
-    let main = project.paths().into_iter().find(|p| p.ends_with("MainActivity.kt")).and_then(|p| project.file_text(p)).unwrap();
+    let main = project
+        .paths()
+        .into_iter()
+        .find(|p| p.ends_with("MainActivity.kt"))
+        .and_then(|p| project.file_text(p))
+        .unwrap();
     assert!(main.contains("initialRoute = route"));
 }
 
 #[test]
 fn validation_rejects_broken_deeplinks_and_transition() {
     let mut ir = minimal_project();
-    ir.navigation.deeplinks.push(Deeplink { id: "a".into(), path: "/x".into(), page_id: "page_home".into() });
-    ir.navigation.deeplinks.push(Deeplink { id: "b".into(), path: "/x".into(), page_id: "nope".into() });
+    ir.navigation.deeplinks.push(Deeplink {
+        id: "a".into(),
+        path: "/x".into(),
+        page_id: "page_home".into(),
+    });
+    ir.navigation.deeplinks.push(Deeplink {
+        id: "b".into(),
+        path: "/x".into(),
+        page_id: "nope".into(),
+    });
     ir.navigation.transition = Some("wild".into());
     let issues = validate(&ir).unwrap_err();
     let codes: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();

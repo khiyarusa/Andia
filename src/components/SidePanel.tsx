@@ -4,8 +4,10 @@ import type { BehaviorActionSpec, BehaviorEvent } from '../lib/behavior';
 import { AgentPanel, type AgentPanelProps } from './AgentPanel';
 import { Icon } from './Icon';
 import { InspectorPanel } from './InspectorPanel';
+import { LibraryPanel, type LibraryItem } from './LibraryPanel';
+import type { PaletteKind } from '../lib/componentFactory';
 
-export type SideTab = 'agent' | 'inspector';
+export type SideTab = 'agent' | 'inspector' | 'library';
 
 export function SidePanel({
   ir,
@@ -23,6 +25,8 @@ export function SidePanel({
   onDuplicate,
   onDelete,
   onSetBehavior,
+  onAddKind,
+  libraryItems,
   agent,
 }: {
   ir: ProjectIr;
@@ -40,6 +44,8 @@ export function SidePanel({
   onDuplicate: (nodeId: string) => void;
   onDelete: (nodeId: string) => void;
   onSetBehavior: (nodeId: string, event: BehaviorEvent, action: BehaviorActionSpec | null) => void;
+  onAddKind: (kind: PaletteKind) => void;
+  libraryItems: LibraryItem[];
   agent: AgentPanelProps;
 }) {
   const page = ir.pages.find((p) => p.id === pageId) ?? ir.pages[0];
@@ -77,6 +83,17 @@ export function SidePanel({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'library'}
+          className={activeTab === 'library' ? 'side-tab active' : 'side-tab'}
+          onClick={() => onTab('library')}
+          data-testid="side-tab-library"
+        >
+          <Icon name="components" size={14} />
+          کتابخانه
+        </button>
+        <button
+          type="button"
           className="icon-btn side-close"
           aria-label="بستن پنل"
           title="بستن پنل"
@@ -87,10 +104,13 @@ export function SidePanel({
         </button>
       </div>
       <div className="side-panel-body">
+        {activeTab === 'library' && (
+          <LibraryPanel items={libraryItems} onAdd={onAddKind} />
+        )}
         <div
           className="agent-slot"
-          style={{ display: showInspector ? 'none' : 'flex' }}
-          aria-hidden={showInspector ? true : undefined}
+          style={{ display: showInspector || activeTab === 'library' ? 'none' : 'flex' }}
+          aria-hidden={showInspector || activeTab === 'library' ? true : undefined}
         >
           <AgentPanel {...agent} />
         </div>

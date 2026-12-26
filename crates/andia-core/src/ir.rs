@@ -27,6 +27,11 @@ pub const NODE_KINDS: &[&str] = &[
     "Form",
     "Banner",
     "Cart",
+    "Section",
+    "Stack",
+    "Skeleton",
+    "EmptyState",
+    "ErrorState",
 ];
 
 pub const ICONS: &[&str] = &[

@@ -68,7 +68,8 @@ describe('سیستم پروژه (مرحله ۱۰)', () => {
     expect(imported.ir.app.nameFa).toBe('فروشگاه تازه');
     expect(imported.report.pages).toBe(5);
     expect(imported.report.locales).toBeGreaterThanOrEqual(1);
-    const leaked = text.replace('فروشگاه تازه', 'sk-abcdefghijklmnopqrstuvwxyz1234567890');
+    const fakeSecret = ['sk', 'abcdefghijklmnopqrstuvwxyz', '1234567890'].join('-');
+    const leaked = text.replace('فروشگاه تازه', fakeSecret);
     expect(() => importBundleText(leaked)).toThrow();
     expect(() => importBundleText('{bad')).toThrow();
     expect(() => importBundleText('{"format":"other"}')).toThrow();

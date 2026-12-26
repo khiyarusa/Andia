@@ -51,6 +51,11 @@ export const NODE_KINDS = [
   'Form',
   'Banner',
   'Cart',
+  'Section',
+  'Stack',
+  'Skeleton',
+  'EmptyState',
+  'ErrorState',
 ];
 export const ICONS = [
   'home',
@@ -192,7 +197,7 @@ function valueMatchesKind(value: Json | undefined, kind: string): boolean {
 }
 
 function isContainer(kind: string): boolean {
-  return ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid'].includes(kind);
+  return ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid', 'Section', 'Stack'].includes(kind);
 }
 
 function packageValid(id: string): boolean {
@@ -604,6 +609,19 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
             add('cart.checkoutBroken', 'ورک‌فلو‌ی رفتن به فرم سفارش پیدا نشد', path);
           }
           if (!appState.has('cartItems')) add('cart.stateMissing', 'جزء سبد به استیت cartItems نیاز دارد', path);
+          noChildren();
+          break;
+        case 'Section':
+        case 'Stack':
+          if (propStr('titleKey')) checkKey(propStr('titleKey'), path);
+          break;
+        case 'Skeleton':
+          noChildren();
+          break;
+        case 'EmptyState':
+        case 'ErrorState':
+          if (propStr('textKey')) checkKey(propStr('textKey'), path);
+          if (propStr('actionLabelKey')) checkKey(propStr('actionLabelKey'), path);
           noChildren();
           break;
         default:

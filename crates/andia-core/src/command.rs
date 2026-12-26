@@ -1470,7 +1470,10 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
             *ir = (**next).clone();
             Ok(())
         }
-        Command::NavigationSettingsSet { not_found_page_id, transition } => {
+        Command::NavigationSettingsSet {
+            not_found_page_id,
+            transition,
+        } => {
             if not_found_page_id.is_none() && transition.is_none() {
                 return Err(err("nav.nothingToSet", "هیچ تنظیمی برای ناوبری داده نشده"));
             }
@@ -1478,11 +1481,18 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                 if !page.trim().is_empty() && !ir.pages.iter().any(|p| &p.id == page) {
                     return Err(err("nav.notFoundBroken", "صفحه‌ی پیدا‌نشده وجود ندارد"));
                 }
-                ir.navigation.not_found_page_id = if page.trim().is_empty() { None } else { Some(page.clone()) };
+                ir.navigation.not_found_page_id = if page.trim().is_empty() {
+                    None
+                } else {
+                    Some(page.clone())
+                };
             }
             if let Some(t) = transition {
                 if !matches!(t.as_str(), "slide" | "fade" | "none") {
-                    return Err(err("nav.transition", "نوع گذار ناوبری باید slide، fade یا none باشد"));
+                    return Err(err(
+                        "nav.transition",
+                        "نوع گذار ناوبری باید slide، fade یا none باشد",
+                    ));
                 }
                 ir.navigation.transition = Some(t.clone());
             }
@@ -1490,12 +1500,20 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
         }
         Command::DeeplinkSet { deeplink } => {
             if deeplink.id.trim().is_empty() || !deeplink.path.starts_with('/') {
-                return Err(err("deeplink.invalid", "دیپ‌لینک به شناسه و مسیر شروع‌شونده با / نیاز دارد"));
+                return Err(err(
+                    "deeplink.invalid",
+                    "دیپ‌لینک به شناسه و مسیر شروع‌شونده با / نیاز دارد",
+                ));
             }
             if !ir.pages.iter().any(|p| p.id == deeplink.page_id) {
                 return Err(err("deeplink.pageBroken", "صفحه‌ی دیپ‌لینک وجود ندارد"));
             }
-            if ir.navigation.deeplinks.iter().any(|l| l.id == deeplink.id && l.path != deeplink.path) {
+            if ir
+                .navigation
+                .deeplinks
+                .iter()
+                .any(|l| l.id == deeplink.id && l.path != deeplink.path)
+            {
                 return Err(err("deeplink.duplicateId", "شناسه‌ی دیپ‌لینک تکراری است"));
             }
             ir.navigation.deeplinks.retain(|l| l.id != deeplink.id);
@@ -1512,7 +1530,10 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
         }
         Command::NavTabSet { kind, tab } => {
             if tab.id.trim().is_empty() || tab.label_key.trim().is_empty() {
-                return Err(err("nav.tabInvalid", "آیتم ناوبری به شناسه و متن نیاز دارد"));
+                return Err(err(
+                    "nav.tabInvalid",
+                    "آیتم ناوبری به شناسه و متن نیاز دارد",
+                ));
             }
             if !ir.pages.iter().any(|p| p.id == tab.page_id) {
                 return Err(err("nav.pageBroken", "صفحه‌ی آیتم ناوبری وجود ندارد"));
@@ -1581,7 +1602,7 @@ fn strip_workflow_refs(ir: &mut ProjectIr, wf_id: &str) {
 fn is_container(kind: &str) -> bool {
     matches!(
         kind,
-        "Column" | "Row" | "Box" | "Card" | "Form" | "List" | "Grid"
+        "Column" | "Row" | "Box" | "Card" | "Form" | "List" | "Grid" | "Section" | "Stack"
     )
 }
 

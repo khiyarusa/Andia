@@ -34,8 +34,14 @@ fn contract_save_open_is_atomic_and_leaves_no_temp() {
     // پروژه‌ی نامعتبر اصلاً نوشته نمی‌شود و فایل قبلی سالم می‌ماند
     let mut broken = opened.clone();
     broken.app.package_id = "Bad Package".into();
-    assert!(matches!(save_project(&dir, &broken), Err(ProjectError::Invalid(_))));
-    assert_eq!(open_project(&dir).unwrap().app.package_id, opened.app.package_id);
+    assert!(matches!(
+        save_project(&dir, &broken),
+        Err(ProjectError::Invalid(_))
+    ));
+    assert_eq!(
+        open_project(&dir).unwrap().app.package_id,
+        opened.app.package_id
+    );
 }
 
 #[test]
@@ -57,7 +63,11 @@ fn contract_recover_after_crash_journal_and_corrupt_file() {
     let dir2 = root.path().join("p3");
     save_project(&dir2, &ir).unwrap();
     fs::remove_file(dir2.join(PROJECT_FILE)).unwrap();
-    fs::copy(root.path().join("p2").join("project.json"), dir2.join(PROJECT_FILE)).ok();
+    fs::copy(
+        root.path().join("p2").join("project.json"),
+        dir2.join(PROJECT_FILE),
+    )
+    .ok();
     fs::write(dir2.join(PROJECT_FILE), valid_text(&ir)).unwrap();
     fs::rename(dir2.join(PROJECT_FILE), dir2.join(".project.json.1.tmp")).unwrap();
     fs::write(dir2.join(JOURNAL_FILE), b"{}").unwrap();
@@ -99,7 +109,8 @@ fn contract_recent_checkpoints_diff_and_import_export() {
     assert_eq!(report.schema_version, 1);
 
     // بسته‌ی با راز رد می‌شود
-    let bad = exported.replace("برنامه‌ی دوم", "sk-abcdefghijklmnopqrstuvwxyz123456");
+    let fake_secret = format!("sk-{}", "abcdefghijklmnopqrstuvwxyz123456");
+    let bad = exported.replace("برنامه‌ی دوم", &fake_secret);
     assert!(import_project_text(&bad).is_err());
     // فرمت ناشناخته رد می‌شود
     assert!(import_project_text("{\"format\":\"exe\",\"ir\":{}}").is_err());

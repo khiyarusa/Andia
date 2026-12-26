@@ -3,6 +3,7 @@ import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { ExportDialog } from './components/ExportDialog';
 import { Icon } from './components/Icon';
 import { PaletteDock } from './components/PaletteDock';
+import { LAYOUT_LIBRARY } from './components/LibraryPanel';
 import { ProjectDialog } from './components/ProjectDialog';
 import { PhoneFrame } from './components/PhoneFrame';
 import { RightRail, type RailSection } from './components/RightRail';
@@ -556,6 +557,8 @@ export default function App() {
             onFocus: focusFromAgent,
             onCheckpoint: createAgentCheckpoint,
           }}
+          onAddKind={addKindToSelection}
+          libraryItems={LAYOUT_LIBRARY}
           {...inspectorHandlers}
         />
       </div>

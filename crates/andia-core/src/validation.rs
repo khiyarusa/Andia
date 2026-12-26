@@ -503,7 +503,7 @@ impl<'a> Ctx<'a> {
         self.check_token_prop(node, "radius", RADIUS_TOKENS, &mk, issues);
 
         match node.kind.as_str() {
-            "Column" | "Row" | "Box" | "Card" | "Form" => {
+            "Column" | "Row" | "Box" | "Card" | "Form" | "Section" | "Stack" => {
                 if let Some(v) = node.props.get("gap") {
                     let _ = v;
                 }
@@ -930,6 +930,18 @@ impl<'a> Ctx<'a> {
                     if !matches!(tone, "info" | "success" | "warning" | "danger") {
                         issues.push(mk("prop.enum", "نوع اعلان شناخته‌شده نیست".into()));
                     }
+                }
+                self.no_children(node, &mk, issues);
+            }
+            "Skeleton" => {
+                self.no_children(node, &mk, issues);
+            }
+            "EmptyState" | "ErrorState" => {
+                if let Some(k) = node.prop_str("textKey") {
+                    self.turn(k, &path, issues);
+                }
+                if let Some(k) = node.prop_str("actionLabelKey") {
+                    self.turn(k, &path, issues);
                 }
                 self.no_children(node, &mk, issues);
             }
