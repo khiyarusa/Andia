@@ -24,6 +24,7 @@ import { irColorVar, irPreviewStyle } from './theme';
 import { buildOfflineMap, formatDistance, haversineMeters, readSensors } from '../native/location';
 import { calculateTotals, formatToman, cartLinesFromJson } from '../payment/checkout';
 import './preview-ir.css';
+import { visibleRows } from '../perf/budget';
 
 export type PreviewScenario = 'normal' | 'empty' | 'loading' | 'error';
 
@@ -579,7 +580,8 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
       const table = ctx.ir.data.tables.find((t) => t.id === ds);
       const limit = typeof p.limit === 'number' ? p.limit : undefined;
       const template = node.children[0];
-      const rows = ctx.scenario === 'empty' ? [] : (table?.rows ?? []).slice(0, limit ?? undefined);
+      const windowed = visibleRows(table?.rows ?? [], limit);
+      const rows = ctx.scenario === 'empty' ? [] : windowed.rows;
       const isGrid = node.type === 'Grid';
       const cols = typeof p.columns === 'number' ? p.columns : 2;
       const rowTap = node.events.rowTap;
@@ -640,6 +642,11 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
                 <NodeView node={template} ctx={ctx} row={r} />
               </div>
             ))}
+            {windowed.truncated ? (
+              <small className="pvc-list-note" data-testid="list-window-note">
+                نمایش {rows.length} مورد از {windowed.total} مورد برای روان ماندن گوشی ضعیف
+              </small>
+            ) : null}
           </div>
         );
       }
