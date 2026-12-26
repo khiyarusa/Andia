@@ -1,5 +1,6 @@
 import type { Json, Node, ProjectIr, Workflow } from '../ir/types';
 import { translateKey } from '../ir/bus';
+import { describeStep, type TraceEntry } from '../logic/blocks';
 
 export interface CartItem {
   productId: string;
@@ -15,6 +16,7 @@ export interface PreviewState {
   orders: Json[];
   routeMiss?: boolean;
   route?: string;
+  trace?: TraceEntry[];
 }
 
 export interface WorkflowContext {
@@ -106,10 +108,21 @@ export function runWorkflow(
     history: [...prev.history],
     orders: clone(prev.orders),
   };
-  for (const step of wf.steps) {
+  const trace: TraceEntry[] = [...(state.trace ?? [])];
+  for (let i = 0; i < wf.steps.length; i += 1) {
+    const step = wf.steps[i];
     state = runStep(ir, state, step.op, step.params, ctx);
+    trace.push({
+      workflowId: workflowId,
+      stepIndex: i,
+      op: step.op,
+      params: step.params,
+      summary: describeStep(step),
+      timestampMs: Date.now(),
+    });
+    if (trace.length > 60) trace.shift();
   }
-  return state;
+  return { ...state, trace };
 }
 
 function runStep(
@@ -136,6 +149,34 @@ function runStep(
       if (typeof params.name === 'string') data[params.name] = clone(params.value);
       return { ...state, data };
     }
+    case 'state.toggle': {
+      if (typeof params.name === 'string') data[params.name] = data[params.name] !== true;
+      return { ...state, data };
+    }
+    case 'state.add': {
+      if (typeof params.name === 'string') {
+        const delta = typeof params.value === 'number' ? params.value : 1;
+        data[params.name] = (typeof data[params.name] === 'number' ? (data[params.name] as number) : 0) + delta;
+      }
+      return { ...state, data };
+    }
+    case 'state.calc': {
+      const target = typeof params.target === 'string' ? params.target : typeof params.name === 'string' ? params.name : '';
+      if (!target) return state;
+      const operand = (v: Json | undefined) => {
+        if (typeof v === 'number') return v;
+        if (typeof v === 'string') return typeof data[v] === 'number' ? (data[v] as number) : Number(v) || 0;
+        return 0;
+      };
+      const left = operand(params.left);
+      const right = operand(params.right);
+      const operator = String(params.operator ?? 'add');
+      const result = operator === 'sub' ? left - right : operator === 'mul' ? left * right : operator === 'div' ? (right === 0 ? 0 : left / right) : left + right;
+      data[target] = Math.round(result * 100) / 100;
+      return { ...state, data };
+    }
+    case 'delay':
+      return state;
     case 'selectProduct': {
       let productId: string | null = null;
       if (params.productId === '$row') productId = ctx.rowId ?? null;

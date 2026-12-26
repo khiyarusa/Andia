@@ -596,6 +596,78 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       if (ir.logic.validations.length === before) throw err('validation.notFound', 'قانون اعتبارسنجی پیدا نشد');
       return;
     }
+    case 'workflowSet': {
+      const wf = cmd.workflow;
+      if (!wf.id.trim() || !wf.title.trim() || !Array.isArray(wf.steps)) {
+        throw err('workflow.invalid', 'ورک‌فلو به شناسه، عنوان و مرحله نیاز دارد');
+      }
+      if (!['tap', 'rowTap', 'submit', 'init', 'appStart', 'timer'].includes(wf.trigger)) {
+        throw err('workflow.trigger', 'نوع رویداد ورک‌فلو شناخته نشد');
+      }
+      if (wf.trigger === 'tap' || wf.trigger === 'rowTap') {
+        if (!wf.sourceId) throw err('workflow.sourceMissing', 'ورک‌فلو‌ی لمسی به جزء منبع نیاز دارد');
+        const page = ir.pages.find((p) => findNode(p.root, wf.sourceId!));
+        if (!page) throw err('workflow.sourceBroken', 'جزء منبع ورک‌فلو پیدا نشد');
+      }
+      const idx = ir.logic.workflows.findIndex((w) => w.id === wf.id);
+      const stored = { ...wf, steps: wf.steps.map((st) => ({ op: st.op, params: { ...st.params } })) };
+      if (idx >= 0) ir.logic.workflows[idx] = stored;
+      else ir.logic.workflows.push(stored);
+      if (stored.sourceId && (stored.trigger === 'tap' || stored.trigger === 'rowTap')) {
+        for (const page of ir.pages) {
+          const srcNode = findNode(page.root, stored.sourceId);
+          if (srcNode) {
+            srcNode.events[stored.trigger] = stored.id;
+            break;
+          }
+        }
+      }
+      return;
+    }
+    case 'workflowRemove': {
+      if (!ir.logic.workflows.some((w) => w.id === cmd.id)) throw err('workflow.notFound', 'ورک‌فلو پیدا نشد');
+      const usedByForm = ir.pages.some((p) => {
+        let used = false;
+        const walk = (n: Node) => {
+          if (n.type === 'Form' && n.props.submitWorkflowId === cmd.id) used = true;
+          n.children.forEach(walk);
+        };
+        walk(p.root);
+        return used;
+      });
+      const usedByCall = ir.logic.workflows.some(
+        (w) => w.id !== cmd.id && w.steps.some((st) => st.op === 'workflow.call' && st.params.workflowId === cmd.id),
+      );
+      if (usedByForm || usedByCall) {
+        throw err('workflow.referenced', 'این ورک‌فلو به فرم یا ورک‌فلوی دیگری وصل است؛ اول اتصالش را عوض کن');
+      }
+      for (const page of ir.pages) {
+        const strip = (n: Node) => {
+          for (const ev of Object.keys(n.events)) if (n.events[ev] === cmd.id) delete n.events[ev];
+          n.children.forEach(strip);
+        };
+        strip(page.root);
+      }
+      ir.logic.workflows = ir.logic.workflows.filter((w) => w.id !== cmd.id);
+      return;
+    }
+    case 'eventSet': {
+      if (!['tap', 'rowTap'].includes(cmd.event)) throw err('event.unknown', 'نوع رویداد پشتیبانی نمی‌شود');
+      const page = ir.pages.find((p) => p.id === cmd.pageId);
+      const node = page ? findNode(page.root, cmd.nodeId) : null;
+      if (!node) throw err('event.nodeBroken', 'جزء رویداد پیدا نشد');
+      if (cmd.event === 'rowTap' && !['List', 'Grid'].includes(node.type)) throw err('event.rowTapKind', 'رویداد rowTap فقط روی فهرست یا گرید مجاز است');
+      if (cmd.workflowId === null) {
+        delete node.events[cmd.event];
+        return;
+      }
+      const wf = ir.logic.workflows.find((w) => w.id === cmd.workflowId);
+      if (!wf) throw err('event.workflowBroken', 'ورک‌فلو‌ی رویداد پیدا نشد');
+      if (wf.trigger !== cmd.event) throw err('event.triggerMismatch', 'ورک‌فلو برای رویداد دیگری ساخته شده');
+      if (wf.sourceId && wf.sourceId !== node.id) throw err('event.sourceMismatch', 'ورک‌فلو به جزء دیگری وصل است');
+      node.events[cmd.event] = cmd.workflowId;
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);

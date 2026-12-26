@@ -1560,6 +1560,35 @@ fn workflow_step_line(
                 format!("        showToast({})\n", ctx.res(&key))
             }
         }
+        "state.toggle" => {
+            let ident = ctx.state_ident(&s("name").unwrap_or_default());
+            format!("        {ident} = !{ident}\n")
+        }
+        "state.add" => {
+            let ident = ctx.state_ident(&s("name").unwrap_or_default());
+            let delta = params.get("value").and_then(|v| v.as_f64()).unwrap_or(1.0);
+            format!("        {ident} = {ident} + {}\n", num_str(delta))
+        }
+        "state.calc" => {
+            let target = ctx.state_ident(&s("target").or_else(|| s("name")).unwrap_or_default());
+            let operand = |key: &str| -> String {
+                match params.get(key) {
+                    Some(serde_json::Value::Number(n)) => num_str(n.as_f64().unwrap_or(0.0)),
+                    Some(serde_json::Value::String(v)) => ctx.state_ident(v),
+                    _ => "0.0".into(),
+                }
+            };
+            let left = operand("left");
+            let right = operand("right");
+            let expr = match s("operator").as_deref() {
+                Some("sub") => format!("{left} - {right}"),
+                Some("mul") => format!("{left} * {right}"),
+                Some("div") => format!("if ({right} == 0.0) 0.0 else ({left} / {right})"),
+                _ => format!("{left} + {right}"),
+            };
+            format!("        {target} = {expr}\n")
+        }
+        "delay" => "        // تایمر کوتاه در اجرای محلی\n".into(),
         "workflow.call" => {
             let target = s("workflowId").unwrap_or_default();
             if let Some(wf) = ctx.ir.logic.workflows.iter().find(|w| w.id == target) {

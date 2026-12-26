@@ -150,6 +150,18 @@ pub enum Command {
     ValidationRemove {
         id: String,
     },
+    WorkflowSet {
+        workflow: Workflow,
+    },
+    WorkflowRemove {
+        id: String,
+    },
+    EventSet {
+        page_id: String,
+        node_id: String,
+        event: String,
+        workflow_id: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1703,6 +1715,122 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
             }
             Ok(())
         }
+        Command::WorkflowSet { workflow } => {
+            if workflow.id.trim().is_empty() || workflow.title.trim().is_empty() {
+                return Err(err("workflow.invalid", "ورک‌فلو به شناسه و عنوان نیاز دارد"));
+            }
+            if !matches!(
+                workflow.trigger.as_str(),
+                "tap" | "rowTap" | "submit" | "appStart" | "timer"
+            ) {
+                return Err(err("workflow.trigger", "نوع رویداد ورک‌فلو شناخته نشد"));
+            }
+            if matches!(workflow.trigger.as_str(), "tap" | "rowTap") {
+                let Some(src) = workflow.source_id.as_deref().filter(|s| !s.is_empty()) else {
+                    return Err(err(
+                        "workflow.sourceMissing",
+                        "ورک‌فلو‌ی لمسی به جزء منبع نیاز دارد",
+                    ));
+                };
+                let exists = ir.pages.iter().any(|p| find_node_ref(&p.root, src));
+                if !exists {
+                    return Err(err("workflow.sourceBroken", "جزء منبع ورک‌فلو پیدا نشد"));
+                }
+            }
+            if let Some(existing) = ir.logic.workflows.iter_mut().find(|w| w.id == workflow.id) {
+                *existing = workflow.clone();
+            } else {
+                ir.logic.workflows.push(workflow.clone());
+            }
+            if let Some(src) = workflow.source_id.clone() {
+                if matches!(workflow.trigger.as_str(), "tap" | "rowTap") {
+                    for page in &mut ir.pages {
+                        if let Some(node) = find_node_mut(&mut page.root, &src) {
+                            node.events
+                                .insert(workflow.trigger.clone(), workflow.id.clone());
+                            break;
+                        }
+                    }
+                }
+            }
+            Ok(())
+        }
+        Command::WorkflowRemove { id } => {
+            if !ir.logic.workflows.iter().any(|w| w.id == *id) {
+                return Err(err("workflow.notFound", "ورک‌فلو پیدا نشد"));
+            }
+            let used_by_form = ir.pages.iter().any(|p| form_uses_workflow(&p.root, id));
+            let used_by_call = ir.logic.workflows.iter().any(|w| {
+                w.id != *id
+                    && w.steps.iter().any(|st| {
+                        st.op == "workflow.call"
+                            && st.params.get("workflowId").and_then(Value::as_str) == Some(id)
+                    })
+            });
+            if used_by_form || used_by_call {
+                return Err(err(
+                    "workflow.referenced",
+                    "این ورک‌فلو به فرم یا ورک‌فلوی دیگری وصل است؛ اول اتصالش را عوض کن",
+                ));
+            }
+            fn strip_events(node: &mut Node, id: &str) {
+                node.events.retain(|_, v| v != id);
+                for c in &mut node.children {
+                    strip_events(c, id);
+                }
+            }
+            for page in &mut ir.pages {
+                strip_events(&mut page.root, id);
+            }
+            ir.logic.workflows.retain(|w| w.id != *id);
+            Ok(())
+        }
+        Command::EventSet {
+            page_id,
+            node_id,
+            event,
+            workflow_id,
+        } => {
+            if !matches!(event.as_str(), "tap" | "rowTap") {
+                return Err(err("event.unknown", "نوع رویداد پشتیبانی نمی‌شود"));
+            }
+            let page = ir
+                .pages
+                .iter_mut()
+                .find(|p| p.id == *page_id)
+                .ok_or_else(|| err("event.nodeBroken", "صفحه‌ی رویداد پیدا نشد"))?;
+            let node = find_node_mut(&mut page.root, node_id)
+                .ok_or_else(|| err("event.nodeBroken", "جزء رویداد پیدا نشد"))?;
+            if event == "rowTap" && !matches!(node.kind.as_str(), "List" | "Grid") {
+                return Err(err(
+                    "event.rowTapKind",
+                    "رویداد rowTap فقط روی فهرست یا گرید مجاز است",
+                ));
+            }
+            match workflow_id {
+                None => {
+                    node.events.remove(event);
+                }
+                Some(wid) => {
+                    let Some(wf) = ir.logic.workflows.iter().find(|w| &w.id == wid) else {
+                        return Err(err("event.workflowBroken", "ورک‌فلو‌ی رویداد پیدا نشد"));
+                    };
+                    if wf.trigger != *event {
+                        return Err(err(
+                            "event.triggerMismatch",
+                            "ورک‌فلو برای رویداد دیگری ساخته شده",
+                        ));
+                    }
+                    if let Some(src) = &wf.source_id {
+                        if src != node_id {
+                            return Err(err("event.sourceMismatch", "ورک‌فلو به جزء دیگری وصل است"));
+                        }
+                    }
+                    node.events.insert(event.clone(), wid.clone());
+                }
+            }
+            Ok(())
+        }
         Command::NavTabRemove { kind, id } => {
             let list = match kind.as_str() {
                 "tabs" => &mut ir.navigation.tabs,
@@ -1778,6 +1906,11 @@ fn find_node<'a>(node: &'a Node, id: &str) -> Option<&'a Node> {
         return Some(node);
     }
     node.children.iter().find_map(|c| find_node(c, id))
+}
+
+fn form_uses_workflow(node: &Node, id: &str) -> bool {
+    (node.kind == "Form" && node.prop_str("submitWorkflowId") == Some(id))
+        || node.children.iter().any(|c| form_uses_workflow(c, id))
 }
 
 fn find_node_mut<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {

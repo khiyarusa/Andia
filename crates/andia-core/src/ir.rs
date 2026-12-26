@@ -76,7 +76,7 @@ pub const STATE_KINDS: &[&str] = &["string", "number", "bool", "list", "object"]
 pub const COLUMN_TYPES: &[&str] = &[
     "text", "number", "money", "date", "bool", "image", "select", "relation",
 ];
-pub const WORKFLOW_TRIGGERS: &[&str] = &["tap", "rowTap", "submit", "init"];
+pub const WORKFLOW_TRIGGERS: &[&str] = &["tap", "rowTap", "submit", "init", "appStart", "timer"];
 pub const VALIDATION_RULES: &[&str] = &[
     "required",
     "phone",
@@ -106,6 +106,10 @@ pub const WORKFLOW_OPS: &[&str] = &[
     "order.submit",
     "toast",
     "workflow.call",
+    "state.toggle",
+    "state.add",
+    "state.calc",
+    "delay",
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -2003,3 +2003,18 @@
 .asset-compress .asset-badge, .asset-resize .asset-badge { background: var(--ui-accent-soft, #f9e7c6); color: var(--ui-accent-ink, #6b4510); }
 .asset-reject .asset-badge { background: var(--ui-danger-soft, #f6ded9); color: var(--ui-danger, #a63d35); }
 .theme-asset-note { margin: 0 0 6px; font-size: 11px; opacity: 0.75; }
+
+/* منطق بلوکی (مرحله ۱۶) */
+.library-scroll { display: flex; flex-direction: column; width: 100%; overflow: auto; }
+.logic-panel { display: flex; flex-direction: column; gap: 14px; padding: 0 14px 18px; width: 100%; }
+.logic-templates { display: flex; flex-direction: column; gap: 6px; }
+.logic-template { display: flex; align-items: center; gap: 8px; text-align: right; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.25)); background: var(--ui-surface, #fff); color: inherit; font-family: inherit; cursor: pointer; }
+.logic-template:disabled { opacity: 0.5; cursor: not-allowed; }
+.logic-template span { display: flex; flex-direction: column; gap: 2px; }
+.logic-template strong { font-size: 12px; }
+.logic-template small { font-size: 10px; opacity: 0.68; }
+.logic-blocks, .logic-workflows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 11px; }
+.logic-blocks li, .logic-workflows li { padding: 7px 9px; border: 1px solid var(--ui-outline, rgba(127,127,127,0.2)); border-radius: 9px; }
+.logic-blocks small, .logic-workflows small { display: block; opacity: 0.65; font-size: 10px; margin-top: 2px; }
+.logic-workflows ol { margin: 5px 0 0; padding-inline-start: 16px; font-size: 10px; opacity: 0.78; }
+.logic-trace { font-size: 11px; line-height: 1.7; margin: 0; opacity: 0.82; }

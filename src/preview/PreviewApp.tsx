@@ -49,6 +49,7 @@ export interface PreviewAppProps {
   onDropComponent?: (payload: DropPayload, target: DropTarget) => void;
   onQuickAdd?: (kind: 'Text' | 'Button') => void;
   initialRoute?: string | null;
+  onTraceChange?: (trace: import('../logic/blocks').TraceEntry[]) => void;
 }
 
 interface RenderCtx {
@@ -1372,6 +1373,7 @@ export function PreviewApp({
   onDropComponent,
   onQuickAdd,
   initialRoute = null,
+  onTraceChange,
 }: PreviewAppProps) {
   const [session, setSession] = useState<PreviewState>(() => {
     if (mode === 'play' && initialRoute) {
@@ -1410,6 +1412,10 @@ export function PreviewApp({
       setSession((s) => ({ ...s, pageId: ir.app.startPageId, history: [] }));
     }
   }, [ir, session.pageId]);
+
+  useEffect(() => {
+    onTraceChange?.(session.trace ?? []);
+  }, [session.trace, onTraceChange]);
 
   useEffect(() => {
     if (!session.toast) return;

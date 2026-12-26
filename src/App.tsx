@@ -15,6 +15,8 @@ import { fa } from './i18n/fa';
 import shopTemplateJson from './generated/shop-template.json';
 import { CommandBus } from './ir/bus';
 import { ProjectStore, type ProjectMeta } from './project/store';
+import { templateById } from './logic/blocks';
+import type { TraceEntry } from './logic/blocks';
 import { colorsFromPrimary, themePreset, themePresetCommands } from './theme/presets';
 import type { Command, Json, ProjectIr, Transaction } from './ir/types';
 import { BusError } from './ir/types';
@@ -95,6 +97,7 @@ export default function App() {
   const [projectOpen, setProjectOpen] = useState(false);
   const [projectStore] = useState(() => new ProjectStore());
   const [projectMetaState, setProjectMetaState] = useState<ProjectMeta | null>(null);
+  const [traceEntries, setTraceEntries] = useState<TraceEntry[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [sideTab, setSideTab] = useState<SideTab>('agent');
@@ -522,6 +525,7 @@ export default function App() {
                 onDropComponent={onDropComponent}
                 onQuickAdd={onQuickAdd}
                 initialRoute={initialRoute}
+                onTraceChange={setTraceEntries}
               />
             </PhoneFrame>
           </div>
@@ -572,6 +576,24 @@ export default function App() {
           onSetFont={(family) => {
             dispatch('تغییر فونت برنامه', [{ type: 'themeFontSet', fontFamily: family }]);
           }}
+          onApplyTemplate={(templateId) => {
+            if (!selectedNodeId) {
+              setToast('اول یک جزء روی بوم انتخاب کن.');
+              return;
+            }
+            const tpl = templateById(templateId);
+            if (!tpl) return;
+            const built = tpl.build(ir, editingPageId, selectedNodeId);
+            const commands: Command[] = [];
+            const localeStrings = ir.i18n.strings[ir.i18n.defaultLocale] ?? {};
+            if (!Object.prototype.hasOwnProperty.call(localeStrings, 'wf_message_text')) {
+              commands.push({ type: 'textSet', key: 'wf_message_text', value: 'انجام شد!', locale: null });
+            }
+            commands.push({ type: 'workflowSet', workflow: built.workflow });
+            commands.push({ type: 'eventSet', pageId: editingPageId, nodeId: selectedNodeId, event: 'tap', workflowId: built.workflow.id });
+            dispatch(`اعمال رفتار «${tpl.label}»`, commands, { selectNodeId: selectedNodeId, highlight: true });
+          }}
+          trace={traceEntries}
           {...inspectorHandlers}
         />
       </div>

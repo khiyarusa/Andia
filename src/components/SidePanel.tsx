@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import { InspectorPanel } from './InspectorPanel';
 import { LibraryPanel, type LibraryItem } from './LibraryPanel';
 import { ThemePanel } from './ThemePanel';
+import { LogicPanel } from './LogicPanel';
 import type { PaletteKind } from '../lib/componentFactory';
 
 export type SideTab = 'agent' | 'inspector' | 'library' | 'theme';
@@ -30,6 +31,8 @@ export function SidePanel({
   libraryItems,
   onApplyThemePreset,
   onSetFont,
+  onApplyTemplate,
+  trace,
   agent,
 }: {
   ir: ProjectIr;
@@ -51,6 +54,8 @@ export function SidePanel({
   libraryItems: LibraryItem[];
   onApplyThemePreset: (presetId: string) => void;
   onSetFont: (family: string) => void;
+  onApplyTemplate: (templateId: string) => void;
+  trace: any[];
   agent: AgentPanelProps;
 }) {
   const page = ir.pages.find((p) => p.id === pageId) ?? ir.pages[0];
@@ -121,7 +126,10 @@ export function SidePanel({
       </div>
       <div className="side-panel-body">
         {activeTab === 'library' && (
-          <LibraryPanel items={libraryItems} onAdd={onAddKind} />
+          <div className="library-scroll">
+            <LibraryPanel items={libraryItems} onAdd={onAddKind} />
+            <LogicPanel ir={ir} selectedNodeId={selectedNodeId} trace={trace ?? []} onApplyTemplate={onApplyTemplate} />
+          </div>
         )}
         {activeTab === 'theme' && (
           <ThemePanel ir={ir} onApplyPreset={onApplyThemePreset} onSetFont={onSetFont} />

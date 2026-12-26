@@ -213,7 +213,10 @@ export type Command =
   | { type: 'stateVarSet'; scope: 'app' | 'page'; pageId?: string | null; stateVar: StateVar }
   | { type: 'stateVarRemove'; scope: 'app' | 'page'; pageId?: string | null; name: string }
   | { type: 'validationSet'; rule: ValidationRule }
-  | { type: 'validationRemove'; id: string };
+  | { type: 'validationRemove'; id: string }
+  | { type: 'workflowSet'; workflow: Workflow }
+  | { type: 'workflowRemove'; id: string }
+  | { type: 'eventSet'; pageId: string; nodeId: string; event: string; workflowId: string | null };
 
 export type BehaviorAction =
   | { type: 'navigate'; pageId: string }

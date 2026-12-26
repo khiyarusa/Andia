@@ -735,6 +735,9 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
   // logic
   for (const [i, wf] of ir.logic.workflows.entries()) {
     const path = `logic.workflows[${i}]`;
+    if (!['tap', 'rowTap', 'submit', 'init', 'appStart', 'timer'].includes(wf.trigger)) {
+      add('workflow.trigger', `نوع رویداد ورک‌فلو«${wf.trigger}» شناخته نشده است`, `${path}.trigger`);
+    }
     if (wf.sourceId && !allNodes.has(wf.sourceId)) {
       add('workflow.sourceBroken', `منبع ورک‌فلو‌ی «${wf.id}» پیدا نشد`, `${path}.sourceId`);
     } else if (!wf.sourceId && ['tap', 'rowTap'].includes(wf.trigger)) {
@@ -755,6 +758,10 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
         'order.submit',
         'toast',
         'workflow.call',
+        'state.toggle',
+        'state.add',
+        'state.calc',
+        'delay',
       ];
       if (!ops.includes(step.op)) {
         add('workflow.op', `عملیات «${step.op}» پشتیبانی نمی‌شود`, `${sp}.op`);
@@ -766,6 +773,51 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
             add('step.pageBroken', 'مقصد ناوبری پیدا نشد', `${sp}.params.pageId`);
           }
           break;
+        case 'state.toggle': {
+          const name = step.params.name;
+          if (typeof name !== 'string' || !(appState.has(name) || ir.pages.some((p) => p.state.some((s) => s.name === name)))) {
+            add('step.stateBroken', 'استیت state.toggle وجود ندارد', sp);
+          } else if ((appState.get(name)?.kind ?? ir.pages.flatMap((p) => p.state).find((s) => s.name === name)?.kind) !== 'bool') {
+            add('step.typeMismatch', 'استیت state.toggle باید bool باشد', sp);
+          }
+          break;
+        }
+        case 'state.add': {
+          const name = step.params.name;
+          if (typeof name !== 'string' || !(appState.has(name) || ir.pages.some((p) => p.state.some((s) => s.name === name)))) {
+            add('step.stateBroken', 'استیت state.add وجود ندارد', sp);
+          } else if ((appState.get(name)?.kind ?? ir.pages.flatMap((p) => p.state).find((s) => s.name === name)?.kind) !== 'number') {
+            add('step.typeMismatch', 'استیت state.add باید number باشد', sp);
+          } else if (step.params.value !== undefined && typeof step.params.value !== 'number') {
+            add('step.typeMismatch', 'مقدار state.add باید عدد باشد', sp);
+          }
+          break;
+        }
+        case 'state.calc': {
+          const target = step.params.target ?? step.params.name;
+          const allStates = [...ir.logic.appState, ...ir.pages.flatMap((p) => p.state)];
+          const findState = (n: unknown) => allStates.find((s) => s.name === n);
+          if (typeof target !== 'string' || !findState(target)) add('step.stateBroken', 'استیت مقصد محاسبه پیدا نشد', sp);
+          else if (findState(target)?.kind !== 'number') add('step.typeMismatch', 'استیت مقصد محاسبه باید number باشد', sp);
+          for (const key of ['left', 'right']) {
+            const v = step.params[key];
+            if (typeof v !== 'number') {
+              if (typeof v !== 'string' || !findState(v) || findState(v)?.kind !== 'number') {
+                add('step.typeMismatch', `ورودی ${key} محاسبه باید عدد یا استیت عددی باشد`, sp);
+              }
+            }
+          }
+          if (step.params.operator !== undefined && !['add', 'sub', 'mul', 'div'].includes(String(step.params.operator))) {
+            add('step.calcOperator', 'عملگر محاسبه باید add، sub، mul یا div باشد', sp);
+          }
+          break;
+        }
+        case 'delay': {
+          if (step.params.ms !== undefined && (typeof step.params.ms !== 'number' || step.params.ms < 0 || step.params.ms > 60000)) {
+            add('step.delay', 'زمان تایمر باید بین ۰ تا ۶۰ ثانیه باشد', sp);
+          }
+          break;
+        }
         case 'state.set': {
           const name = step.params.name;
           if (typeof name !== 'string' || !(appState.has(name) || ir.pages.some((p) => p.state.some((s) => s.name === name)))) {
