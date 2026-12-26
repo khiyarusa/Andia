@@ -174,12 +174,7 @@ fn property_512_custom_files_validate_and_generate_deterministically() {
         let name = format!("Custom{i}");
         let mut ir = minimal_project();
         ir.custom = Some(CustomModel {
-            files: vec![file(
-                &format!("c_{i}"),
-                &name,
-                cap,
-                &perms.iter().copied().collect::<Vec<_>>(),
-            )],
+            files: vec![file(&format!("c_{i}"), &name, cap, &perms.to_vec())],
             components: vec![],
         });
         validate(&ir).unwrap_or_else(|e| panic!("valid custom {i} rejected: {e:?}"));
