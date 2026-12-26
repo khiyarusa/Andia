@@ -6,11 +6,13 @@
 pub mod build;
 pub mod codegen;
 pub mod command;
+pub mod doctor;
 pub mod fixtures;
 pub mod ir;
 pub mod keychain;
 pub mod migrate;
 pub mod project;
+pub mod signing;
 pub mod template;
 pub mod validation;
 

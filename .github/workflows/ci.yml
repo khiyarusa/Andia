@@ -148,6 +148,27 @@ jobs:
           ls -la app/build/outputs/apk/debug/
           aapt_path=$(find "$ANDROID_HOME/build-tools/36.0.0" -name aapt2 | head -1)
           "$aapt_path" dump badging app/build/outputs/apk/debug/app-debug.apk | head -20
+      - name: Build signed release AAB
+        run: |
+          set -euo pipefail
+          export ANDIA_KEYSTORE_PATH="$RUNNER_TEMP/andia-release.jks"
+          export ANDIA_KEY_ALIAS="andia"
+          export ANDIA_KEYSTORE_PASSWORD="$(openssl rand -hex 16)"
+          export ANDIA_KEY_PASSWORD="$ANDIA_KEYSTORE_PASSWORD"
+          keytool -genkeypair -v -keystore "$ANDIA_KEYSTORE_PATH" -alias "$ANDIA_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Andia, O=Amin" -storepass:env ANDIA_KEYSTORE_PASSWORD -keypass:env ANDIA_KEY_PASSWORD >/dev/null 2>&1
+          cd build/android
+          gradle bundleRelease --no-daemon --stacktrace
+          aab=app/build/outputs/bundle/release/app-release.aab
+          ls -la "$aab"
+          jarsigner -verify "$aab" | grep -q "jar verified"
+          unzip -l "$aab" | grep -q "base/manifest/AndroidManifest.xml"
+          unzip -l "$aab" | grep -q "base/dex/classes"
+          echo "AAB امضاشده ساخته و بررسی شد."
+      - name: Upload release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: andia-release-aab
+          path: build/android/app/build/outputs/bundle/release/app-release.aab
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

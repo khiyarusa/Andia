@@ -593,6 +593,21 @@ pub fn map_gradle_error(raw: &str) -> BuildFailure {
             "پوشه‌ی پروژه یا کش قابل نوشتن نیست. مسیر پروژه را بررسی کن و دوباره تلاش کن.",
             "پوشه‌ی پروژه یا کش",
         )
+    } else if lower.contains("outofmemory") || lower.contains("heap space") {
+        (
+            "memory",
+            "حافظه‌ی بیلد کم آمد",
+            "Gradle حافظه‌ی کافی نداشت؛ پنجره‌های سنگین را ببند یا سقف حافظه‌ی بیلد را زیاد کن.",
+            "بخش خروجی › بیلد",
+        )
+    } else if lower.contains("keystore") || lower.contains("jarsigner") || lower.contains("signing")
+    {
+        (
+            "signing",
+            "امضای ریلیز مشکل دارد",
+            "رمز یا مسیر کی‌استور درست نیست؛ رمز هرگز در لاگ نمی‌آید. مسیر و نام مستعار را بررسی کن.",
+            "بخش خروجی › امضا و AAB",
+        )
     } else {
         (
             "unknown",

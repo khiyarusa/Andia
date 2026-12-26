@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import type { ProjectIr } from '../ir/types';
 import { PLATFORM_NOTES, paritySummary, previewTree } from '../parity/parity';
 import { DEVICE_PROFILES, buildDeviceSteps } from '../device/device';
+import { planReleaseBundle, validateKeystoreRequest, verifyBundleEntries } from '../signing/signing';
+import { inspectInstallation, planFullDoctor, resolveMirror } from '../doctor/doctor';
+import { errorCatalog, mapBuildError } from '../errors/gradle';
 import { Icon } from './Icon';
 import '../styles/export.css';
 
@@ -84,7 +87,10 @@ export function QualityDialog({
         <div className="export-body quality-body" data-testid={`quality-panel-${section}`}>
           {section === 'parity' && <ParitySection ir={ir} />}
           {section === 'device' && <DeviceSection ir={ir} />}
-          {section !== 'parity' && section !== 'device' && <PendingSection id={section} />}
+          {section === 'signing' && <SigningSection ir={ir} />}
+          {section === 'doctor' && <DoctorSection />}
+          {section === 'errors' && <ErrorsSection ir={ir} />}
+          {!['parity', 'device', 'signing', 'doctor', 'errors'].includes(section) && <PendingSection id={section} />}
         </div>
       </div>
     </div>
@@ -216,6 +222,167 @@ function DeviceSection({ ir }: { ir: ProjectIr }) {
           </span>
         ))}
       </div>
+    </section>
+  );
+}
+
+function SigningSection({ ir }: { ir: ProjectIr }) {
+  const release = planReleaseBundle(ir, 'release');
+  const debug = planReleaseBundle(ir, 'debug');
+  const check = validateKeystoreRequest({
+    alias: 'andia_release',
+    storePath: '/secure/andia-release.jks',
+    password: 'Strong-Release-Pass-2026',
+    confirmPassword: 'Strong-Release-Pass-2026',
+    dname: 'CN=Andia, O=Amin',
+    validityDays: 9125,
+  });
+  const bundle = verifyBundleEntries(
+    ['base/manifest/AndroidManifest.xml', 'base/dex/classes.dex', 'base/res/values/strings.xml'],
+    true,
+  );
+  return (
+    <section className="quality-section" data-testid="signing-section">
+      <div className="doctor-intro">
+        <strong>امضای ریلیز، کی‌استور امن و AAB</strong>
+        <p>{release.plainExplanation}</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>APK دیباگ</span>
+          <strong>{debug.artifact}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>بسته‌ی فروشگاه (AAB)</span>
+          <strong>{release.artifact}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>اعتبارسنجی کی‌استور</span>
+          <strong>{check.ok ? 'معتبر · رمز فقط در env' : check.issues[0]}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>بررسی بسته</span>
+          <strong>{bundle.human}</strong>
+        </div>
+      </div>
+      <div className="apk-card" data-testid="signing-backup-warning">
+        <strong>هشدار بکاپ کی‌استور</strong>
+        <p>{release.backupWarning}</p>
+        <p className="insp-note">رمز کی‌استور هرگز چاپ، ذخیره‌ی خام یا وارد آرگومان فرمان نمی‌شود و از متغیر محیطی خوانده می‌شود.</p>
+      </div>
+      <div className="apk-checks">
+        {release.checks.map((c) => (
+          <span key={c} className="apk-check ok">
+            <Icon name="check" size={12} />
+            <code dir="ltr">{c}</code>
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DoctorSection() {
+  const paths = { javaHome: '/jdk17', gradleBin: '/gradle', androidHome: '/sdk', cacheDir: '/cache/andia' };
+  const findings = inspectInstallation(paths);
+  const plan = planFullDoctor(paths, findings, [
+    { id: 'jdk17', title: 'JDK 17', sizeMb: 180, path: 'jdk17.zip', checksum: 'sha256-1' },
+  ]);
+  const mirror = resolveMirror('https://mirror.example.ir/android');
+  return (
+    <section className="quality-section" data-testid="doctor-full-section">
+      <div className="doctor-intro">
+        <strong>Doctor کامل SDK/JDK/Gradle</strong>
+        <p>{plan.cacheNote}</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>وضعیت</span>
+          <strong>{plan.ready ? 'آماده‌ی بیلد' : 'نیاز به آماده‌سازی با رضایت'}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>آینه‌ی فعال</span>
+          <strong dir="ltr">{mirror.mirror}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>بافت‌های بررسی‌شده</span>
+          <strong>{findings.length}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>دانلود بدون رضایت</span>
+          <strong>هرگز</strong>
+        </div>
+      </div>
+      <ul className="doctor-list">
+        {findings.map((f) => (
+          <li key={f.tool} className="doctor-item">
+            <span className={f.present && !f.incomplete ? 'doctor-status ok' : 'doctor-status'}>
+              {f.present && !f.incomplete ? <Icon name="check" size={12} /> : '!'}
+            </span>
+            <div>
+              <strong>{f.tool}</strong>
+              <p>{f.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="apk-card">
+        <strong>کش آفلاین، ادامه‌ی دانلود و آینه</strong>
+        <p>{mirror.speedNote} دانلود قطع‌شده از همان بایت ادامه می‌یابد و نصب ناقص فقط همان بخش را تعمیر می‌کند.</p>
+      </div>
+    </section>
+  );
+}
+
+function ErrorsSection({ ir }: { ir: ProjectIr }) {
+  const catalog = errorCatalog();
+  const sample = mapBuildError('e: file:///x/Screens.kt:12:3 Unresolved reference: hero_title', ir);
+  return (
+    <section className="quality-section" data-testid="errors-section">
+      <div className="doctor-intro">
+        <strong>نگاشت خطای Gradle به زبان ساده</strong>
+        <p>هر خطا به صفحه و جزء و راه رفع انسانی نگاشت می‌شود؛ متن خام فقط در جزئیات حرفه‌ای است و رازها حذف می‌شوند.</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>خطاهای شناخته‌شده</span>
+          <strong>{catalog.length}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>جزء مقصر نمونه</span>
+          <strong>{sample.culprit}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>پیام نمونه</span>
+          <strong>{sample.title}</strong>
+        </div>
+        <div className="apk-stat">
+          <span>راه رفع</span>
+          <strong>{sample.fix[0]}</strong>
+        </div>
+      </div>
+      <table className="quality-table">
+        <thead>
+          <tr>
+            <th>کد</th>
+            <th>عنوان</th>
+            <th>نمونه‌ی خطا</th>
+          </tr>
+        </thead>
+        <tbody>
+          {catalog.map((c) => (
+            <tr key={c.code} data-testid={`error-row-${c.code}`}>
+              <td><code dir="ltr">{c.code}</code></td>
+              <td>{c.title}</td>
+              <td><code dir="ltr">{c.sample}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <details className="plugin-settings-preview">
+        <summary>جزئیات خام برای برنامه‌نویس</summary>
+        <pre className="code-view" dir="ltr">{sample.rawDetails}</pre>
+      </details>
     </section>
   );
 }
