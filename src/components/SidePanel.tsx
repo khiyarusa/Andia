@@ -35,6 +35,7 @@ export function SidePanel({
   onSetFont,
   onApplyTemplate,
   onToggleNative,
+  onOpenDsl,
   trace,
   agent,
 }: {
@@ -59,6 +60,7 @@ export function SidePanel({
   onSetFont: (family: string) => void;
   onApplyTemplate: (templateId: string) => void;
   onToggleNative: (kind: string, enabled: boolean) => void;
+  onOpenDsl?: () => void;
   trace: any[];
   agent: AgentPanelProps;
 }) {
@@ -134,7 +136,7 @@ export function SidePanel({
             <LibraryPanel items={libraryItems} onAdd={onAddKind} />
             <DataPanel ir={ir} />
             <NativePanel ir={ir} onToggle={onToggleNative} />
-            <LogicPanel ir={ir} selectedNodeId={selectedNodeId} trace={trace ?? []} onApplyTemplate={onApplyTemplate} />
+            <LogicPanel ir={ir} selectedNodeId={selectedNodeId} trace={trace ?? []} onApplyTemplate={onApplyTemplate} onOpenDsl={onOpenDsl} />
           </div>
         )}
         {activeTab === 'theme' && (

@@ -2045,3 +2045,16 @@
 .native-info strong { font-size: 12px; }
 .native-info small { font-size: 10px; opacity: 0.68; }
 .native-err { color: var(--ui-danger, #a63d35) !important; opacity: 1 !important; }
+
+.dsl-modal { max-width: 820px; width: min(92vw, 820px); }
+.dsl-issues {
+  max-height: 120px;
+  overflow: auto;
+  color: #a23b2a;
+  font-size: 12px;
+  padding-inline-start: 18px;
+  margin: 8px 0 0;
+}
+.dsl-guide { margin-top: 8px; font-size: 12px; }
+.dsl-guide ul { margin: 6px 0; padding-inline-start: 18px; }
+.dsl-guide code { direction: ltr; unicode-bidi: embed; background: #f4f0e6; padding: 1px 4px; border-radius: 4px; }

@@ -1,5 +1,6 @@
 import type { ProjectIr } from '../ir/types';
 import { BEHAVIOR_TEMPLATES, BLOCK_CATALOG, describeStep, traceSummary } from '../logic/blocks';
+import { DSL_GUIDE } from '../logic/dsl';
 import { Icon } from './Icon';
 
 export function LogicPanel({
@@ -7,14 +8,38 @@ export function LogicPanel({
   selectedNodeId,
   trace,
   onApplyTemplate,
+  onOpenDsl,
 }: {
   ir: ProjectIr;
   selectedNodeId: string | null;
   trace: { workflowId: string; stepIndex: number; op: string; params: Record<string, any>; summary: string; timestampMs: number }[];
   onApplyTemplate: (templateId: string) => void;
+  onOpenDsl?: () => void;
 }) {
   return (
     <div className="logic-panel" data-testid="logic-panel">
+      {onOpenDsl && (
+        <section className="library-group">
+          <h4>منطق با DSL تایپ‌دار</h4>
+          <p className="library-intro">
+            منطق پیچیده‌تر را با متن خوانا و تایپ‌دار بنویس؛ خطای نوع و ارجاع قبل از بیلد با شماره‌ی خط نشان داده
+            می‌شود و راه فرار Kotlin/Compose باز است.
+          </p>
+          <button type="button" className="mini-btn" onClick={onOpenDsl} data-testid="open-dsl">
+            باز کردن ویرایشگر DSL
+          </button>
+          <details className="dsl-guide">
+            <summary>راهنمای ساختارها ({DSL_GUIDE.length})</summary>
+            <ul>
+              {DSL_GUIDE.map((g) => (
+                <li key={g.structure}>
+                  <code dir="ltr">{g.example}</code> — {g.description}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      )}
       <section className="library-group">
         <h4>قالب رفتار آماده</h4>
         <p className="library-intro">

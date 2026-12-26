@@ -619,6 +619,7 @@ export default function App() {
             );
           }}
           trace={traceEntries}
+          onOpenDsl={() => setEditorOpen(true)}
           {...inspectorHandlers}
         />
       </div>
@@ -694,7 +695,16 @@ export default function App() {
           onToast={(msg) => setToast(msg)}
         />
       )}
-      {editorOpen && <LazyMonaco onClose={() => setEditorOpen(false)} />}
+      {editorOpen && (
+        <LazyMonaco
+          onClose={() => setEditorOpen(false)}
+          ir={ir}
+          onApplyDsl={(commands, title) => {
+            const ok = dispatch(title, commands, { selectNodeId: null });
+            if (ok) setToast('منطق از DSL اعمال شد.');
+          }}
+        />
+      )}
     </div>
   );
 }

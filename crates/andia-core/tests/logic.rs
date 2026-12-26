@@ -158,3 +158,51 @@ fn property_workflow_blocks_validate_512() {
         let _ = page_id;
     }
 }
+
+#[test]
+fn contract_workflow_codegen_is_deterministic() {
+    use andia_core::codegen::generate_android;
+    let mut project = minimal_project();
+    let page_id = project.app.start_page_id.clone();
+    project.logic.workflows.push(wf(
+        "wf_deterministic",
+        "appStart",
+        None,
+        vec![
+            WorkflowStep {
+                op: "delay".into(),
+                params: BTreeMap::from([("ms".into(), json!(120))]),
+            },
+            WorkflowStep {
+                op: "toast".into(),
+                params: BTreeMap::from([("messageKey".into(), json!("hello"))]),
+            },
+        ],
+    ));
+    project
+        .i18n
+        .strings
+        .entry(project.i18n.default_locale.clone())
+        .or_default()
+        .insert("hello".into(), "سلام".into());
+    let a = generate_android(&project).expect("codegen");
+    let b = generate_android(&project).expect("codegen");
+    assert_eq!(a.files, b.files);
+    assert!(!a.files.is_empty());
+    let _ = page_id;
+    for i in 0..64 {
+        let mut p = minimal_project();
+        p.logic.workflows.push(wf(
+            &format!("wf_det_{i}"),
+            "appStart",
+            None,
+            vec![WorkflowStep {
+                op: "delay".into(),
+                params: BTreeMap::from([("ms".into(), json!(i % 500))]),
+            }],
+        ));
+        let x = generate_android(&p).expect("codegen");
+        let y = generate_android(&p).expect("codegen");
+        assert_eq!(x.files, y.files);
+    }
+}
