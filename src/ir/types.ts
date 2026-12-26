@@ -12,6 +12,26 @@ export interface ProjectIr {
   i18n: I18nModel;
   assets: Asset[];
   output: OutputConfig;
+  api?: ApiModel;
+}
+
+export interface ApiModel {
+  connectors: ApiConnector[];
+}
+
+export interface ApiConnector {
+  id: string;
+  name: string;
+  baseUrl: string;
+  method: string;
+  path: string;
+  headers: Record<string, string>;
+  responsePath?: string | null;
+  tableId?: string | null;
+  cacheTtlSecs: number;
+  offlineQueue: boolean;
+  conflictPolicy: string;
+  vaultKey?: string | null;
 }
 
 export interface AppInfo {
@@ -221,7 +241,9 @@ export type Command =
   | { type: 'tableRemove'; id: string }
   | { type: 'tableRowSet'; tableId: string; row: Record<string, Json> }
   | { type: 'tableRowRemove'; tableId: string; rowId: string }
-  | { type: 'tableMigrationSet'; tableId: string; version: number; steps: string[] };
+  | { type: 'tableMigrationSet'; tableId: string; version: number; steps: string[] }
+  | { type: 'apiConnectorSet'; connector: ApiConnector }
+  | { type: 'apiConnectorRemove'; id: string };
 
 export type BehaviorAction =
   | { type: 'navigate'; pageId: string }

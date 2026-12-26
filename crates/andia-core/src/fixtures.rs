@@ -675,6 +675,7 @@ pub fn preview_demo_project() -> ProjectIr {
             strings: BTreeMap::from([("fa".into(), demo_strings())]),
         },
         assets: demo_assets(),
+        api: None,
         output: OutputConfig {
             output_type: "apk".into(),
             signing: "debug".into(),
@@ -788,6 +789,7 @@ pub fn minimal_project() -> ProjectIr {
             strings: BTreeMap::from([("fa".into(), fa)]),
         },
         assets: vec![],
+        api: None,
         output: OutputConfig {
             output_type: "apk".into(),
             signing: "debug".into(),

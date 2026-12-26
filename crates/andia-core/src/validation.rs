@@ -134,6 +134,7 @@ impl<'a> Ctx<'a> {
         self.validate_navigation(issues);
         self.validate_data(issues);
         self.validate_logic(issues);
+        self.validate_api(issues);
         self.validate_native(issues);
         self.validate_i18n(issues);
         self.validate_assets(issues);
@@ -1760,6 +1761,80 @@ impl<'a> Ctx<'a> {
                 )),
             },
             _ => {}
+        }
+    }
+
+    fn validate_api(&mut self, issues: &mut Vec<ValidationIssue>) {
+        let Some(api) = &self.ir.api else { return };
+        let mut ids = BTreeSet::new();
+        for (i, c) in api.connectors.iter().enumerate() {
+            let path = format!("api.connectors[{i}]");
+            if c.id.trim().is_empty() || !ids.insert(c.id.as_str()) {
+                issues.push(ValidationIssue::new(
+                    "api.duplicateId",
+                    "شناسه‌ی کانکتور تکراری یا خالی است",
+                    format!("{path}.id"),
+                ));
+            }
+            if !(c.base_url.starts_with("http://") || c.base_url.starts_with("https://")) {
+                issues.push(ValidationIssue::new(
+                    "api.baseUrl",
+                    "آدرس پایه‌ی کانکتور معتبر نیست",
+                    format!("{path}.baseUrl"),
+                ));
+            }
+            if !matches!(
+                c.method.as_str(),
+                "GET" | "POST" | "PUT" | "DELETE" | "PATCH"
+            ) {
+                issues.push(ValidationIssue::new(
+                    "api.method",
+                    "متد کانکتور پشتیبانی نمی‌شود",
+                    format!("{path}.method"),
+                ));
+            }
+            if !matches!(
+                c.conflict_policy.as_str(),
+                "serverWins" | "clientWins" | "latest"
+            ) {
+                issues.push(ValidationIssue::new(
+                    "api.conflictPolicy",
+                    "قانون تعارض کانکتور شناخته نشد",
+                    format!("{path}.conflictPolicy"),
+                ));
+            }
+            if let Some(tid) = &c.table_id {
+                if !self.ir.data.tables.iter().any(|t| &t.id == tid) {
+                    issues.push(ValidationIssue::new(
+                        "api.tableBroken",
+                        "جدول مقصد کانکتور پیدا نشد",
+                        format!("{path}.tableId"),
+                    ));
+                }
+            }
+            if let Some(tref) = &c.vault_key {
+                if tref.is_empty()
+                    || tref.len() > 64
+                    || !tref
+                        .chars()
+                        .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+                {
+                    issues.push(ValidationIssue::new(
+                        "api.vaultKey",
+                        "نام گاوصندوق توکن معتبر نیست",
+                        format!("{path}.vaultKey"),
+                    ));
+                }
+            }
+            for (k, v) in &c.headers {
+                if k.eq_ignore_ascii_case("authorization") || looks_like_secret(v) {
+                    issues.push(ValidationIssue::new(
+                        "api.secretHeader",
+                        "هدر حاوی راز مستقیم مجاز نیست؛ از ارجاع گاوصندوق استفاده کن",
+                        format!("{path}.headers.{k}"),
+                    ));
+                }
+            }
         }
     }
 

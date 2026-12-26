@@ -1121,6 +1121,7 @@ pub fn shop_template() -> ProjectIr {
             strings: BTreeMap::from([("fa".into(), strings())]),
         },
         assets: shop_assets(),
+        api: None,
         output: OutputConfig {
             output_type: "apk".into(),
             signing: "debug".into(),

@@ -709,6 +709,24 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       table.migration = { version: cmd.version, steps: [...table.migration.steps, ...cmd.steps] };
       return;
     }
+    case 'apiConnectorSet': {
+      const c = cmd.connector;
+      if (!c.id.trim() || !c.name.trim()) throw err('api.invalid', 'کانکتور به شناسه و نام نیاز دارد');
+      if (!/^https?:\/\//.test(c.baseUrl)) throw err('api.baseUrl', 'آدرس پایه باید با http یا https شروع شود');
+      if (!['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].includes(c.method)) throw err('api.method', 'متد درخواست پشتیبانی نمی‌شود');
+      if (c.vaultKey && !/^[A-Za-z0-9_-]{1,64}$/.test(c.vaultKey)) throw err('api.vaultKey', 'نام گاوصندوق توکن معتبر نیست');
+      ir.api ??= { connectors: [] };
+      const idx = ir.api.connectors.findIndex((x) => x.id === c.id);
+      const stored = JSON.parse(JSON.stringify(c));
+      if (idx >= 0) ir.api.connectors[idx] = stored;
+      else ir.api.connectors.push(stored);
+      return;
+    }
+    case 'apiConnectorRemove': {
+      if (!ir.api?.connectors.some((c) => c.id === cmd.id)) throw err('api.notFound', 'کانکتور پیدا نشد');
+      ir.api.connectors = ir.api.connectors.filter((c) => c.id !== cmd.id);
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);

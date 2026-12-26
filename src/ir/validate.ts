@@ -914,6 +914,25 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
     add('nav.transition', 'نوع گذار ناوبری باید slide، fade یا none باشد', 'navigation.transition');
   }
 
+  // api connectors
+  if (ir.api) {
+    const ids = new Set<string>();
+    for (const [i, c] of ir.api.connectors.entries()) {
+      const path = `api.connectors[${i}]`;
+      if (!c.id.trim() || ids.has(c.id)) add('api.duplicateId', 'شناسه‌ی کانکتور تکراری یا خالی است', `$path.id`);
+      ids.add(c.id);
+      if (!/^https?:\/\//.test(c.baseUrl)) add('api.baseUrl', 'آدرس پایه‌ی کانکتور معتبر نیست', `${path}.baseUrl`);
+      if (!['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].includes(c.method)) add('api.method', 'متد کانکتور پشتیبانی نمی‌شود', `${path}.method`);
+      if (!['serverWins', 'clientWins', 'latest'].includes(c.conflictPolicy)) add('api.conflictPolicy', 'قانون تعارض کانکتور شناخته نشد', `${path}.conflictPolicy`);
+      if (c.tableId && !tables.has(c.tableId)) add('api.tableBroken', 'جدول مقصد کانکتور پیدا نشد', `${path}.tableId`);
+      if (c.vaultKey && !/^[A-Za-z0-9_-]{1,64}$/.test(c.vaultKey)) add('api.vaultKey', 'نام گاوصندوق توکن معتبر نیست', `${path}.vaultKey`);
+      for (const [k, v] of Object.entries(c.headers)) {
+        if (/authorization/i.test(k)) add('api.secretHeader', 'هدر Authorization نباید مقدار مستقیم داشته باشد؛ از ارجاع گاوصندوق استفاده کن', `${path}.headers.${k}`);
+        if (looksLikeSecret(v)) add('api.secretHeader', 'مقدار هدر شبیه راز است؛ راز فقط در گاوصندوق می‌ماند', `${path}.headers.${k}`);
+      }
+    }
+  }
+
   // native
   for (const [i, cap] of ir.native.capabilities.entries()) {
     const path = `native.capabilities[${i}]`;

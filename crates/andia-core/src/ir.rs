@@ -126,6 +126,39 @@ pub struct ProjectIr {
     pub i18n: I18nModel,
     pub assets: Vec<Asset>,
     pub output: OutputConfig,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api: Option<ApiModel>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApiModel {
+    #[serde(default)]
+    pub connectors: Vec<ApiConnector>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApiConnector {
+    pub id: String,
+    pub name: String,
+    pub base_url: String,
+    pub method: String,
+    pub path: String,
+    #[serde(default)]
+    pub headers: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table_id: Option<String>,
+    #[serde(default)]
+    pub cache_ttl_secs: u32,
+    #[serde(default)]
+    pub offline_queue: bool,
+    #[serde(default)]
+    pub conflict_policy: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vault_key: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

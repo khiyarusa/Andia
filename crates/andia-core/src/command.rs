@@ -181,6 +181,12 @@ pub enum Command {
         version: u32,
         steps: Vec<String>,
     },
+    ApiConnectorSet {
+        connector: ApiConnector,
+    },
+    ApiConnectorRemove {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1802,6 +1808,45 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                 strip_events(&mut page.root, id);
             }
             ir.logic.workflows.retain(|w| w.id != *id);
+            Ok(())
+        }
+        Command::ApiConnectorSet { connector } => {
+            if connector.id.trim().is_empty() || connector.name.trim().is_empty() {
+                return Err(err("api.invalid", "کانکتور به شناسه و نام نیاز دارد"));
+            }
+            if !(connector.base_url.starts_with("http://")
+                || connector.base_url.starts_with("https://"))
+            {
+                return Err(err(
+                    "api.baseUrl",
+                    "آدرس پایه باید با http یا https شروع شود",
+                ));
+            }
+            if !matches!(
+                connector.method.as_str(),
+                "GET" | "POST" | "PUT" | "DELETE" | "PATCH"
+            ) {
+                return Err(err("api.method", "متد درخواست پشتیبانی نمی‌شود"));
+            }
+            let api = ir
+                .api
+                .get_or_insert_with(|| ApiModel { connectors: vec![] });
+            if let Some(existing) = api.connectors.iter_mut().find(|c| c.id == connector.id) {
+                *existing = connector.clone();
+            } else {
+                api.connectors.push(connector.clone());
+            }
+            Ok(())
+        }
+        Command::ApiConnectorRemove { id } => {
+            let Some(api) = ir.api.as_mut() else {
+                return Err(err("api.notFound", "کانکتور پیدا نشد"));
+            };
+            let before = api.connectors.len();
+            api.connectors.retain(|c| c.id != *id);
+            if api.connectors.len() == before {
+                return Err(err("api.notFound", "کانکتور پیدا نشد"));
+            }
             Ok(())
         }
         Command::TableSet { table } => {
