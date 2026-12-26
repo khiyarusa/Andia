@@ -1167,12 +1167,28 @@ impl<'a> Ctx<'a> {
                 self.turn(&tab.label_key, &format!("{path}.labelKey"), issues);
             }
         }
+        let mut link_ids = BTreeSet::new();
+        let mut link_paths = BTreeSet::new();
         for (i, link) in nav.deeplinks.iter().enumerate() {
             let path = format!("navigation.deeplinks[{i}]");
+            if link.id.trim().is_empty() || !link_ids.insert(link.id.as_str()) {
+                issues.push(ValidationIssue::new(
+                    "deeplink.duplicateId",
+                    "شناسه‌ی دیپ‌لینک تکراری یا خالی است",
+                    format!("{path}.id"),
+                ));
+            }
             if !link.path.starts_with('/') {
                 issues.push(ValidationIssue::new(
                     "deeplink.path",
                     "مسیر دیپ‌لینک باید با / شروع شود",
+                    format!("{path}.path"),
+                ));
+            }
+            if !link_paths.insert(link.path.as_str()) {
+                issues.push(ValidationIssue::new(
+                    "deeplink.duplicatePath",
+                    "مسیر دیپ‌لینک تکراری است",
                     format!("{path}.path"),
                 ));
             }
@@ -1181,6 +1197,24 @@ impl<'a> Ctx<'a> {
                     "deeplink.pageBroken",
                     "دیپ‌لینک به صفحه‌ی موجود اشاره نمی‌کند",
                     format!("{path}.pageId"),
+                ));
+            }
+        }
+        if let Some(nf) = &nav.not_found_page_id {
+            if !self.page_ids.contains(nf.as_str()) {
+                issues.push(ValidationIssue::new(
+                    "nav.notFoundBroken",
+                    "صفحه‌ی پیدا‌نشده به صفحه‌ی موجود اشاره نمی‌کند",
+                    "navigation.notFoundPageId",
+                ));
+            }
+        }
+        if let Some(t) = &nav.transition {
+            if !matches!(t.as_str(), "slide" | "fade" | "none") {
+                issues.push(ValidationIssue::new(
+                    "nav.transition",
+                    "نوع گذار ناوبری باید slide، fade یا none باشد",
+                    "navigation.transition",
                 ));
             }
         }

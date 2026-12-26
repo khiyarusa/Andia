@@ -475,6 +475,74 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       }
       return;
     }
+    case 'navigationSettingsSet': {
+      if (cmd.notFoundPageId === undefined && cmd.transition === undefined) {
+        throw err('nav.nothingToSet', 'هیچ تنظیمی برای ناوبری داده نشده');
+      }
+      if (cmd.notFoundPageId !== undefined) {
+        if (cmd.notFoundPageId && !ir.pages.some((p) => p.id === cmd.notFoundPageId)) {
+          throw err('nav.notFoundBroken', 'صفحه‌ی پیدا‌نشده وجود ندارد');
+        }
+        if (cmd.notFoundPageId) ir.navigation.notFoundPageId = cmd.notFoundPageId;
+        else delete ir.navigation.notFoundPageId;
+      }
+      if (cmd.transition !== undefined && cmd.transition !== null) {
+        if (!['slide', 'fade', 'none'].includes(cmd.transition)) {
+          throw err('nav.transition', 'نوع گذار ناوبری باید slide، fade یا none باشد');
+        }
+        ir.navigation.transition = cmd.transition;
+      }
+      return;
+    }
+    case 'deeplinkSet': {
+      const link = cmd.deeplink;
+      if (!link.id.trim() || !link.path.startsWith('/')) {
+        throw err('deeplink.invalid', 'دیپ‌لینک به شناسه و مسیر شروع‌شونده با / نیاز دارد');
+      }
+      if (!ir.pages.some((p) => p.id === link.pageId)) {
+        throw err('deeplink.pageBroken', 'صفحه‌ی دیپ‌لینک وجود ندارد');
+      }
+      const existing = ir.navigation.deeplinks.find((l) => l.id === link.id);
+      if (existing && existing.path !== link.path) {
+        throw err('deeplink.duplicateId', 'شناسه‌ی دیپ‌لینک تکراری است');
+      }
+      ir.navigation.deeplinks = ir.navigation.deeplinks.filter((l) => l.id !== link.id);
+      ir.navigation.deeplinks.push({ ...link });
+      return;
+    }
+    case 'deeplinkRemove': {
+      const before = ir.navigation.deeplinks.length;
+      ir.navigation.deeplinks = ir.navigation.deeplinks.filter((l) => l.id !== cmd.id);
+      if (ir.navigation.deeplinks.length === before) {
+        throw err('deeplink.notFound', 'دیپ‌لینک پیدا نشد');
+      }
+      return;
+    }
+    case 'navTabSet': {
+      const tab = cmd.tab;
+      if (!tab.id.trim() || !tab.labelKey.trim()) {
+        throw err('nav.tabInvalid', 'آیتم ناوبری به شناسه و متن نیاز دارد');
+      }
+      if (!ir.pages.some((p) => p.id === tab.pageId)) {
+        throw err('nav.pageBroken', 'صفحه‌ی آیتم ناوبری وجود ندارد');
+      }
+      const list = cmd.kind === 'tabs' ? ir.navigation.tabs : cmd.kind === 'drawer' ? ir.navigation.drawer : null;
+      if (!list) throw err('nav.kind', 'نوع ناوبری باید tabs یا drawer باشد');
+      const idx = list.findIndex((t) => t.id === tab.id);
+      if (idx >= 0) list[idx] = { ...tab };
+      else list.push({ ...tab });
+      return;
+    }
+    case 'navTabRemove': {
+      const list = cmd.kind === 'tabs' ? ir.navigation.tabs : cmd.kind === 'drawer' ? ir.navigation.drawer : null;
+      if (!list) throw err('nav.kind', 'نوع ناوبری باید tabs یا drawer باشد');
+      const before = list.length;
+      const next = list.filter((t) => t.id !== cmd.id);
+      if (next.length === before) throw err('nav.tabNotFound', 'آیتم ناوبری پیدا نشد');
+      if (cmd.kind === 'tabs') ir.navigation.tabs = next;
+      else ir.navigation.drawer = next;
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);

@@ -980,3 +980,27 @@
     transition: none;
   }
 }
+
+/* ناوبری: گذار صفحه و حالت مسیر پیدا‌نشده (مرحله ۱۱) */
+.pv-page-body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.pv-trans-fade .pv-page-body { animation: pv-fade 0.24s ease both; }
+.pv-trans-slide .pv-page-body { animation: pv-slide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes pv-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pv-slide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.pvc-route-miss {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: var(--pv-space-md, 12px);
+  padding: var(--pv-space-lg, 16px);
+  border-radius: var(--pv-radius-md, 12px);
+  background: var(--pv-accent-soft);
+  color: var(--pv-accent-ink);
+  text-align: center;
+  font-size: var(--pv-fs-sm, 13px);
+}
+.pvc-route-miss strong { font-size: var(--pv-fs-md, 15px); }
+@media (prefers-reduced-motion: reduce) {
+  .pv-page-body { animation: none !important; }
+}

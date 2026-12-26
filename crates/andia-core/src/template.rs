@@ -1091,6 +1091,8 @@ pub fn shop_template() -> ProjectIr {
             tabs,
             drawer: vec![],
             deeplinks: vec![],
+            not_found_page_id: None,
+            transition: None,
         },
         data: DataModel {
             tables: vec![products_table(), orders_table()],

@@ -13,7 +13,7 @@ import { LazyMonaco } from './editor/LazyMonaco';
 import { fa } from './i18n/fa';
 import shopTemplateJson from './generated/shop-template.json';
 import { CommandBus } from './ir/bus';
-import { ProjectStore, projectMeta, type ProjectMeta } from './project/store';
+import { ProjectStore, type ProjectMeta } from './project/store';
 import type { Command, Json, ProjectIr, Transaction } from './ir/types';
 import { BusError } from './ir/types';
 import type { AgentRunResponse } from './components/AgentPanel';
@@ -98,6 +98,12 @@ export default function App() {
   const [sideTab, setSideTab] = useState<SideTab>('agent');
   const [highlightIds, setHighlightIds] = useState<string[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [initialRoute] = useState<string | null>(() => {
+    const r = param('route');
+    if (r) return r;
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#/')) return window.location.hash.slice(1);
+    return null;
+  });
   const [editingPageId, setEditingPageId] = useState<string>(() => {
     const wanted = param('page');
     if (wanted && initialProject.pages.some((p) => p.id === wanted)) return wanted;
@@ -513,6 +519,7 @@ export default function App() {
                 highlightIds={highlightIds}
                 onDropComponent={onDropComponent}
                 onQuickAdd={onQuickAdd}
+                initialRoute={initialRoute}
               />
             </PhoneFrame>
           </div>

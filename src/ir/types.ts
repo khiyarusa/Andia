@@ -60,6 +60,8 @@ export interface Navigation {
   tabs: NavTab[];
   drawer: NavTab[];
   deeplinks: { id: string; path: string; pageId: string }[];
+  notFoundPageId?: string | null;
+  transition?: string;
 }
 
 export interface NavTab {
@@ -201,7 +203,12 @@ export type Command =
       versionName?: string | null;
     }
   | { type: 'templateApply'; template: string }
-  | { type: 'projectReplace'; ir: ProjectIr };
+  | { type: 'projectReplace'; ir: ProjectIr }
+  | { type: 'navigationSettingsSet'; notFoundPageId?: string | null; transition?: string | null }
+  | { type: 'deeplinkSet'; deeplink: { id: string; path: string; pageId: string } }
+  | { type: 'deeplinkRemove'; id: string }
+  | { type: 'navTabSet'; kind: 'tabs' | 'drawer'; tab: NavTab }
+  | { type: 'navTabRemove'; kind: 'tabs' | 'drawer'; id: string };
 
 export type BehaviorAction =
   | { type: 'navigate'; pageId: string }

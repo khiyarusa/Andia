@@ -688,9 +688,23 @@ fn manifest_xml(ctx: &Ctx) -> String {
         let _ = writeln!(perms, "    <uses-permission android:name=\"{p}\" />");
     }
     format!(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n{perms}\n    <application\n        android:allowBackup=\"true\"\n        android:icon=\"@mipmap/ic_launcher\"\n        android:roundIcon=\"@mipmap/ic_launcher_round\"\n        android:label=\"@string/app_name\"\n        android:supportsRtl=\"true\"\n        android:theme=\"@style/Theme.Andia\">\n        <activity\n            android:name=\"{pkg}.generated.MainActivity\"\n            android:exported=\"true\"\n            android:screenOrientation=\"portrait\"\n            android:windowSoftInputMode=\"adjustResize\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n",
-        pkg = ctx.package
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n{perms}\n    <application\n        android:allowBackup=\"true\"\n        android:icon=\"@mipmap/ic_launcher\"\n        android:roundIcon=\"@mipmap/ic_launcher_round\"\n        android:label=\"@string/app_name\"\n        android:supportsRtl=\"true\"\n        android:theme=\"@style/Theme.Andia\">\n        <activity\n            android:name=\"{pkg}.generated.MainActivity\"\n            android:exported=\"true\"\n            android:screenOrientation=\"portrait\"\n            android:windowSoftInputMode=\"adjustResize\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>{deeplinks}\n        </activity>\n    </application>\n</manifest>\n",
+        pkg = ctx.package,
+        deeplinks = manifest_deeplinks(ctx),
     )
+}
+
+fn manifest_deeplinks(ctx: &Ctx) -> String {
+    let mut out = String::new();
+    for link in &ctx.ir.navigation.deeplinks {
+        let path = xml_escape(&link.path);
+        let _ = write!(
+            out,
+            "\n            <intent-filter>\n                <action android:name=\"android.intent.action.VIEW\" />\n                <category android:name=\"android.intent.category.DEFAULT\" />\n                <category android:name=\"android.intent.category.BROWSABLE\" />\n                <data android:scheme=\"andia\" android:host=\"{}\" android:pathPrefix=\"{}\"/>\n            </intent-filter>",
+            ctx.ir.app.package_id, path
+        );
+    }
+    out
 }
 
 fn strings_xml(ctx: &Ctx) -> String {
@@ -1207,9 +1221,32 @@ fn app_state_kt(ctx: &Ctx) -> String {
         "class AppState {{\n    var currentPageId by mutableStateOf(\"{}\")\n    private val backStack = mutableStateListOf<String>()\n    val canGoBack: Boolean get() = backStack.isNotEmpty()\n    private val startPageId = \"{}\"\n",
         ctx.ir.app.start_page_id, ctx.ir.app.start_page_id
     );
-    out.push_str(
-        "    fun navigate(pageId: String) {\n        backStack.add(currentPageId)\n        currentPageId = pageId\n        formErrors.clear()\n    }\n\n    fun goBack() {\n        currentPageId = backStack.removeLastOrNull() ?: startPageId\n        formErrors.clear()\n    }\n\n",
-    );
+    let mut route_cases = String::new();
+    let mut seen_routes = BTreeSet::new();
+    for link in &ctx.ir.navigation.deeplinks {
+        if seen_routes.insert(link.path.clone()) {
+            let _ = writeln!(
+                route_cases,
+                "            \"{}\" -> navigate(\"{}\")",
+                link.path.replace('"', ""),
+                link.page_id
+            );
+        }
+    }
+    for page in &ctx.ir.pages {
+        let clean = page.route.trim().trim_start_matches('/').trim_end_matches('/');
+        let path = format!("/{clean}");
+        if seen_routes.insert(path.clone()) {
+            let _ = writeln!(
+                route_cases,
+                "            \"{}\" -> navigate(\"{}\")",
+                path.replace('"', ""),
+                page.id
+            );
+        }
+    }
+    let nav_code = "    fun navigate(pageId: String) {\n        backStack.add(currentPageId)\n        currentPageId = pageId\n        formErrors.clear()\n    }\n\n    fun goBack() {\n        currentPageId = backStack.removeLastOrNull() ?: startPageId\n        formErrors.clear()\n    }\n\n    fun openRoute(route: String) {\n        val clean = \"/\" + route.trimStart('/').substringBefore('?').substringBefore('#').trimEnd('/')\n        when (clean) {\n__ROUTES__            else -> currentPageId = \"__NOT_FOUND__\"\n        }\n        formErrors.clear()\n    }\n\n".replace("__ROUTES__", &route_cases);
+    out.push_str(&nav_code);
     out.push_str("    val formErrors = mutableStateMapOf<String, String>()\n    var toastRes by mutableStateOf<Int?>(null)\n\n    fun clearError(fieldId: String) {\n        formErrors.remove(fieldId)\n    }\n\n    fun reportError(fieldId: String, message: String) {\n        if (!formErrors.containsKey(fieldId)) formErrors[fieldId] = message\n    }\n\n    fun showToast(resId: Int) {\n        if (resId != 0) toastRes = resId\n    }\n\n");
     let product = product_table(ctx);
     for st in &ctx.ir.logic.app_state {
@@ -2865,9 +2902,12 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun AndiaApp() {{
+fun AndiaApp(initialRoute: String? = null) {{
     AndiaTheme(themeMode = {mode}) {{
         val state = remember {{ AppState() }}
+        androidx.compose.runtime.LaunchedEffect(initialRoute) {{
+            if (!initialRoute.isNullOrBlank()) state.openRoute(initialRoute)
+        }}
         BackHandler(enabled = state.canGoBack) {{ state.goBack() }}
         val colors = LocalAndiaPalette.current
         Box(
@@ -2878,7 +2918,7 @@ fun AndiaApp() {{
                 .semantics {{ testTagsAsResourceId = true }}
         ) {{
             when (state.currentPageId) {{
-{routes}                    else -> {first}(state)
+{routes}                    else -> {not_found}(state)
             }}
             ToastHost(state)
         }}
@@ -2886,12 +2926,19 @@ fun AndiaApp() {{
 }}
 "#,
         mode = kt_string(&theme_mode),
-        first = first_screen,
+        not_found = ctx
+            .ir
+            .navigation
+            .not_found_page_id
+            .as_ref()
+            .and_then(|id| ctx.screens.get(id).cloned())
+            .unwrap_or_else(|| first_screen.clone()),
     )
 }
 
 fn main_activity_kt() -> String {
-    r#"import android.os.Bundle
+    r#"import android.content.Intent
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -2900,8 +2947,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val route = intent?.data?.let { uri ->
+            if (uri.scheme == "andia") "/" + (uri.path ?: "").trimStart('/') else uri.toString()
+        }
         setContent {
-            AndiaApp()
+            AndiaApp(initialRoute = route)
         }
     }
 }

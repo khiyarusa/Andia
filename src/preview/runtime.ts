@@ -13,6 +13,8 @@ export interface PreviewState {
   errors: Record<string, string>;
   toast: string | null;
   orders: Json[];
+  routeMiss?: boolean;
+  route?: string;
 }
 
 export interface WorkflowContext {

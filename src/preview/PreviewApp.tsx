@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, DragEvent, MouseEvent, ReactNode } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { translateKey } from '../ir/bus';
+import { resolveRoute, routeForPage } from '../ir/navigation';
 import type { Json, Node, Page, ProjectIr } from '../ir/types';
 import { findNode, findParent, isContainerKind } from '../lib/componentFactory';
 import {
@@ -44,6 +45,7 @@ export interface PreviewAppProps {
   highlightIds?: string[];
   onDropComponent?: (payload: DropPayload, target: DropTarget) => void;
   onQuickAdd?: (kind: 'Text' | 'Button') => void;
+  initialRoute?: string | null;
 }
 
 interface RenderCtx {
@@ -621,7 +623,7 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
                   const history = [...s.history];
                   const back = history.pop();
                   const pageId = back && ctx.ir.pages.some((pg) => pg.id === back) ? back : ctx.ir.app.startPageId;
-                  return { ...s, history, pageId, errors: {} };
+                  return { ...s, history, pageId, errors: {}, routeMiss: false };
                 });
               }}
             >
@@ -669,6 +671,8 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
                     history: [...s.history, s.pageId],
                     pageId,
                     errors: {},
+                    routeMiss: false,
+                    route: routeForPage(ctx.ir, pageId),
                   }));
                 }}
               >
@@ -843,10 +847,15 @@ export function PreviewApp({
   highlightIds = [],
   onDropComponent,
   onQuickAdd,
+  initialRoute = null,
 }: PreviewAppProps) {
-  const [session, setSession] = useState<PreviewState>(() =>
-    createPreviewState(ir, mode === 'edit' ? editingPageId : undefined),
-  );
+  const [session, setSession] = useState<PreviewState>(() => {
+    if (mode === 'play' && initialRoute) {
+      const res = resolveRoute(ir, initialRoute);
+      return { ...createPreviewState(ir, res.pageId), routeMiss: res.notFound, route: res.route };
+    }
+    return createPreviewState(ir, mode === 'edit' ? editingPageId : undefined);
+  });
   const [dropTarget, setDropTarget] = useState<{ parentId: string; index: number } | null>(null);
   const prevMode = useRef(mode);
   const prevPageId = useRef(editingPageId ?? ir.app.startPageId);
@@ -888,6 +897,10 @@ export function PreviewApp({
 
   const page = ir.pages.find((p) => p.id === session.pageId) ?? ir.pages[0];
   if (!page) return null;
+  const transition = ir.navigation.transition ?? 'none';
+  const goHome = () => {
+    setSession((s) => ({ ...s, pageId: ir.app.startPageId, history: [], errors: {}, routeMiss: false }));
+  };
 
   const ctx: RenderCtx = {
     ir,
@@ -996,6 +1009,7 @@ export function PreviewApp({
       data-testid="preview-ir"
       data-page={page.id}
       data-mode={mode}
+      data-transition={transition}
       dir={ir.i18n.locales.find((l) => l.code === ir.i18n.defaultLocale)?.dir ?? 'rtl'}
       onClick={() => {
         if (mode === 'edit') onSelectNode(page.id, null);
@@ -1006,7 +1020,18 @@ export function PreviewApp({
         if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDropTarget(null);
       }}
     >
-      <NodeView key={page.id} node={page.root} ctx={ctx} />
+      {mode === 'play' && session.routeMiss && (
+        <div className="pvc-route-miss" role="status" data-testid="route-miss">
+          <strong>این مسیر پیدا نشد</strong>
+          <span>مسیر «{session.route ?? '/'}» به صفحه‌ای وصل نیست.</span>
+          <button type="button" className="pvc-btn pvc-btn-primary" onClick={goHome}>
+            {tr(ir, 'nav.goHome', 'رفتن به خانه')}
+          </button>
+        </div>
+      )}
+      <div className={`pv-page-body pv-trans-${transition}`} key={`${page.id}-${session.history.length}`}>
+        <NodeView node={page.root} ctx={ctx} />
+      </div>
       {mode === 'edit' && isEmptyPage && (
         <div className="pv-empty-guide" data-testid="empty-page-guide" onClick={(e) => e.stopPropagation()}>
           <span className="pv-empty-icon">

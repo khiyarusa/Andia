@@ -604,6 +604,8 @@ pub fn preview_demo_project() -> ProjectIr {
             ],
             drawer: vec![],
             deeplinks: vec![],
+            not_found_page_id: None,
+            transition: None,
         },
         data: DataModel {
             tables: vec![demo_products_table()],
@@ -755,6 +757,8 @@ pub fn minimal_project() -> ProjectIr {
             }],
             drawer: vec![],
             deeplinks: vec![],
+            not_found_page_id: None,
+            transition: None,
         },
         data: DataModel { tables: vec![] },
         logic: LogicModel {

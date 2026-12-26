@@ -283,6 +283,10 @@ pub struct Navigation {
     pub drawer: Vec<NavTab>,
     #[serde(default)]
     pub deeplinks: Vec<Deeplink>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_found_page_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

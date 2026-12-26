@@ -722,10 +722,36 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
   }
 
   // navigation
-  for (const tab of [...ir.navigation.tabs, ...ir.navigation.drawer]) {
-    if (!pageIds.has(tab.pageId)) add('nav.pageBroken', 'آیتم ناوبری به صفحه‌ی موجود اشاره نمی‌کند', 'navigation');
-    if (!ICONS.includes(tab.icon)) add('nav.icon', 'آیکون ناوبری شناخته‌شده نیست', 'navigation');
-    checkKey(tab.labelKey, 'navigation');
+  const navTabIds = new Set<string>();
+  for (const [kind, tabs] of [['tabs', ir.navigation.tabs], ['drawer', ir.navigation.drawer]] as const) {
+    const seenPages = new Set<string>();
+    for (const tab of tabs) {
+      if (!tab.id.trim() || navTabIds.has(tab.id)) {
+        add('nav.duplicateId', 'شناسه‌ی آیتم ناوبری تکراری یا خالی است', `navigation.${kind}`);
+      }
+      navTabIds.add(tab.id);
+      if (!pageIds.has(tab.pageId)) add('nav.pageBroken', 'آیتم ناوبری به صفحه‌ی موجود اشاره نمی‌کند', 'navigation');
+      if (seenPages.has(tab.pageId)) add('nav.pageDuplicate', 'یک صفحه دو بار در ناوبری آمده است', 'navigation');
+      seenPages.add(tab.pageId);
+      if (!ICONS.includes(tab.icon)) add('nav.icon', 'آیکون ناوبری شناخته‌شده نیست', 'navigation');
+      checkKey(tab.labelKey, 'navigation');
+    }
+  }
+  const deeplinkIds = new Set<string>();
+  const deeplinkPaths = new Set<string>();
+  for (const link of ir.navigation.deeplinks) {
+    if (!link.id.trim() || deeplinkIds.has(link.id)) add('deeplink.duplicateId', 'شناسه‌ی دیپ‌لینک تکراری یا خالی است', 'navigation.deeplinks');
+    deeplinkIds.add(link.id);
+    if (!link.path.startsWith('/')) add('deeplink.path', 'مسیر دیپ‌لینک باید با / شروع شود', 'navigation.deeplinks');
+    if (deeplinkPaths.has(link.path)) add('deeplink.duplicatePath', 'مسیر دیپ‌لینک تکراری است', 'navigation.deeplinks');
+    deeplinkPaths.add(link.path);
+    if (!pageIds.has(link.pageId)) add('deeplink.pageBroken', 'دیپ‌لینک به صفحه‌ی موجود اشاره نمی‌کند', 'navigation.deeplinks');
+  }
+  if (ir.navigation.notFoundPageId && !pageIds.has(ir.navigation.notFoundPageId)) {
+    add('nav.notFoundBroken', 'صفحه‌ی پیدا‌نشده به صفحه‌ی موجود اشاره نمی‌کند', 'navigation.notFoundPageId');
+  }
+  if (ir.navigation.transition && !['slide', 'fade', 'none'].includes(ir.navigation.transition)) {
+    add('nav.transition', 'نوع گذار ناوبری باید slide، fade یا none باشد', 'navigation.transition');
   }
 
   // native
