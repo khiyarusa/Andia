@@ -393,13 +393,19 @@ export const EXAMPLE_PATTERNS: ExamplePattern[] = [
       ];
     },
   },
-  ...TEMPLATE_GALLERY.map((tpl): ExamplePattern => ({
-    id: `example-template-${tpl.id}`,
-    title: `قالب کامل ${tpl.name}`,
-    keywords: ['قالب', tpl.id, tpl.name, ...tpl.keywords],
-    description: `${tpl.summary} با داده‌ی نمونه‌ی فارسی؛ نمونه‌ی کامل روی IR اعمال می‌شود و با Undo برمی‌گردد.`,
-    build: () => [{ type: 'projectReplace', ir: tpl.build() }],
-  })),
+  ...TEMPLATE_GALLERY.map((tpl): ExamplePattern => {
+    let cached: ProjectIr | null = null;
+    return {
+      id: `example-template-${tpl.id}`,
+      title: `قالب کامل ${tpl.name}`,
+      keywords: ['قالب', tpl.id, tpl.name, ...tpl.keywords],
+      description: `${tpl.summary} با داده‌ی نمونه‌ی فارسی؛ نمونه‌ی کامل روی IR اعمال می‌شود و با Undo برمی‌گردد.`,
+      build: () => {
+        cached ??= tpl.build();
+        return [{ type: 'projectReplace', ir: JSON.parse(JSON.stringify(cached)) as ProjectIr }];
+      },
+    };
+  }),
 ];
 
 function findContainer(node: ProjectIr['pages'][number]['root']): ProjectIr['pages'][number]['root'] | null {

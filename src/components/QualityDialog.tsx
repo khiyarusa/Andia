@@ -38,7 +38,8 @@ export type QualitySection =
   | 'widget'
   | 'a11y'
   | 'diagnostics'
-  | 'examples';
+  | 'examples'
+  | 'guide';
 
 const SECTIONS: { id: QualitySection; label: string }[] = [
   { id: 'parity', label: 'برابری' },
@@ -94,6 +95,9 @@ export function QualityDialog({
               </button>
             ))}
           </div>
+          <button type="button" className="mini-btn" onClick={() => setSection('guide')} data-testid="quality-guide">
+            راهنما
+          </button>
           <button type="button" className="icon-btn" aria-label="بستن کیفیت" onClick={onClose} data-testid="quality-close">
             <Icon name="close" size={18} />
           </button>
@@ -117,7 +121,8 @@ export function QualityDialog({
           {section === 'a11y' && <A11ySection ir={ir} />}
           {section === 'diagnostics' && <DiagnosticsSection ir={ir} />}
           {section === 'examples' && <ExamplesSection ir={ir} />}
-          {!['parity', 'device', 'signing', 'doctor', 'errors', 'perf', 'security', 'mass', 'packaging', 'platforms', 'updater', 'migration', 'motion', 'sync', 'widget', 'a11y', 'diagnostics', 'examples'].includes(section) && <PendingSection id={section} />}
+          {section === 'guide' && <GuideSection ir={ir} />}
+          {!['parity', 'device', 'signing', 'doctor', 'errors', 'perf', 'security', 'mass', 'packaging', 'platforms', 'updater', 'migration', 'motion', 'sync', 'widget', 'a11y', 'diagnostics', 'examples', 'guide'].includes(section) && <PendingSection id={section} />}
         </div>
       </div>
     </div>
@@ -1066,6 +1071,59 @@ function ExamplesSection({ ir }: { ir: ProjectIr }) {
       </table>
       <div className="apk-checks">
         {['اعمال روی IR نه کپی کور', 'Diff و Undo برای هر مثال', 'جست‌وجو برای انسان و ایجنت', 'مثال هر ۱۱ قالب با داده‌ی فارسی', 'کنترل مثال خراب در تست گسترده'].map((x) => (
+          <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function GuideSection({ ir }: { ir: ProjectIr }) {
+  const steps = [
+    'از قالب آماده شروع کن یا با ایجنت بگو چه بسازی؛ هر تغییر روی IR می‌نشیند و با Undo برمی‌گردد.',
+    'در قاب گوشی بین ویرایش و اجرا جابه‌جا شو، تم روشن/تاریک و فونت بزرگ را ببین و مسیر خرید را امتحان کن.',
+    'اگر ابزار ساخت لازم است، از بخش خروجی › Doctor استفاده کن؛ دانلود فقط با رضایت تو شروع می‌شود.',
+    'خروجی Kotlin/Compose را ببین و APK دیباگ را برای تست نصب کن؛ AAB برای تحویل امضاشده ساخته می‌شود.',
+    'قبل از تغییرهای بزرگ چک‌پوینت بگیر؛ پروژه و کی‌استور در حذف ابزار دست‌نخورده می‌مانند.',
+  ];
+  return (
+    <section className="quality-section" data-testid="guide-section">
+      <div className="doctor-intro">
+        <strong>راهنمای انسان برای ساخت با Andia</strong>
+        <p>برای کسی که کدنویسی بلد نیست: از ایده تا APK قابل نصب در چند قدم روشن، بدون از دست دادن کار قبلی.</p>
+      </div>
+      <div className="apk-grid">
+        <div className="apk-stat">
+          <span>پروژه‌ی فعلی</span>
+          <strong>{ir.app.nameFa} · {ir.pages.length} صفحه</strong>
+        </div>
+        <div className="apk-stat">
+          <span>نسخه‌ی ابزار</span>
+          <strong>Andia 0.1.0</strong>
+        </div>
+        <div className="apk-stat">
+          <span>خروجی اصلی</span>
+          <strong>APK نصب‌شدنی · AAB اختیاری</strong>
+        </div>
+        <div className="apk-stat">
+          <span>وضعیت انتشار</span>
+          <strong>داخلی؛ انتشار فقط با دستور امین</strong>
+        </div>
+      </div>
+      <div className="apk-card">
+        <strong>پنج قدم شروع</strong>
+        <ol>
+          {steps.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      </div>
+      <div className="apk-card">
+        <strong>کجا چه کاری انجام می‌شود</strong>
+        <p>قاب گوشی برای دیدن و لمس اپ است؛ پنل ایجنت برای جمله‌های فارسی مثل «مثال بنر تخفیف را نشان بده» و «عیب‌یابی کن»؛ بخش خروجی برای Doctor، کد و APK؛ بخش کیفیت برای برابری، امنیت، تشخیص و تست‌ها.</p>
+      </div>
+      <div className="apk-checks">
+        {['راهنمای فارسی قدم‌به‌قدم', 'بدون نیاز به کدنویسی', 'بکاپ و چک‌پوینت', 'حفظ پروژه و کی‌استور', 'بدون انتشار خودسرانه'].map((x) => (
           <span key={x} className="apk-check ok"><Icon name="check" size={12} />{x}</span>
         ))}
       </div>

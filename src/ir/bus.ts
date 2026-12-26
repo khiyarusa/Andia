@@ -27,6 +27,18 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** جایگزینی کامل IR: کلیدهای اختیاری قدیمی که در نسخه‌ی تازه نیستند هم پاک می‌شوند. */
+function replaceIr(target: ProjectIr, next: ProjectIr): void {
+  const dst = target as unknown as Record<string, unknown>;
+  const src = next as unknown as Record<string, unknown>;
+  for (const key of Object.keys(dst)) {
+    if (!(key in src)) delete dst[key];
+  }
+  for (const key of Object.keys(src)) {
+    dst[key] = clone(src[key]);
+  }
+}
+
 function fingerprintIr(ir: ProjectIr): string {
   const text = JSON.stringify(ir);
   let h1 = 0x811c9dc5;
@@ -845,9 +857,7 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);
-      for (const key of Object.keys(ir) as (keyof ProjectIr)[]) {
-        (ir as unknown as Record<string, unknown>)[key] = clone(cmd.ir[key]);
-      }
+      replaceIr(ir, clone(cmd.ir));
       return;
     }
     case 'templateApply': {
@@ -855,9 +865,7 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
         throw err('template.unknown', `قالب «${cmd.template}» شناخته‌شده نیست`);
       }
       const next = clone(shopTemplateJson) as unknown as ProjectIr;
-      for (const key of Object.keys(ir) as (keyof ProjectIr)[]) {
-        (ir as unknown as Record<string, unknown>)[key] = (next as unknown as Record<string, unknown>)[key];
-      }
+      replaceIr(ir, next);
       return;
     }
     case 'textSet': {

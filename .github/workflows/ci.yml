@@ -127,10 +127,20 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Codegen deterministic check
         run: |
+          set -euo pipefail
           cargo build -p andia-core --bin andia-cli --locked
           ./target/debug/andia-cli codegen src/generated/shop-template.json build/android
           ./target/debug/andia-cli codegen src/generated/shop-template.json build/android-check
           diff -r build/android build/android-check
+          rm -rf build/templates-check
+          for ir in src/generated/templates/*.json; do
+            name=$(basename "$ir" .json)
+            ./target/debug/andia-cli validate "$ir" >/dev/null
+            ./target/debug/andia-cli codegen "$ir" "build/templates-check/$name-a"
+            ./target/debug/andia-cli codegen "$ir" "build/templates-check/$name-b"
+            diff -r "build/templates-check/$name-a" "build/templates-check/$name-b"
+          done
+          echo "codegen all 12 templates deterministic"
       - name: Setup Android SDK
         run: |
           if [ -z "$ANDROID_HOME" ]; then export ANDROID_HOME=/usr/local/lib/android/sdk; fi
@@ -174,6 +184,28 @@ jobs:
         with:
           name: andia-shop-debug-apk
           path: build/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build all template APKs
+        run: |
+          set -euo pipefail
+          mkdir -p build/templates-apk
+          for ir in src/generated/templates/*.json; do
+            name=$(basename "$ir" .json)
+            dir="build/templates/$name"
+            ./target/debug/andia-cli codegen "$ir" "$dir"
+            echo "sdk.dir=$ANDROID_HOME" > "$dir/local.properties"
+            if ! (cd "$dir" && gradle assembleDebug --no-daemon --stacktrace > "/tmp/gradle-$name.log" 2>&1); then
+              echo "=== template $name failed ==="
+              tail -200 "/tmp/gradle-$name.log"
+              exit 1
+            fi
+            cp "$dir/app/build/outputs/apk/debug/app-debug.apk" "build/templates-apk/$name.apk"
+            echo "built template $name"
+          done
+      - name: Upload template APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: andia-template-apks
+          path: build/templates-apk/*.apk
 
   emulator:
     name: android emulator main path
@@ -190,6 +222,10 @@ jobs:
         with:
           name: andia-shop-debug-apk
           path: artifacts/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: andia-template-apks
+          path: artifacts/templates
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -207,6 +243,7 @@ jobs:
           script: |
             mkdir -p screenshots/mobile
             bash scripts/android-main-path.sh artifacts/apk/app-debug.apk screenshots/mobile
+            bash scripts/android-templates-smoke.sh artifacts/templates src/generated/templates screenshots/mobile/templates
       - name: Make final build report
         if: success()
         run: python3 scripts/make_build_report.py artifacts/apk/app-debug.apk final-report.json --tested

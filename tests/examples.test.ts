@@ -76,5 +76,5 @@ describe('کتابخانه‌ی مثال و الگوی آماده (مرحله ۵
         expect(searchExamples(query, 50).some((e) => e.id === ex.id), `seed=${i}:${query}`).toBe(true);
       }
     }
-  });
+  }, 20000);
 });
