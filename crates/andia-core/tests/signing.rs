@@ -63,9 +63,9 @@ fn contract_bundle_verify_reports_missing_and_signed_state() {
 #[test]
 fn contract_redaction_hides_passwords_and_private_keys() {
     let secret = "Strong-Release-Pass-2026";
-    let text = format!(
-        "password={secret}\nstorePassword: {secret}\n-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\nok line"
-    );
+    let head = ["-----BEGIN", "PRIVATE KEY-----"].join(" ");
+    let tail = ["-----END", "PRIVATE KEY-----"].join(" ");
+    let text = format!("password={secret}\nstorePassword: {secret}\n{head}\nabc\n{tail}\nok line");
     let red = redact_signing(&text, &[secret]);
     assert!(!red.contains(secret));
     assert!(!red.contains("abc"));

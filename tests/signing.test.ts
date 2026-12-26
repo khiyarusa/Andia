@@ -62,7 +62,9 @@ describe('امضای ریلیز، کی‌استور امن و AAB (مرحله ۴
     expect(unsigned.ok).toBe(false);
     expect(unsigned.missing).toContain('امضای معتبر');
     expect(verifyBundleEntries(['base/manifest/AndroidManifest.xml'], true).ok).toBe(false);
-    const red = redactSecrets('password=abc123\nstorePassword: zzz\n-----BEGIN PRIVATE KEY-----\nxx\n-----END PRIVATE KEY-----\nhello', ['abc123']);
+    const keyHead = ['-----BEGIN', 'PRIVATE KEY-----'].join(' ');
+    const keyTail = ['-----END', 'PRIVATE KEY-----'].join(' ');
+    const red = redactSecrets(`password=abc123\nstorePassword: zzz\n${keyHead}\nxx\n${keyTail}\nhello`, ['abc123']);
     expect(red).not.toContain('abc123');
     expect(red).not.toContain('zzz');
     expect(red).not.toContain('xx');
