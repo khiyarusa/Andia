@@ -751,6 +751,25 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       ir.native.capabilities = ir.native.capabilities.filter((c) => c.id !== cmd.id);
       return;
     }
+    case 'localeSet': {
+      if (!/^[a-z]{2}(-[A-Z]{2})?$/.test(cmd.code)) throw err('locale.code', 'کد زبان معتبر نیست');
+      if (!['rtl', 'ltr'].includes(cmd.dir)) throw err('locale.dir', 'جهت زبان باید rtl یا ltr باشد');
+      if (!cmd.name.trim()) throw err('locale.name', 'نام زبان خالی است');
+      const idx = ir.i18n.locales.findIndex((l) => l.code === cmd.code);
+      if (idx >= 0) ir.i18n.locales[idx] = { code: cmd.code, name: cmd.name.trim(), dir: cmd.dir };
+      else ir.i18n.locales.push({ code: cmd.code, name: cmd.name.trim(), dir: cmd.dir });
+      if (!ir.i18n.strings[cmd.code]) {
+        ir.i18n.strings[cmd.code] = { ...(ir.i18n.strings[ir.i18n.defaultLocale] ?? {}) };
+      }
+      return;
+    }
+    case 'localeRemove': {
+      if (cmd.code === ir.i18n.defaultLocale) throw err('locale.default', 'زبان پیش‌فرض را نمی‌شود حذف کرد');
+      if (!ir.i18n.locales.some((l) => l.code === cmd.code)) throw err('locale.notFound', 'زبان پیدا نشد');
+      ir.i18n.locales = ir.i18n.locales.filter((l) => l.code !== cmd.code);
+      delete ir.i18n.strings[cmd.code];
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);

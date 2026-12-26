@@ -214,3 +214,75 @@ fn contract_payment_panel_requires_capability() {
         .unwrap();
     assert!(screens.contains(".testTag(\"pay1\")"));
 }
+
+#[test]
+fn contract_locale_set_and_localized_strings_codegen() {
+    let mut bus = CommandBus::new(minimal_project()).unwrap();
+    let tx = Transaction::new(
+        "زبان",
+        Actor::Human,
+        vec![Command::LocaleSet {
+            code: "en".into(),
+            name: "English".into(),
+            dir: "ltr".into(),
+        }],
+    );
+    bus.apply_transaction(&tx, andia_core::ExecuteOptions { confirmed: true })
+        .unwrap();
+    validate(bus.ir()).expect("locale valid");
+    let project = andia_core::codegen::generate_android(bus.ir()).unwrap();
+    assert!(project
+        .file_text("app/src/main/res/values-en/strings.xml")
+        .is_some());
+    let theme = project
+        .file_text(&format!(
+            "app/src/main/java/{}/generated/Theme.kt",
+            bus.ir().app.package_id.replace('.', "/")
+        ))
+        .unwrap();
+    assert!(theme.contains("LayoutDirection.Rtl"));
+    let mut en_ir = bus.ir().clone();
+    en_ir.i18n.default_locale = "en".into();
+    let en_project = andia_core::codegen::generate_android(&en_ir).unwrap();
+    let en_theme = en_project
+        .file_text(&format!(
+            "app/src/main/java/{}/generated/Theme.kt",
+            en_ir.app.package_id.replace('.', "/")
+        ))
+        .unwrap();
+    assert!(en_theme.contains("LayoutDirection.Ltr"));
+    let tx = Transaction::new(
+        "ترجمه",
+        Actor::Human,
+        vec![Command::TextSet {
+            key: "home.title".into(),
+            value: "Hello".into(),
+            locale: Some("en".into()),
+        }],
+    );
+    bus.apply_transaction(&tx, andia_core::ExecuteOptions { confirmed: true })
+        .unwrap();
+    let project = andia_core::codegen::generate_android(bus.ir()).unwrap();
+    let en = project
+        .file_text("app/src/main/res/values-en/strings.xml")
+        .unwrap();
+    assert!(en.contains("Hello"));
+    assert!(
+        Transaction::new(
+            "حذف پیش‌فرض",
+            Actor::Human,
+            vec![Command::LocaleRemove { code: "fa".into() }]
+        )
+        .commands
+        .len()
+            == 1
+    );
+    let bad = Transaction::new(
+        "حذف پیش‌فرض",
+        Actor::Human,
+        vec![Command::LocaleRemove { code: "fa".into() }],
+    );
+    assert!(bus
+        .apply_transaction(&bad, andia_core::ExecuteOptions { confirmed: true })
+        .is_err());
+}

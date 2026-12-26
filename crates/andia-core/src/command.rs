@@ -196,6 +196,14 @@ pub enum Command {
     NativeCapabilityRemove {
         id: String,
     },
+    LocaleSet {
+        code: String,
+        name: String,
+        dir: String,
+    },
+    LocaleRemove {
+        code: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1817,6 +1825,51 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                 strip_events(&mut page.root, id);
             }
             ir.logic.workflows.retain(|w| w.id != *id);
+            Ok(())
+        }
+        Command::LocaleSet { code, name, dir } => {
+            let valid_code = (code.len() == 2 || (code.len() == 5 && &code[2..3] == "-"))
+                && code.chars().next().is_some_and(|c| c.is_ascii_lowercase());
+            if !valid_code {
+                return Err(err("locale.code", "کد زبان معتبر نیست"));
+            }
+            if !matches!(dir.as_str(), "rtl" | "ltr") {
+                return Err(err("locale.dir", "جهت زبان باید rtl یا ltr باشد"));
+            }
+            if name.trim().is_empty() {
+                return Err(err("locale.name", "نام زبان خالی است"));
+            }
+            let locale = Locale {
+                code: code.clone(),
+                name: name.trim().to_string(),
+                dir: dir.clone(),
+            };
+            if let Some(existing) = ir.i18n.locales.iter_mut().find(|l| l.code == *code) {
+                *existing = locale;
+            } else {
+                ir.i18n.locales.push(locale);
+            }
+            if !ir.i18n.strings.contains_key(code) {
+                let base = ir
+                    .i18n
+                    .strings
+                    .get(&ir.i18n.default_locale)
+                    .cloned()
+                    .unwrap_or_default();
+                ir.i18n.strings.insert(code.clone(), base);
+            }
+            Ok(())
+        }
+        Command::LocaleRemove { code } => {
+            if *code == ir.i18n.default_locale {
+                return Err(err("locale.default", "زبان پیش‌فرض را نمی‌شود حذف کرد"));
+            }
+            let before = ir.i18n.locales.len();
+            ir.i18n.locales.retain(|l| l.code != *code);
+            if ir.i18n.locales.len() == before {
+                return Err(err("locale.notFound", "زبان پیدا نشد"));
+            }
+            ir.i18n.strings.remove(code);
             Ok(())
         }
         Command::NativeCapabilitySet { capability } => {

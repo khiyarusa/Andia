@@ -247,7 +247,9 @@ export type Command =
   | { type: 'apiConnectorRemove'; id: string }
   | { type: 'authSet'; auth: AuthModel }
   | { type: 'nativeCapabilitySet'; capability: NativeCapability }
-  | { type: 'nativeCapabilityRemove'; id: string };
+  | { type: 'nativeCapabilityRemove'; id: string }
+  | { type: 'localeSet'; code: string; name: string; dir: 'rtl' | 'ltr' }
+  | { type: 'localeRemove'; code: string };
 
 export interface AuthModel {
   enabled: boolean;

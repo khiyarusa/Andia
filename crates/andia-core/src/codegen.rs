@@ -499,6 +499,9 @@ pub fn generate_android(ir: &ProjectIr) -> Result<GeneratedProject, CodegenError
         "app/src/main/res/values/strings.xml",
         strings_xml(&ctx),
     );
+    for (path, content) in localized_strings_files(&ctx) {
+        add(&mut files, &path, content);
+    }
     add(
         &mut files,
         "app/src/main/res/values/colors.xml",
@@ -739,6 +742,42 @@ fn strings_xml(ctx: &Ctx) -> String {
     out
 }
 
+fn localized_strings_files(ctx: &Ctx) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let default_map = ctx
+        .ir
+        .i18n
+        .strings
+        .get(&ctx.ir.i18n.default_locale)
+        .cloned()
+        .unwrap_or_default();
+    for locale in &ctx.ir.i18n.locales {
+        if locale.code == ctx.ir.i18n.default_locale {
+            continue;
+        }
+        let Some(map) = ctx.ir.i18n.strings.get(&locale.code) else {
+            continue;
+        };
+        let mut xml = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n");
+        for (key, value) in &default_map {
+            if let Some(res) = ctx.res_names.get(key) {
+                let text = map.get(key).unwrap_or(value);
+                let _ = writeln!(
+                    xml,
+                    "    <string name=\"{res}\" formatted=\"false\">{}</string>",
+                    xml_escape(text)
+                );
+            }
+        }
+        xml.push_str("</resources>\n");
+        out.push((
+            format!("app/src/main/res/values-{}/strings.xml", locale.code),
+            xml,
+        ));
+    }
+    out
+}
+
 fn colors_xml(_ctx: &Ctx) -> String {
     "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#17654F</color>\n    <color name=\"andia_window_background\">#FBF7EF</color>\n</resources>\n".into()
 }
@@ -885,13 +924,26 @@ fun AndiaTheme(themeMode: String, content: @Composable () -> Unit) {{
     }}
     CompositionLocalProvider(
         LocalAndiaPalette provides palette,
-        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalLayoutDirection provides LayoutDirection.{direction},
     ) {{
         MaterialTheme(colorScheme = scheme, typography = AndiaTypography, content = content)
     }}
 }}
 "#,
         pkg = ctx.package,
+        direction = if ctx
+            .ir
+            .i18n
+            .locales
+            .iter()
+            .find(|l| l.code == ctx.ir.i18n.default_locale)
+            .map(|l| l.dir.as_str())
+            == Some("ltr")
+        {
+            "Ltr"
+        } else {
+            "Rtl"
+        },
         light_values = palette_fields(&ctx.ir.theme.colors.light, true),
         light_ctor = palette_fields(&ctx.ir.theme.colors.light, false),
         dark_ctor = palette_fields(&ctx.ir.theme.colors.dark, false),
