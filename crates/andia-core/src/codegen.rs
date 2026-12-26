@@ -2574,6 +2574,71 @@ fn render_node_inner(ctx: &Ctx, node: &Node, indent: usize, env: &Env) -> String
                 "{pad}AndiaTextField(label = {label}, placeholder = {placeholder}, value = state.{sk}, onValueChange = {{ state.{sk} = it; state.clearError({id}) }}, keyboardType = {keyboard}, error = state.formErrors[{id}], modifier = Modifier{tag})\n"
             )
         }
+        "NumberField" => {
+            let label = prop_str(node, "labelKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let sk = ctx.state_ident(prop_str(node, "stateKey").unwrap_or(""));
+            let id = kt_string(&node.id);
+            format!(
+                "{pad}AndiaTextField(label = {label}, placeholder = null, value = state.{sk}.toLong().toString(), onValueChange = {{ state.{sk} = it.filter {{ ch -> ch.isDigit() }}.toDoubleOrNull() ?: 0.0; state.clearError({id}) }}, keyboardType = KeyboardType.Number, error = state.formErrors[{id}], modifier = Modifier{tag})\n"
+            )
+        }
+        "DateField" => {
+            let label = prop_str(node, "labelKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let sk = ctx.state_ident(prop_str(node, "stateKey").unwrap_or(""));
+            let id = kt_string(&node.id);
+            format!(
+                "{pad}AndiaTextField(label = {label}, placeholder = null, value = state.{sk}, onValueChange = {{ state.{sk} = it; state.clearError({id}) }}, keyboardType = KeyboardType.Text, error = state.formErrors[{id}], modifier = Modifier{tag})\n"
+            )
+        }
+        "Toggle" => {
+            let label = prop_str(node, "labelKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let sk = ctx.state_ident(prop_str(node, "stateKey").unwrap_or(""));
+            format!(
+                "{pad}Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp){tag}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {{\n{inner_pad}Text(text = {label}, color = colors.ink, fontSize = 15.sp, modifier = Modifier.weight(1f))\n{inner_pad}Switch(checked = state.{sk}, onCheckedChange = {{ state.{sk} = it }})\n{pad}}}\n"
+            )
+        }
+        "Slider" => {
+            let label = prop_str(node, "labelKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let sk = ctx.state_ident(prop_str(node, "stateKey").unwrap_or(""));
+            let min = prop_num(node, "min").unwrap_or(0.0);
+            let max = prop_num(node, "max").unwrap_or(100.0);
+            format!(
+                "{pad}Column(modifier = Modifier.fillMaxWidth(){tag}, verticalArrangement = Arrangement.spacedBy(4.dp)) {{\n{inner_pad}Text(text = {label} + \" · \" + state.{sk}.toLong().toString(), color = colors.ink, fontSize = 14.sp)\n{inner_pad}Slider(value = state.{sk}.toFloat(), onValueChange = {{ state.{sk} = it.toDouble() }}, valueRange = {}.f..{}.f)\n{pad}}}\n",
+                num_str(min), num_str(max)
+            )
+        }
+        "RadioGroup" => {
+            let label = prop_str(node, "labelKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let sk = ctx.state_ident(prop_str(node, "stateKey").unwrap_or(""));
+            let mut rows = String::new();
+            if let Some(arr) = node.props.get("options").and_then(|v| v.as_array()) {
+                for opt in arr {
+                    let value = opt.get("value").and_then(|v| v.as_str()).unwrap_or("");
+                    let key = opt.get("labelKey").and_then(|v| v.as_str()).unwrap_or("");
+                    let _ = writeln!(rows, "{inner_pad}Row(verticalAlignment = Alignment.CenterVertically) {{ RadioButton(selected = state.{sk} == {}, onClick = {{ state.{sk} = {} }}); Text(text = stringResource({}), color = colors.ink) }}", kt_string(value), kt_string(value), ctx.res(key));
+                }
+            }
+            format!("{pad}Column(modifier = Modifier.fillMaxWidth(){tag}, verticalArrangement = Arrangement.spacedBy(4.dp)) {{\n{inner_pad}Text(text = {label}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{rows}{pad}}}\n")
+        }
+        "FileField" => {
+            let label = prop_str(node, "labelKey")
+                .map(|k| format!("stringResource({})", ctx.res(k)))
+                .unwrap_or_else(|| "\"\"".into());
+            let sk = ctx.state_ident(prop_str(node, "stateKey").unwrap_or(""));
+            format!(
+                "{pad}Column(modifier = Modifier.fillMaxWidth(){tag}, verticalArrangement = Arrangement.spacedBy(4.dp)) {{\n{inner_pad}Text(text = {label}, color = colors.ink, fontWeight = FontWeight.SemiBold)\n{inner_pad}Text(text = if (state.{sk}.isBlank()) \"\" else state.{sk}, color = colors.inkSoft, fontSize = 13.sp)\n{pad}}}\n"
+            )
+        }
         "Select" => {
             let label = prop_str(node, "labelKey")
                 .map(|k| format!("stringResource({})", ctx.res(k)))
@@ -2874,6 +2939,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment

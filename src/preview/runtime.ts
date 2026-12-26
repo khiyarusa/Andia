@@ -289,6 +289,23 @@ export function validateForm(
         case 'maxLength':
           failed = value.length > Number(rule.param ?? 999);
           break;
+        case 'integer':
+          failed = latin.length > 0 && !/^-?\d+$/.test(latin);
+          break;
+        case 'min':
+          failed = latin.length > 0 && Number(latin) < Number(rule.param ?? 0);
+          break;
+        case 'max':
+          failed = latin.length > 0 && Number(latin) > Number(rule.param ?? Number.MAX_SAFE_INTEGER);
+          break;
+        case 'jalaliDate':
+          failed = value.length > 0 && !/^1[34]\d{2}\/(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])$/.test(latin.replace(/-/g, '/'));
+          break;
+        case 'fileSize': {
+          const sizeMb = Number(state.data[`${sk}SizeMb`] ?? 0);
+          failed = value.length > 0 && sizeMb > Number(rule.param ?? 5);
+          break;
+        }
         default:
           failed = false;
       }
@@ -300,4 +317,52 @@ export function validateForm(
 
 export function normalizeCartItems(value: Json | undefined): CartItem[] {
   return Array.isArray(value) ? (value as unknown as CartItem[]) : [];
+}
+
+export interface FormDraftRecord {
+  formId: string;
+  savedAtMs: number;
+  data: Record<string, Json>;
+}
+
+const draftMemory = new Map<string, FormDraftRecord>();
+
+function draftStorageKey(formId: string): string {
+  return `andia.draft.${formId}`;
+}
+
+/** ذخیره‌ی پیش‌نویس فرم؛ در مرورگر امن و در نبود حافظه در همان نشست می‌ماند. */
+export function saveFormDraft(formId: string, data: Record<string, Json>): FormDraftRecord {
+  const record: FormDraftRecord = { formId, savedAtMs: Date.now(), data: clone(data) };
+  draftMemory.set(formId, record);
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(draftStorageKey(formId), JSON.stringify(record));
+  } catch {
+    // دسترسی به حافظه در محیط محدود ممکن نیست؛ نسخه‌ی حافظه کافی است
+  }
+  return record;
+}
+
+export function loadFormDraft(formId: string): FormDraftRecord | null {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(draftStorageKey(formId));
+      if (raw) {
+        const parsed = JSON.parse(raw) as FormDraftRecord;
+        if (parsed && parsed.formId === formId && parsed.data) return parsed;
+      }
+    }
+  } catch {
+    // نادیده گرفتن پیش‌نویس خراب
+  }
+  return draftMemory.get(formId) ?? null;
+}
+
+export function clearFormDraft(formId: string): void {
+  draftMemory.delete(formId);
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(draftStorageKey(formId));
+  } catch {
+    // نادیده گرفتن
+  }
 }

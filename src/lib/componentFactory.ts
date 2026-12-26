@@ -2,7 +2,8 @@ import type { Command, Json, Node, Page, ProjectIr } from '../ir/types';
 
 export type PaletteKind =
   | 'Text' | 'Button' | 'Card' | 'Banner' | 'Image' | 'Spacer' | 'Divider'
-  | 'Section' | 'Stack' | 'Skeleton' | 'EmptyState' | 'ErrorState';
+  | 'Section' | 'Stack' | 'Skeleton' | 'EmptyState' | 'ErrorState'
+  | 'NumberField' | 'DateField' | 'Toggle' | 'Slider' | 'RadioGroup' | 'FileField';
 
 export interface PaletteItem {
   kind: PaletteKind;
@@ -45,6 +46,12 @@ export const KIND_LABELS: Record<string, string> = {
   Skeleton: 'جای‌نگهدار',
   EmptyState: 'حالت خالی',
   ErrorState: 'حالت خطا',
+  NumberField: 'ورودی عدد',
+  DateField: 'تاریخ',
+  Toggle: 'کلید روشن/خاموش',
+  Slider: 'اسلایدر',
+  RadioGroup: 'گروه رادیویی',
+  FileField: 'انتخاب فایل',
 };
 
 export const CONTAINER_KINDS = ['Column', 'Row', 'Box', 'Card', 'Form', 'List', 'Grid', 'Section', 'Stack'];
@@ -272,6 +279,66 @@ export function planAddComponent(
         children: [],
         events: {},
       };
+      break;
+    }
+    case 'NumberField':
+    case 'DateField':
+    case 'Toggle':
+    case 'Slider':
+    case 'RadioGroup':
+    case 'FileField': {
+      const base = kind.toLowerCase();
+      let stateName = `field_${base}`;
+      const taken = new Set<string>([
+        ...Object.keys(ir.i18n.strings[ir.i18n.defaultLocale] ?? {}).map(() => ''),
+        ...ir.logic.appState.map((st) => st.name),
+        ...ir.pages.flatMap((p) => p.state.map((st) => st.name)),
+      ]);
+      let n = 1;
+      while (taken.has(`${stateName}_${n}`)) n += 1;
+      stateName = `${stateName}_${n}`;
+      const kindOf = kind === 'Toggle' ? 'bool' : kind === 'NumberField' || kind === 'Slider' ? 'number' : 'string';
+      const initial: Json = kind === 'Toggle' ? false : kind === 'NumberField' || kind === 'Slider' ? (kind === 'Slider' ? 20 : 0) : '';
+      commands.push({
+        type: 'stateVarSet',
+        scope: 'page',
+        pageId,
+        stateVar: { id: `st_${stateName}`, name: stateName, kind: kindOf, initial },
+      });
+      const labelKey = nextTextKey(ir, `new_${base}_label`);
+      const labels: Record<string, string> = {
+        NumberField: 'مبلغ (تومان)',
+        DateField: 'تاریخ',
+        Toggle: 'فعال باشد',
+        Slider: 'مقدار',
+        RadioGroup: 'انتخاب کن',
+        FileField: 'فایل',
+      };
+      commands.push({ type: 'textSet', key: labelKey, value: labels[kind] });
+      const props: Record<string, Json> = { labelKey, stateKey: stateName };
+      if (kind === 'NumberField') {
+        props.unit = 'تومان';
+        props.min = 0;
+      } else if (kind === 'DateField') {
+        props.calendar = 'jalali';
+      } else if (kind === 'Slider') {
+        props.min = 0;
+        props.max = 100;
+        props.step = 1;
+        props.format = 'number';
+      } else if (kind === 'RadioGroup') {
+        const o1 = nextTextKey(ir, 'new_radio_a');
+        const o2 = nextTextKey(ir, 'new_radio_b');
+        commands.push({ type: 'textSet', key: o1, value: 'گزینه‌ی اول' });
+        commands.push({ type: 'textSet', key: o2, value: 'گزینه‌ی دوم' });
+        props.options = [
+          { value: 'a', labelKey: o1 },
+          { value: 'b', labelKey: o2 },
+        ];
+      } else if (kind === 'FileField') {
+        props.maxSizeMb = 5;
+      }
+      node = { id: nodeId, type: kind, name: labels[kind], props, children: [], events: {} };
       break;
     }
   }

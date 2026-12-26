@@ -933,6 +933,38 @@ impl<'a> Ctx<'a> {
                 }
                 self.no_children(node, &mk, issues);
             }
+            "NumberField" | "DateField" | "Toggle" | "Slider" | "RadioGroup" | "FileField" => {
+                if let Some(k) = node.prop_str("labelKey") {
+                    self.turn(k, &path, issues);
+                } else {
+                    issues.push(mk(
+                        "input.label",
+                        format!("ورودی {} به برچسب نیاز دارد", node.kind),
+                    ));
+                }
+                if let Some(sk) = node.prop_str("stateKey") {
+                    match self.state_vars.get(sk) {
+                        None => issues.push(mk(
+                            "binding.stateBroken",
+                            format!("استیت «{sk}» برای ورودی وجود ندارد"),
+                        )),
+                        Some(st) => {
+                            let ok = match node.kind.as_str() {
+                                "Toggle" => st.kind == "bool",
+                                "NumberField" | "Slider" => st.kind == "number",
+                                _ => st.kind == "string",
+                            };
+                            if !ok {
+                                issues.push(mk(
+                                    "binding.stateType",
+                                    "نوع استیت با نوع ورودی نمی‌خواند".into(),
+                                ));
+                            }
+                        }
+                    }
+                }
+                self.no_children(node, &mk, issues);
+            }
             "Skeleton" => {
                 self.no_children(node, &mk, issues);
             }
@@ -1481,10 +1513,20 @@ impl<'a> Ctx<'a> {
                 ));
             }
             match self.nodes.get(rule.field_id.as_str()) {
-                Some(node) if node.kind == "TextField" => {}
+                Some(node)
+                    if matches!(
+                        node.kind.as_str(),
+                        "TextField"
+                            | "NumberField"
+                            | "DateField"
+                            | "Toggle"
+                            | "Slider"
+                            | "RadioGroup"
+                            | "FileField"
+                    ) => {}
                 Some(_) => issues.push(ValidationIssue::new(
                     "validation.fieldKind",
-                    "قانون اعتبارسنجی باید به ورودی متن اشاره کند",
+                    "قانون اعتبارسنجی باید به یک ورودی اشاره کند",
                     format!("{path}.fieldId"),
                 )),
                 None => issues.push(ValidationIssue::new(
@@ -1510,6 +1552,15 @@ impl<'a> Ctx<'a> {
                 issues.push(ValidationIssue::new(
                     "validation.param",
                     "قانون طول به مقدار عددی مثبت نیاز دارد",
+                    format!("{path}.param"),
+                ));
+            }
+            if matches!(rule.rule.as_str(), "min" | "max" | "fileSize")
+                && !rule.param.as_ref().and_then(Value::as_f64).is_some()
+            {
+                issues.push(ValidationIssue::new(
+                    "validation.param",
+                    "این قانون به مقدار عددی نیاز دارد",
                     format!("{path}.param"),
                 ));
             }

@@ -32,6 +32,12 @@ pub const NODE_KINDS: &[&str] = &[
     "Skeleton",
     "EmptyState",
     "ErrorState",
+    "NumberField",
+    "DateField",
+    "Toggle",
+    "Slider",
+    "RadioGroup",
+    "FileField",
 ];
 
 pub const ICONS: &[&str] = &[
@@ -74,6 +80,11 @@ pub const VALIDATION_RULES: &[&str] = &[
     "maxLength",
     "number",
     "email",
+    "min",
+    "max",
+    "integer",
+    "jalaliDate",
+    "fileSize",
 ];
 
 /// عملیات مجاز ورک‌فلو. کاتالوگ فرمان‌ها در docs/15 گسترده‌تر است ولی تنها

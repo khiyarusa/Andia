@@ -208,7 +208,11 @@ export type Command =
   | { type: 'deeplinkSet'; deeplink: { id: string; path: string; pageId: string } }
   | { type: 'deeplinkRemove'; id: string }
   | { type: 'navTabSet'; kind: 'tabs' | 'drawer'; tab: NavTab }
-  | { type: 'navTabRemove'; kind: 'tabs' | 'drawer'; id: string };
+  | { type: 'navTabRemove'; kind: 'tabs' | 'drawer'; id: string }
+  | { type: 'stateVarSet'; scope: 'app' | 'page'; pageId?: string | null; stateVar: StateVar }
+  | { type: 'stateVarRemove'; scope: 'app' | 'page'; pageId?: string | null; name: string }
+  | { type: 'validationSet'; rule: ValidationRule }
+  | { type: 'validationRemove'; id: string };
 
 export type BehaviorAction =
   | { type: 'navigate'; pageId: string }

@@ -53,7 +53,8 @@ export type IconName =
   | 'heart'
   | 'tag'
   | 'gift'
-  | 'search';
+  | 'search'
+  | 'toggle';
 
 const paths: Record<IconName, ReactNode> = {
   pages: (
@@ -294,6 +295,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <rect x="4" y="9" width="16" height="11" rx="2" />
       <path d="M4 13h16M12 9v11M12 9C10.5 5 6.5 5 6.5 7.7 6.5 9 9 9 12 9zM12 9c1.5-4 5.5-4 5.5-1.3 0 1.3-2.5 1.3-5.5 1.3z" />
+    </>
+  ),
+  toggle: (
+    <>
+      <rect x="3.5" y="7" width="17" height="10" rx="5" />
+      <circle cx="15.5" cy="12" r="2.6" />
     </>
   ),
   search: (

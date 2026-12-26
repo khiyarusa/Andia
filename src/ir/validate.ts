@@ -56,6 +56,12 @@ export const NODE_KINDS = [
   'Skeleton',
   'EmptyState',
   'ErrorState',
+  'NumberField',
+  'DateField',
+  'Toggle',
+  'Slider',
+  'RadioGroup',
+  'FileField',
 ];
 export const ICONS = [
   'home',
@@ -624,6 +630,46 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
           if (propStr('actionLabelKey')) checkKey(propStr('actionLabelKey'), path);
           noChildren();
           break;
+        case 'NumberField':
+        case 'DateField':
+        case 'Toggle':
+        case 'Slider':
+        case 'RadioGroup':
+        case 'FileField': {
+          if (propStr('labelKey')) checkKey(propStr('labelKey'), path);
+          else add('input.label', `ورودی ${node.type} به برچسب نیاز دارد`, path);
+          const sk = propStr('stateKey');
+          if (sk) {
+            if (!stateHas(sk)) add('binding.stateBroken', `استیت «${sk}» برای ورودی وجود ندارد`, path);
+            else if (node.type === 'Toggle' && stateKind(sk) !== 'bool') {
+              add('binding.stateType', 'استیت کلید روشن/خاموش باید bool باشد', path);
+            } else if (node.type === 'NumberField' || node.type === 'Slider') {
+              if (stateKind(sk) !== 'number') add('binding.stateType', 'استیت ورودی عدد باید number باشد', path);
+            } else if ((node.type === 'DateField' || node.type === 'RadioGroup' || node.type === 'FileField') && stateKind(sk) !== 'string') {
+              add('binding.stateType', 'استیت این ورودی باید string باشد', path);
+            }
+          }
+          if (node.type === 'Slider' && propStr('min') === undefined) { /* optional */ }
+          if (node.type === 'NumberField') {
+            const min = prop('min');
+            const max = prop('max');
+            if (min !== undefined && typeof min !== 'number') add('prop.type', 'حداقل عدد باید عدد باشد', path);
+            if (max !== undefined && typeof max !== 'number') add('prop.type', 'حداکثر عدد باید عدد باشد', path);
+            if (typeof min === 'number' && typeof max === 'number' && min > max) add('prop.range', 'حداقل نباید از حداکثر بیشتر باشد', path);
+          }
+          if (node.type === 'Slider') {
+            const min = prop('min') ?? 0;
+            const max = prop('max') ?? 100;
+            if (typeof min !== 'number' || typeof max !== 'number' || min >= max) add('prop.range', 'بازه‌ی اسلایدر معتبر نیست', path);
+          }
+          if (node.type === 'RadioGroup') {
+            const opts = prop('options');
+            if (!Array.isArray(opts) || opts.length < 2) add('radio.options', 'گروه رادیویی به دست‌کم دو گزینه نیاز دارد', path);
+            else opts.forEach((o) => { if (o && typeof o === 'object' && typeof (o as any).labelKey === 'string') checkKey((o as any).labelKey, path); });
+          }
+          noChildren();
+          break;
+        }
         default:
           break;
       }
@@ -729,9 +775,14 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
     const path = `logic.validations[${i}]`;
     const fieldNode = allNodes.get(rule.fieldId);
     if (!fieldNode) add('validation.fieldBroken', `فیلد «${rule.fieldId}» پیدا نشد`, `${path}.fieldId`);
-    else if (fieldNode.type !== 'TextField') add('validation.fieldKind', 'قانون اعتبارسنجی باید به ورودی متن اشاره کند', `${path}.fieldId`);
-    if (!['required', 'phone', 'minLength', 'maxLength', 'number', 'email'].includes(rule.rule)) {
+    else if (!['TextField', 'NumberField', 'DateField', 'Toggle', 'Slider', 'RadioGroup', 'FileField'].includes(fieldNode.type)) {
+      add('validation.fieldKind', 'قانون اعتبارسنجی باید به یک ورودی اشاره کند', `${path}.fieldId`);
+    }
+    if (!['required', 'phone', 'minLength', 'maxLength', 'number', 'email', 'min', 'max', 'integer', 'jalaliDate', 'fileSize'].includes(rule.rule)) {
       add('validation.rule', `قانون «${rule.rule}» پشتیبانی نمی‌شود`, `${path}.rule`);
+    }
+    if (['min', 'max', 'fileSize'].includes(rule.rule) && typeof rule.param !== 'number') {
+      add('validation.param', 'این قانون به مقدار عددی نیاز دارد', `${path}.param`);
     }
     if (['minLength', 'maxLength'].includes(rule.rule) && (typeof rule.param !== 'number' || rule.param < 1)) {
       add('validation.param', 'قانون طول به مقدار عددی مثبت نیاز دارد', `${path}.param`);

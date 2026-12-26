@@ -129,6 +129,24 @@ pub enum Command {
         kind: String,
         id: String,
     },
+    StateVarSet {
+        scope: String,
+        #[serde(default)]
+        page_id: Option<String>,
+        state_var: StateVar,
+    },
+    StateVarRemove {
+        scope: String,
+        #[serde(default)]
+        page_id: Option<String>,
+        name: String,
+    },
+    ValidationSet {
+        rule: ValidationRule,
+    },
+    ValidationRemove {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1547,6 +1565,128 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
             list.push(tab.clone());
             Ok(())
         }
+        Command::StateVarSet {
+            scope,
+            page_id,
+            state_var,
+        } => {
+            if state_var.id.trim().is_empty()
+                || state_var.name.is_empty()
+                || !state_var.name.chars().enumerate().all(|(i, c)| {
+                    if i == 0 {
+                        c.is_ascii_alphabetic() || c == '_'
+                    } else {
+                        c.is_ascii_alphanumeric() || c == '_'
+                    }
+                })
+            {
+                return Err(err("state.invalid", "نام یا شناسه‌ی استیت معتبر نیست"));
+            }
+            if !matches!(
+                state_var.kind.as_str(),
+                "string" | "number" | "bool" | "list" | "object"
+            ) {
+                return Err(err("state.kind", "نوع استیت پشتیبانی نمی‌شود"));
+            }
+            let list = match scope.as_str() {
+                "app" => {
+                    if ir
+                        .logic
+                        .app_state
+                        .iter()
+                        .any(|s| s.name == state_var.name && s.id != state_var.id)
+                    {
+                        return Err(err("state.duplicate", "این نام استیت قبلاً در برنامه هست"));
+                    }
+                    &mut ir.logic.app_state
+                }
+                "page" => {
+                    let pid = page_id.as_deref().unwrap_or("");
+                    let page = ir
+                        .pages
+                        .iter_mut()
+                        .find(|p| p.id == pid)
+                        .ok_or_else(|| err("state.scope", "صفحه‌ی استیت پیدا نشد"))?;
+                    if page
+                        .state
+                        .iter()
+                        .any(|s| s.name == state_var.name && s.id != state_var.id)
+                    {
+                        return Err(err(
+                            "state.duplicate",
+                            "این نام استیت قبلاً روی همین صفحه هست",
+                        ));
+                    }
+                    &mut page.state
+                }
+                _ => return Err(err("state.scope", "دامنه‌ی استیت باید app یا page باشد")),
+            };
+            if let Some(existing) = list.iter_mut().find(|s| s.id == state_var.id) {
+                *existing = state_var.clone();
+            } else {
+                list.push(state_var.clone());
+            }
+            Ok(())
+        }
+        Command::StateVarRemove {
+            scope,
+            page_id,
+            name,
+        } => {
+            let list = match scope.as_str() {
+                "app" => &mut ir.logic.app_state,
+                "page" => {
+                    let pid = page_id.as_deref().unwrap_or("");
+                    &mut ir
+                        .pages
+                        .iter_mut()
+                        .find(|p| p.id == pid)
+                        .ok_or_else(|| err("state.scope", "صفحه‌ی استیت پیدا نشد"))?
+                        .state
+                }
+                _ => return Err(err("state.scope", "دامنه‌ی استیت باید app یا page باشد")),
+            };
+            let before = list.len();
+            list.retain(|s| s.name != *name);
+            if list.len() == before {
+                return Err(err("state.notFound", "استیت پیدا نشد"));
+            }
+            Ok(())
+        }
+        Command::ValidationSet { rule } => {
+            if rule.id.trim().is_empty() || rule.message.trim().is_empty() {
+                return Err(err(
+                    "validation.invalid",
+                    "قانون اعتبارسنجی به شناسه و پیام نیاز دارد",
+                ));
+            }
+            if !ir.logic.validations.iter().any(|v| v.id == rule.id) {
+                let exists = ir
+                    .pages
+                    .iter()
+                    .any(|p| find_node_ref(&p.root, &rule.field_id));
+                if !exists {
+                    return Err(err(
+                        "validation.fieldBroken",
+                        "فیلد قانون اعتبارسنجی پیدا نشد",
+                    ));
+                }
+            }
+            if let Some(existing) = ir.logic.validations.iter_mut().find(|v| v.id == rule.id) {
+                *existing = rule.clone();
+            } else {
+                ir.logic.validations.push(rule.clone());
+            }
+            Ok(())
+        }
+        Command::ValidationRemove { id } => {
+            let before = ir.logic.validations.len();
+            ir.logic.validations.retain(|v| v.id != *id);
+            if ir.logic.validations.len() == before {
+                return Err(err("validation.notFound", "قانون اعتبارسنجی پیدا نشد"));
+            }
+            Ok(())
+        }
         Command::NavTabRemove { kind, id } => {
             let list = match kind.as_str() {
                 "tabs" => &mut ir.navigation.tabs,
@@ -1561,6 +1701,10 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
             Ok(())
         }
     }
+}
+
+fn find_node_ref(root: &Node, id: &str) -> bool {
+    root.id == id || root.children.iter().any(|c| find_node_ref(c, id))
 }
 
 fn all_nodes_ref_workflow(

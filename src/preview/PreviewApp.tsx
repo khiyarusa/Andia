@@ -14,6 +14,9 @@ import {
   normalizeCartItems,
   runWorkflow,
   validateForm,
+  saveFormDraft,
+  loadFormDraft,
+  clearFormDraft,
   type CartItem,
   type PreviewState,
 } from './runtime';
@@ -197,6 +200,15 @@ function surfaceClasses(node: Node, row?: Record<string, Json>): string {
 }
 
 function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record<string, Json> }) {
+  const [formStep, setFormStep] = useState(0);
+  useEffect(() => {
+    if (node.type !== 'Form' || ctx.mode !== 'play' || node.props.multiStep !== true) return;
+    const draft = loadFormDraft(node.id);
+    if (!draft) return;
+    ctx.setState((s) => ({ ...s, data: { ...s.data, ...draft.data } }));
+    // فقط بار اول باز شدن فرم
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node.id, ctx.mode]);
   if (!visibleMatches(node, ctx.state)) return null;
   const editable = ctx.mode === 'edit';
   const p = node.props;
@@ -259,6 +271,21 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
     case 'Form': {
       const submitKey = typeof p.submitLabelKey === 'string' ? p.submitLabelKey : 'ارسال';
       const submitWf = typeof p.submitWorkflowId === 'string' ? p.submitWorkflowId : undefined;
+      const multi = p.multiStep === true;
+      const childSteps = multi
+        ? node.children.map((c) => (typeof c.props.step === 'number' ? c.props.step : 1))
+        : [];
+      const maxStep = multi ? Math.max(1, ...childSteps) : 1;
+      const currentStep = Math.min(formStep, maxStep - 1);
+      const childrenToShow = multi
+        ? node.children.filter((_c, i) => (childSteps[i] ?? 1) === currentStep + 1)
+        : node.children;
+      const stepTitle = (step: number) => {
+        const key = p.stepTitlesKey;
+        if (typeof key !== 'string') return `گام ${toPersianDigitsLocal(step + 1)} از ${toPersianDigitsLocal(maxStep)}`;
+        const label = translateKey(ctx.ir, `${key}_${step + 1}`);
+        return label === `${key}_${step + 1}` ? `${toPersianDigitsLocal(step + 1)}/${toPersianDigitsLocal(maxStep)}` : label;
+      };
       const handleSubmit = (e: MouseEvent) => {
         e.stopPropagation();
         if (editable) {
@@ -268,34 +295,101 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
         const result = validateForm(ctx.ir, ctx.state, node.id);
         if (!result.ok) {
           ctx.setState((s) => ({ ...s, errors: result.errors }));
+          if (multi) {
+            const firstBad = node.children.find((c) => result.errors[c.id]);
+            if (firstBad && typeof firstBad.props.step === 'number') setFormStep(Math.max(0, firstBad.props.step - 1));
+          }
           return;
         }
+        clearFormDraft(node.id);
         ctx.setState((s) => {
           const cleaned = { ...s, errors: {} };
           return submitWf ? runWorkflow(ctx.ir, cleaned, submitWf, { formId: node.id }) : cleaned;
         });
+      };
+      const validateStep = (stepIndex: number) => {
+        const stepIds = new Set(
+          node.children
+            .filter((_c, i) => (childSteps[i] ?? 1) === stepIndex + 1)
+            .map((c) => c.id),
+        );
+        const result = validateForm(ctx.ir, ctx.state, node.id);
+        const stepErrors: Record<string, string> = {};
+        for (const [fid, msg] of Object.entries(result.errors)) if (stepIds.has(fid)) stepErrors[fid] = msg;
+        ctx.setState((s) => ({ ...s, errors: { ...s.errors, ...stepErrors } }));
+        return Object.keys(stepErrors).length === 0;
       };
       return (
         <div
           className={nodeClass(node, ctx, 'pvc-form')}
           style={containerStyle(node)}
           data-pnode={node.id}
+          data-form-step={multi ? currentStep + 1 : undefined}
           data-drop-index={ctx.dropTarget?.parentId === node.id ? ctx.dropTarget.index : undefined}
           onClick={(e) => {
             if (editable) selectNode(ctx, e, node.id);
           }}
         >
-          {node.children.map((child) => (
+          {multi && (
+            <div className="pvc-form-steps" data-testid={typeof p.testId === 'string' ? `${p.testId}-steps` : undefined}>
+              <span>{stepTitle(currentStep)}</span>
+              <div className="pvc-form-progress" aria-hidden="true">
+                <i style={{ width: `${((currentStep + 1) / maxStep) * 100}%` }} />
+              </div>
+            </div>
+          )}
+          {childrenToShow.map((child) => (
             <NodeView key={child.id} node={child} ctx={ctx} row={row} />
           ))}
-          <button
-            type="button"
-            className="pvc-btn pvc-btn-primary pvc-btn-full"
-            onClick={handleSubmit}
-            data-testid={typeof p.testId === 'string' ? `${p.testId}-submit` : undefined}
-          >
-            {tr(ctx.ir, submitKey, submitKey)}
-          </button>
+          {multi && currentStep > 0 && (
+            <button
+              type="button"
+              className="pvc-btn pvc-btn-secondary pvc-btn-full"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (editable) return selectNode(ctx, e, node.id);
+                setFormStep((v) => Math.max(0, v - 1));
+              }}
+            >
+              {tr(ctx.ir, 'form.prev', 'مرحله‌ی قبل')}
+            </button>
+          )}
+          {multi && currentStep < maxStep - 1 ? (
+            <button
+              type="button"
+              className="pvc-btn pvc-btn-primary pvc-btn-full"
+              data-testid={typeof p.testId === 'string' ? `${p.testId}-next` : undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (editable) return selectNode(ctx, e, node.id);
+                if (validateStep(currentStep)) setFormStep((v) => Math.min(maxStep - 1, v + 1));
+              }}
+            >
+              {tr(ctx.ir, 'form.next', 'مرحله‌ی بعد')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="pvc-btn pvc-btn-primary pvc-btn-full"
+              onClick={handleSubmit}
+              data-testid={typeof p.testId === 'string' ? `${p.testId}-submit` : undefined}
+            >
+              {tr(ctx.ir, submitKey, submitKey)}
+            </button>
+          )}
+          {multi && !editable && (
+            <button
+              type="button"
+              className="pvc-btn pvc-btn-ghost pvc-btn-full"
+              onClick={(e) => {
+                e.stopPropagation();
+                saveFormDraft(node.id, ctx.state.data);
+                ctx.setState((s) => ({ ...s, toast: tr(ctx.ir, 'form.draftSaved', 'پیش‌نویس ذخیره شد') }));
+              }}
+            >
+              {tr(ctx.ir, 'form.saveDraft', 'ذخیره‌ی پیش‌نویس')}
+            </button>
+          )}
         </div>
       );
     }
@@ -912,9 +1006,189 @@ function NodeView({ node, ctx, row }: { node: Node; ctx: RenderCtx; row?: Record
         </div>
       );
     }
+    case 'NumberField': {
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const raw = ctx.state.data[stateKey];
+      const value = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw : '';
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      const error = ctx.state.errors[node.id];
+      const unit = typeof p.unit === 'string' ? p.unit : '';
+      return (
+        <label className="pvc-field" data-pnode={node.id} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          <span className="pvc-field-label">{label}{unit ? ` (${unit})` : ''}</span>
+          <input
+            className={`pvc-input${error ? ' pvc-input-error' : ''}`}
+            inputMode="decimal"
+            disabled={editable || p.enabled === false}
+            value={toPersianDigitsLocal(value)}
+            aria-invalid={Boolean(error)}
+            aria-label={label}
+            onChange={(e) => {
+              const latin = e.target.value
+                .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+                .replace(/[^0-9.-]/g, '');
+              const num = latin === '' ? 0 : Number(latin);
+              ctx.setState((s) => {
+                const errors = { ...s.errors };
+                delete errors[node.id];
+                return { ...s, data: { ...s.data, [stateKey]: Number.isFinite(num) ? num : 0 }, errors };
+              });
+            }}
+          />
+          {error && <span className="pvc-field-error" role="alert">{error}</span>}
+        </label>
+      );
+    }
+    case 'DateField': {
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const value = typeof ctx.state.data[stateKey] === 'string' ? (ctx.state.data[stateKey] as string) : '';
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      const error = ctx.state.errors[node.id];
+      const calendar = p.calendar === 'gregorian' ? 'میلادی' : 'شمسی';
+      return (
+        <label className="pvc-field" data-pnode={node.id} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          <span className="pvc-field-label">{label} · {calendar}</span>
+          <input
+            className={`pvc-input${error ? ' pvc-input-error' : ''}`}
+            dir="ltr"
+            placeholder={p.calendar === 'gregorian' ? '2026-12-26' : '1404/09/25'}
+            disabled={editable || p.enabled === false}
+            value={value}
+            aria-invalid={Boolean(error)}
+            aria-label={label}
+            onChange={(e) => {
+              const next = e.target.value;
+              ctx.setState((s) => {
+                const errors = { ...s.errors };
+                delete errors[node.id];
+                return { ...s, data: { ...s.data, [stateKey]: next }, errors };
+              });
+            }}
+          />
+          {error && <span className="pvc-field-error" role="alert">{error}</span>}
+        </label>
+      );
+    }
+    case 'Toggle': {
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const on = ctx.state.data[stateKey] === true;
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      return (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={label}
+          className={`pvc-toggle${on ? ' on' : ''}`}
+          disabled={editable || p.enabled === false}
+          data-pnode={node.id}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (editable) return selectNode(ctx, e, node.id);
+            ctx.setState((s) => ({ ...s, data: { ...s.data, [stateKey]: !on }, errors: { ...s.errors, [node.id]: '' } }));
+          }}
+        >
+          <span className="pvc-toggle-track"><i /></span>
+          <span>{label}</span>
+          <b>{on ? tr(ctx.ir, 'common.yes', 'بله') : tr(ctx.ir, 'common.no', 'خیر')}</b>
+        </button>
+      );
+    }
+    case 'Slider': {
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const min = typeof p.min === 'number' ? p.min : 0;
+      const max = typeof p.max === 'number' ? p.max : 100;
+      const step = typeof p.step === 'number' ? p.step : 1;
+      const cur = typeof ctx.state.data[stateKey] === 'number' ? (ctx.state.data[stateKey] as number) : min;
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      return (
+        <label className="pvc-field" data-pnode={node.id} onClick={(e) => editable && selectNode(ctx, e, node.id)}>
+          <span className="pvc-field-label">{label} <b>{formatBound(cur, typeof p.format === 'string' ? p.format : undefined)}</b></span>
+          <input
+            type="range"
+            className="pvc-slider"
+            min={min}
+            max={max}
+            step={step}
+            disabled={editable || p.enabled === false}
+            value={cur}
+            aria-label={label}
+            onChange={(e) => {
+              const num = Number(e.target.value);
+              ctx.setState((s) => ({ ...s, data: { ...s.data, [stateKey]: num }, errors: { ...s.errors, [node.id]: '' } }));
+            }}
+          />
+        </label>
+      );
+    }
+    case 'RadioGroup': {
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const cur = typeof ctx.state.data[stateKey] === 'string' ? (ctx.state.data[stateKey] as string) : '';
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      const opts = Array.isArray(p.options) ? p.options : [];
+      return (
+        <fieldset className="pvc-radio-group" data-pnode={node.id}>
+          <legend className="pvc-field-label">{label}</legend>
+          {opts.map((raw) => {
+            const opt = raw as Record<string, Json>;
+            const val = String(opt.value ?? '');
+            const optLabel = tr(ctx.ir, typeof opt.labelKey === 'string' ? opt.labelKey : '', val);
+            return (
+              <label key={val} className={`pvc-radio${cur === val ? ' active' : ''}`}>
+                <input
+                  type="radio"
+                  name={node.id}
+                  value={val}
+                  checked={cur === val}
+                  disabled={editable}
+                  onChange={() => {
+                    if (editable) return;
+                    ctx.setState((s) => ({ ...s, data: { ...s.data, [stateKey]: val }, errors: { ...s.errors, [node.id]: '' } }));
+                  }}
+                />
+                <span>{optLabel}</span>
+              </label>
+            );
+          })}
+          {ctx.state.errors[node.id] && <span className="pvc-field-error" role="alert">{ctx.state.errors[node.id]}</span>}
+        </fieldset>
+      );
+    }
+    case 'FileField': {
+      const stateKey = typeof p.stateKey === 'string' ? p.stateKey : '';
+      const value = typeof ctx.state.data[stateKey] === 'string' ? (ctx.state.data[stateKey] as string) : '';
+      const label = tr(ctx.ir, typeof p.labelKey === 'string' ? p.labelKey : '', '');
+      return (
+        <div className="pvc-field" data-pnode={node.id}>
+          <span className="pvc-field-label">{label}</span>
+          <label className="pvc-file-field">
+            <input
+              type="file"
+              accept={typeof p.accept === 'string' ? p.accept : undefined}
+              disabled={editable}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                ctx.setState((s) => ({
+                  ...s,
+                  data: { ...s.data, [stateKey]: file.name, [`${stateKey}SizeMb`]: Math.round((file.size / 1048576) * 100) / 100 },
+                  errors: { ...s.errors, [node.id]: '' },
+                }));
+              }}
+            />
+            <span>{value || tr(ctx.ir, 'form.chooseFile', 'انتخاب فایل')}</span>
+          </label>
+          {ctx.state.errors[node.id] && <span className="pvc-field-error" role="alert">{ctx.state.errors[node.id]}</span>}
+        </div>
+      );
+    }
     default:
       return null;
   }
+}
+
+function toPersianDigitsLocal(input: string | number): string {
+  return String(input).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
 export function PreviewApp({

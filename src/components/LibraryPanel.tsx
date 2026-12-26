@@ -20,6 +20,15 @@ export const LAYOUT_LIBRARY: LibraryItem[] = [
   { kind: 'ErrorState', label: 'حالت خطا', icon: 'close', hint: 'پیام روشن وقتی چیزی خراب شد', group: 'حالت‌ها' },
 ];
 
+export const INPUT_LIBRARY: LibraryItem[] = [
+  { kind: 'NumberField', label: 'ورودی عدد و پول', icon: 'input', hint: 'عدد فارسی و لاتین؛ واحد تومان و بازه', group: 'ورودی و فرم' },
+  { kind: 'DateField', label: 'تاریخ شمسی', icon: 'receipt', hint: 'تاریخ شمسی یا میلادی با اعتبارسنجی', group: 'ورودی و فرم' },
+  { kind: 'Toggle', label: 'کلید روشن/خاموش', icon: 'check', hint: 'وضعیت فقط با رنگ گفته نمی‌شود', group: 'ورودی و فرم' },
+  { kind: 'Slider', label: 'اسلایدر', icon: 'toggle', hint: 'بازه و گام با نمایش مقدار عددی', group: 'ورودی و فرم' },
+  { kind: 'RadioGroup', label: 'گروه رادیویی', icon: 'check', hint: 'چند گزینه با انتخاب یکی', group: 'ورودی و فرم' },
+  { kind: 'FileField', label: 'انتخاب فایل', icon: 'download', hint: 'فقط فایل انتخاب‌شده با سقف حجم', group: 'ورودی و فرم' },
+];
+
 export function LibraryPanel({
   items,
   onAdd,

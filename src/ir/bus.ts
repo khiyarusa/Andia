@@ -543,6 +543,59 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       else ir.navigation.drawer = next;
       return;
     }
+    case 'stateVarSet': {
+      const st = cmd.stateVar;
+      if (!st.id.trim() || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(st.name)) {
+        throw err('state.invalid', 'نام یا شناسه‌ی استیت معتبر نیست');
+      }
+      if (!['string', 'number', 'bool', 'list', 'object'].includes(st.kind)) {
+        throw err('state.kind', 'نوع استیت پشتیبانی نمی‌شود');
+      }
+      const list = cmd.scope === 'app' ? ir.logic.appState : cmd.scope === 'page' ? ir.pages.find((p) => p.id === cmd.pageId)?.state : undefined;
+      if (!list) throw err('state.scope', 'صفحه‌ی استیت پیدا نشد');
+      if (cmd.scope === 'page' && list.some((s) => s.name === st.name && s.id !== st.id)) {
+        throw err('state.duplicate', 'این نام استیت قبلاً روی همین صفحه هست');
+      }
+      if (cmd.scope === 'app' && ir.logic.appState.some((s) => s.name === st.name && s.id !== st.id)) {
+        throw err('state.duplicate', 'این نام استیت قبلاً در برنامه هست');
+      }
+      const idx = list.findIndex((s) => s.id === st.id);
+      if (idx >= 0) list[idx] = { ...st };
+      else list.push({ ...st });
+      return;
+    }
+    case 'stateVarRemove': {
+      if (cmd.scope === 'app') {
+        const before = ir.logic.appState.length;
+        ir.logic.appState = ir.logic.appState.filter((s) => s.name !== cmd.name);
+        if (ir.logic.appState.length === before) throw err('state.notFound', 'استیت پیدا نشد');
+        return;
+      }
+      const page = ir.pages.find((p) => p.id === cmd.pageId);
+      if (!page) throw err('state.scope', 'صفحه‌ی استیت پیدا نشد');
+      const before = page.state.length;
+      page.state = page.state.filter((s) => s.name !== cmd.name);
+      if (page.state.length === before) throw err('state.notFound', 'استیت پیدا نشد');
+      return;
+    }
+    case 'validationSet': {
+      const r = cmd.rule;
+      if (!r.id.trim() || !r.message.trim()) throw err('validation.invalid', 'قانون اعتبارسنجی به شناسه و پیام نیاز دارد');
+      if (!ir.logic.validations.some((v) => v.id === r.id)) {
+        const owner = ir.pages.some((p) => findNode(p.root, r.fieldId));
+        if (!owner) throw err('validation.fieldBroken', 'فیلد قانون اعتبارسنجی پیدا نشد');
+      }
+      const idx = ir.logic.validations.findIndex((v) => v.id === r.id);
+      if (idx >= 0) ir.logic.validations[idx] = { ...r };
+      else ir.logic.validations.push({ ...r });
+      return;
+    }
+    case 'validationRemove': {
+      const before = ir.logic.validations.length;
+      ir.logic.validations = ir.logic.validations.filter((v) => v.id !== cmd.id);
+      if (ir.logic.validations.length === before) throw err('validation.notFound', 'قانون اعتبارسنجی پیدا نشد');
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);
