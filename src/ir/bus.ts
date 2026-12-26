@@ -727,6 +727,16 @@ function applyCommand(ir: ProjectIr, cmd: Command): void {
       ir.api.connectors = ir.api.connectors.filter((c) => c.id !== cmd.id);
       return;
     }
+    case 'authSet': {
+      const a = cmd.auth;
+      if (!Array.isArray(a.methods) || a.methods.length === 0) throw err('auth.methods', 'ورود به دست‌کم یک روش نیاز دارد');
+      if (a.methods.some((m) => !['phone', 'email', 'guest'].includes(m))) throw err('auth.method', 'روش ورود پشتیبانی نمی‌شود');
+      if (new Set(a.methods).size !== a.methods.length) throw err('auth.method', 'روش ورود تکراری است');
+      if (!Number.isInteger(a.sessionTtlMins) || a.sessionTtlMins < 5 || a.sessionTtlMins > 10080) throw err('auth.ttl', 'مدت نشست باید بین ۵ دقیقه تا یک هفته باشد');
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(a.userIdColumn)) throw err('auth.column', 'نام ستون کاربر معتبر نیست');
+      ir.auth = JSON.parse(JSON.stringify(a));
+      return;
+    }
     case 'projectReplace': {
       const issues = validateIr(cmd.ir);
       if (issues.length) throw err('project.invalidIr', issues[0].message);

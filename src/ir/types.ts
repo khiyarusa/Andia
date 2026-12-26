@@ -13,6 +13,7 @@ export interface ProjectIr {
   assets: Asset[];
   output: OutputConfig;
   api?: ApiModel;
+  auth?: AuthModel;
 }
 
 export interface ApiModel {
@@ -243,7 +244,16 @@ export type Command =
   | { type: 'tableRowRemove'; tableId: string; rowId: string }
   | { type: 'tableMigrationSet'; tableId: string; version: number; steps: string[] }
   | { type: 'apiConnectorSet'; connector: ApiConnector }
-  | { type: 'apiConnectorRemove'; id: string };
+  | { type: 'apiConnectorRemove'; id: string }
+  | { type: 'authSet'; auth: AuthModel };
+
+export interface AuthModel {
+  enabled: boolean;
+  methods: string[];
+  sessionTtlMins: number;
+  requireVerified: boolean;
+  userIdColumn: string;
+}
 
 export type BehaviorAction =
   | { type: 'navigate'; pageId: string }

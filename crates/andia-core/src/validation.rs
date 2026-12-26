@@ -135,6 +135,7 @@ impl<'a> Ctx<'a> {
         self.validate_data(issues);
         self.validate_logic(issues);
         self.validate_api(issues);
+        self.validate_auth(issues);
         self.validate_native(issues);
         self.validate_i18n(issues);
         self.validate_assets(issues);
@@ -1761,6 +1762,58 @@ impl<'a> Ctx<'a> {
                 )),
             },
             _ => {}
+        }
+    }
+
+    fn validate_auth(&mut self, issues: &mut Vec<ValidationIssue>) {
+        let Some(auth) = &self.ir.auth else { return };
+        if auth.methods.is_empty() {
+            issues.push(ValidationIssue::new(
+                "auth.methods",
+                "ورود به دست‌کم یک روش نیاز دارد",
+                "auth.methods",
+            ));
+        } else {
+            let mut seen = BTreeSet::new();
+            for m in &auth.methods {
+                if !matches!(m.as_str(), "phone" | "email" | "guest") {
+                    issues.push(ValidationIssue::new(
+                        "auth.method",
+                        "روش ورود پشتیبانی نمی‌شود",
+                        "auth.methods",
+                    ));
+                }
+                if !seen.insert(m.as_str()) {
+                    issues.push(ValidationIssue::new(
+                        "auth.method",
+                        "روش ورود تکراری است",
+                        "auth.methods",
+                    ));
+                }
+            }
+        }
+        if auth.session_ttl_mins < 5 || auth.session_ttl_mins > 10080 {
+            issues.push(ValidationIssue::new(
+                "auth.ttl",
+                "مدت نشست باید بین ۵ دقیقه تا یک هفته باشد",
+                "auth.sessionTtlMins",
+            ));
+        }
+        let col = &auth.user_id_column;
+        let valid_col = !col.is_empty()
+            && col.chars().enumerate().all(|(i, c)| {
+                if i == 0 {
+                    c.is_ascii_alphabetic() || c == '_'
+                } else {
+                    c.is_ascii_alphanumeric() || c == '_'
+                }
+            });
+        if !valid_col {
+            issues.push(ValidationIssue::new(
+                "auth.column",
+                "نام ستون کاربر معتبر نیست",
+                "auth.userIdColumn",
+            ));
         }
     }
 

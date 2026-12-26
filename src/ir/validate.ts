@@ -914,6 +914,22 @@ export function validateIr(ir: ProjectIr): ValidationIssue[] {
     add('nav.transition', 'نوع گذار ناوبری باید slide، fade یا none باشد', 'navigation.transition');
   }
 
+  // auth
+  if (ir.auth) {
+    if (!Array.isArray(ir.auth.methods) || ir.auth.methods.length === 0) {
+      add('auth.methods', 'ورود به دست‌کم یک روش نیاز دارد', 'auth.methods');
+    } else {
+      if (ir.auth.methods.some((m) => !['phone', 'email', 'guest'].includes(m))) {
+        add('auth.method', 'روش ورود پشتیبانی نمی‌شود', 'auth.methods');
+      }
+      if (new Set(ir.auth.methods).size !== ir.auth.methods.length) add('auth.method', 'روش ورود تکراری است', 'auth.methods');
+    }
+    if (!Number.isInteger(ir.auth.sessionTtlMins) || ir.auth.sessionTtlMins < 5 || ir.auth.sessionTtlMins > 10080) {
+      add('auth.ttl', 'مدت نشست باید بین ۵ دقیقه تا یک هفته باشد', 'auth.sessionTtlMins');
+    }
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(ir.auth.userIdColumn)) add('auth.column', 'نام ستون کاربر معتبر نیست', 'auth.userIdColumn');
+  }
+
   // api connectors
   if (ir.api) {
     const ids = new Set<string>();

@@ -128,6 +128,23 @@ pub struct ProjectIr {
     pub output: OutputConfig,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api: Option<ApiModel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auth: Option<AuthModel>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthModel {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub methods: Vec<String>,
+    #[serde(default)]
+    pub session_ttl_mins: u32,
+    #[serde(default)]
+    pub require_verified: bool,
+    #[serde(default)]
+    pub user_id_column: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

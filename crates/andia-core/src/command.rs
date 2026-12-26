@@ -187,6 +187,9 @@ pub enum Command {
     ApiConnectorRemove {
         id: String,
     },
+    AuthSet {
+        auth: AuthModel,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1808,6 +1811,36 @@ fn apply_command(ir: &mut ProjectIr, cmd: &Command) -> Result<(), CmdErr> {
                 strip_events(&mut page.root, id);
             }
             ir.logic.workflows.retain(|w| w.id != *id);
+            Ok(())
+        }
+        Command::AuthSet { auth } => {
+            if auth.methods.is_empty() {
+                return Err(err("auth.methods", "ورود به دست‌کم یک روش نیاز دارد"));
+            }
+            let mut seen = BTreeSet::new();
+            for m in &auth.methods {
+                if !matches!(m.as_str(), "phone" | "email" | "guest") {
+                    return Err(err("auth.method", "روش ورود پشتیبانی نمی‌شود"));
+                }
+                if !seen.insert(m.as_str()) {
+                    return Err(err("auth.method", "روش ورود تکراری است"));
+                }
+            }
+            if auth.session_ttl_mins < 5 || auth.session_ttl_mins > 10080 {
+                return Err(err("auth.ttl", "مدت نشست باید بین ۵ دقیقه تا یک هفته باشد"));
+            }
+            if auth.user_id_column.is_empty()
+                || !auth.user_id_column.chars().enumerate().all(|(i, c)| {
+                    if i == 0 {
+                        c.is_ascii_alphabetic() || c == '_'
+                    } else {
+                        c.is_ascii_alphanumeric() || c == '_'
+                    }
+                })
+            {
+                return Err(err("auth.column", "نام ستون کاربر معتبر نیست"));
+            }
+            ir.auth = Some(auth.clone());
             Ok(())
         }
         Command::ApiConnectorSet { connector } => {
